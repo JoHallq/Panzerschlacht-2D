@@ -136,7 +136,11 @@ export function loadMatch(s: MatchSave): Match {
   world.shotsFired = ws.shotsFired;
   world.explosions = ws.explosions.map((e) => ({ ...e }));
   world.wallFlashes = ws.wallFlashes.map((f) => ({ ...f }));
-  for (const [id, list] of ws.trails) world.trails.set(id, list.map((tr) => [...tr]));
+  for (const [id, list] of ws.trails)
+    world.trails.set(
+      id,
+      list.map((tr) => [...tr]),
+    );
   // Geschosse hÃ¤ngen ihre Flugbahn an dieselbe Liste wie die Schussspur des Besitzers
   world.projectiles = ws.projectiles.map(({ trailIndex, trail, ...rest }) => ({
     ...rest,

@@ -45,7 +45,10 @@ function aufnehmen(): Aufnahme {
     merke('Planen mitten im Zug', m.phase === 'plan' && w.shotsFired > 0, 50);
     merke('Geschoss im Flug', w.projectiles.length > 1 || w.projectiles.some((p) => p.age > 20));
     merke('Erde rutscht', !w.terrain.isSettled());
-    merke('Panzer fällt', w.tanks.some((t) => t.vy !== 0));
+    merke(
+      'Panzer fällt',
+      w.tanks.some((t) => t.vy !== 0),
+    );
     merke('Auflösen ruht', m.phase === 'resolve' && m.quietTicks > 5);
     merke('zweite Runde', m.round === 2);
     const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);

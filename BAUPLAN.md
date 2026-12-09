@@ -274,7 +274,16 @@ Ursprünglicher Auftrag:
 - Test: Gleicher Seed und gleiche Eingaben ergeben über ein ganzes Bot-gegen-Bot-Match dieselbe Prüfsumme, auch nach Serialisieren und Laden.
 - Fertig, wenn der Test grün ist. Das ist die Grundlage für den Multiplayer.
 
-### 1.11 Minimal-Oberfläche
+### 1.11 Minimal-Oberfläche ✅ erledigt
+- Umgesetzt in `src/main.ts` als Zustand `bildschirm`: `home` → `match` ⇄ `pause` → `ergebnis` → `match` (Nochmal) oder `home` (Menü). Die Simulation läuft nur im Match und im Ergebnis (dort nur, damit Explosionen ausklingen). Der Home-Bildschirm zeigt die Map des nächsten Matches, „Spielen“ spielt genau diese Map.
+- Zeichnen und Layouts in `src/render/menu.ts`: `homeLayout`, `pauseLayout`, `ergebnisLayout`, `PAUSE_KNOPF`, Trefferprüfung mit `knopfTreffer`. Knöpfe mit abgeschrägten Ecken wie der Feuer-Knopf, der Knopf unter der Maus leuchtet.
+- Tasten: Home Enter/Leertaste spielen, ←/→ Bot-Stufe. Match Esc Pause. Pause Esc/Enter weiter. Ergebnis Enter nochmal, Esc Menü. Fensterwechsel pausiert. B und R gibt es nicht mehr, die Hinweiszeile im HTML ist weg (Steuerung steht auf Home und in der Pause).
+- Bot-Stufe im `localStorage` unter `panzerschlacht.botStufe`, Standard Mittel.
+- `src/app/statistik.ts`: `Statistik` beobachtet das Match nach jedem Tick (Schüsse, Treffer, Schaden ausgeteilt und eingesteckt). Nicht Teil der Simulation und nicht in der Prüfsumme.
+- Tests: `tests/statistik.test.ts` (Statistik passt über ein Bot-gegen-Bot-Match zur Simulation, verfallener Zug zählt nicht), `tests/menu.test.ts` (Knöpfe im Bild, ohne Überlappung, Pause-Knopf nicht auf der Leiste).
+- Optisch geprüft mit Edge headless: Home, Stufenwahl, Match, Pause, Aufgeben, echtes Match-Ende gegen „Unmöglich“ (Niederlage nach 6 Runden, Statistik stimmt), Stufe nach Neuladen gemerkt.
+
+Ursprünglicher Auftrag:
 - Home mit „Spielen gegen Bot“ und Auswahl der Bot-Stufe. Danach das Match, danach ein Ergebnis-Bildschirm mit „Nochmal“.
 - HUD: Leben, Schild-Leiste (vorerst leer), Treibstoff, Wind, Timer, Winkel, Kraft.
 - Fertig, wenn der Nutzer die Pages-Seite öffnen und ohne Erklärung ein Match spielen kann.

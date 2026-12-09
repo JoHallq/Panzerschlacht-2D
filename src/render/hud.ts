@@ -121,36 +121,8 @@ export function zeichneZug(
   c.restore();
 }
 
-/** Ergebnis über dem Spielfeld: abgedunkelt, große Zeile und ein Hinweis darunter. */
-export function zeichneErgebnis(
-  c: CanvasRenderingContext2D,
-  breite: number,
-  hoehe: number,
-  text: string,
-  farbe: string,
-  hinweis: string,
-): void {
-  c.save();
-  c.fillStyle = 'rgba(2, 3, 10, 0.55)';
-  c.fillRect(0, 0, breite, hoehe);
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillStyle = farbe;
-  c.font = `800 64px ${SCHRIFT}`;
-  sperrung(c, 8);
-  const gross = (): void => c.fillText(text, breite / 2, hoehe / 2 - 20);
-  leuchten(c, farbe, 14, gross);
-  gross();
-  c.font = `700 20px ${SCHRIFT}`;
-  sperrung(c, 2);
-  c.fillStyle = NEON.cyan;
-  c.globalAlpha = 0.85;
-  c.fillText(hinweis, breite / 2, hoehe / 2 + 40);
-  c.restore();
-}
-
-/** Oben rechts: Stufe des Bots. */
-export function zeichneBotStufe(c: CanvasRenderingContext2D, breite: number, text: string): void {
+/** Oben rechts: Stufe des Bots, rechtsbündig an x. */
+export function zeichneBotStufe(c: CanvasRenderingContext2D, x: number, text: string): void {
   c.save();
   c.font = `800 14px ${SCHRIFT}`;
   sperrung(c, 2);
@@ -158,6 +130,6 @@ export function zeichneBotStufe(c: CanvasRenderingContext2D, breite: number, tex
   c.textBaseline = 'alphabetic';
   c.fillStyle = NEON.cyan;
   c.globalAlpha = 0.75;
-  c.fillText(text, breite - 32, 46);
+  c.fillText(text, x, 48);
   c.restore();
 }

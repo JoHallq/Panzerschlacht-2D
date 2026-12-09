@@ -1,0 +1,365 @@
+/**
+ * Bildschirme außerhalb des Spielfelds: Home, Pause und Ergebnis, dazu der Pause-Knopf im Match.
+ * Alles in Welteinheiten (1600 × 900) über dem abgedunkelten Spielfeld, Klicks über stage.zuWelt.
+ * Knöpfe sind eckig mit abgeschrägten Ecken wie der Feuer-Knopf; rund sind nur Bumper und x2.
+ */
+import { TEXTE } from '../i18n/de';
+import { NEON, leuchten } from './neon';
+import type { Feld } from './panel';
+
+const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const MITTE = 800;
+
+export interface Knopf {
+  id: string;
+  feld: Feld;
+  text: string;
+  /** Kleine Tastenangabe oben links im Knopf. */
+  taste?: string;
+}
+
+function knopfBei(
+  id: string,
+  x: number,
+  y: number,
+  b: number,
+  h: number,
+  text: string,
+  taste?: string,
+): Knopf {
+  return { id, feld: { x, y, b, h }, text, taste };
+}
+
+function drin(f: Feld, x: number, y: number): boolean {
+  return x >= f.x && x <= f.x + f.b && y >= f.y && y <= f.y + f.h;
+}
+
+/** Welcher Knopf liegt unter dem Punkt? */
+export function knopfTreffer(knoepfe: readonly Knopf[], x: number, y: number): Knopf | null {
+  return knoepfe.find((k) => drin(k.feld, x, y)) ?? null;
+}
+
+function sperrung(c: CanvasRenderingContext2D, px: number): void {
+  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
+}
+
+function abgeschraegt(c: CanvasRenderingContext2D, f: Feld, k: number): void {
+  c.beginPath();
+  c.moveTo(f.x + k, f.y);
+  c.lineTo(f.x + f.b - k, f.y);
+  c.lineTo(f.x + f.b, f.y + k);
+  c.lineTo(f.x + f.b, f.y + f.h - k);
+  c.lineTo(f.x + f.b - k, f.y + f.h);
+  c.lineTo(f.x + k, f.y + f.h);
+  c.lineTo(f.x, f.y + f.h - k);
+  c.lineTo(f.x, f.y + k);
+  c.closePath();
+}
+
+interface KnopfStil {
+  /** Maus liegt darüber. */
+  hover: boolean;
+  /** Ausgewählt (z. B. die Bot-Stufe) oder Hauptknopf: gefüllt und leuchtend. */
+  voll?: boolean;
+  /** Schriftgröße des Textes. */
+  groesse?: number;
+}
+
+function zeichneKnopf(c: CanvasRenderingContext2D, k: Knopf, s: KnopfStil): void {
+  const f = k.feld;
+  const groesse = s.groesse ?? 18;
+  c.save();
+  c.fillStyle = s.voll
+    ? `rgba(42, 245, 255, ${s.hover ? 0.32 : 0.22})`
+    : `rgba(2, 3, 10, ${s.hover ? 0.55 : 0.7})`;
+  abgeschraegt(c, f, 10);
+  c.fill();
+  c.strokeStyle = NEON.cyan;
+  c.lineWidth = s.voll || s.hover ? 2 : 1.2;
+  c.globalAlpha = s.voll || s.hover ? 1 : 0.55;
+  const rahmen = (): void => {
+    abgeschraegt(c, f, 10);
+    c.stroke();
+  };
+  if (s.voll || s.hover) leuchten(c, NEON.cyan, s.voll ? 10 : 6, rahmen, 1);
+  rahmen();
+  c.globalAlpha = s.voll || s.hover ? 1 : 0.8;
+  c.fillStyle = s.voll ? '#ffffff' : NEON.cyan;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `800 ${groesse}px ${SCHRIFT}`;
+  sperrung(c, Math.round(groesse / 6));
+  c.fillText(k.text, f.x + f.b / 2, f.y + f.h / 2 + 1);
+  if (k.taste) {
+    c.font = `800 10px ${SCHRIFT}`;
+    sperrung(c, 1);
+    c.textAlign = 'left';
+    c.fillStyle = NEON.cyan;
+    c.globalAlpha = 0.7;
+    c.fillText(k.taste, f.x + 12, f.y + 13);
+  }
+  c.restore();
+}
+
+/** Spielfeld abdunkeln, damit Texte darüber gut lesbar sind. */
+function abdunkeln(c: CanvasRenderingContext2D, staerke: number): void {
+  c.save();
+  c.fillStyle = `rgba(2, 3, 10, ${staerke})`;
+  c.fillRect(0, 0, 1600, 900);
+  c.restore();
+}
+
+function leuchtText(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  groesse: number,
+  farbe: string,
+  unscharf: number,
+  ausrichtung: CanvasTextAlign = 'center',
+): void {
+  c.save();
+  c.font = `900 ${groesse}px ${SCHRIFT}`;
+  sperrung(c, Math.round(groesse / 10));
+  c.textAlign = ausrichtung;
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = farbe;
+  leuchten(c, farbe, unscharf, () => c.fillText(text, x, y));
+  c.fillText(text, x, y);
+  c.restore();
+}
+
+/** Kasten mit der Steuerung, oben links bei (x, y), Breite b. */
+function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: number): void {
+  const zeilen = TEXTE.steuerungListe;
+  const h = 56 + zeilen.length * 26;
+  c.save();
+  c.fillStyle = 'rgba(2, 3, 10, 0.72)';
+  c.fillRect(x, y, b, h);
+  c.strokeStyle = NEON.cyan;
+  c.globalAlpha = 0.35;
+  c.lineWidth = 1;
+  c.strokeRect(x, y, b, h);
+  c.globalAlpha = 0.85;
+  c.fillStyle = NEON.cyan;
+  c.textBaseline = 'alphabetic';
+  c.font = `800 13px ${SCHRIFT}`;
+  sperrung(c, 3);
+  c.fillText(TEXTE.steuerung, x + 24, y + 32);
+  sperrung(c, 0);
+  zeilen.forEach(([was, wie], i) => {
+    const zy = y + 64 + i * 26;
+    c.globalAlpha = 0.9;
+    c.font = `800 15px ${SCHRIFT}`;
+    c.fillStyle = NEON.cyan;
+    c.fillText(was, x + 24, zy);
+    c.globalAlpha = 0.85;
+    c.font = `500 15px ${SCHRIFT}`;
+    c.fillStyle = '#dfe6f5';
+    c.fillText(wie, x + 150, zy);
+  });
+  c.restore();
+}
+
+// ---------- Home ----------
+
+export interface HomeLayout {
+  spielen: Knopf;
+  stufen: Knopf[];
+}
+
+export function homeLayout(stufen: readonly string[], namen: readonly string[]): HomeLayout {
+  const b = 170;
+  const luecke = 14;
+  const x0 = MITTE - (stufen.length * b + (stufen.length - 1) * luecke) / 2;
+  return {
+    spielen: knopfBei(
+      'spielen',
+      MITTE - 270,
+      318,
+      540,
+      84,
+      TEXTE.spielenGegenBot,
+      TEXTE.spielenTaste,
+    ),
+    stufen: stufen.map((s, i) =>
+      knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
+    ),
+  };
+}
+
+export function homeKnoepfe(l: HomeLayout): Knopf[] {
+  return [l.spielen, ...l.stufen];
+}
+
+export function zeichneHome(
+  c: CanvasRenderingContext2D,
+  l: HomeLayout,
+  stufe: string,
+  hover: string | null,
+): void {
+  abdunkeln(c, 0.55);
+  // Titel: PANZERSCHLACHT in Cyan, 2D in Pink dahinter
+  c.save();
+  c.font = `900 92px ${SCHRIFT}`;
+  sperrung(c, 9);
+  const tb = c.measureText(TEXTE.titel).width;
+  c.font = `900 56px ${SCHRIFT}`;
+  sperrung(c, 6);
+  const zb = c.measureText(TEXTE.titelZusatz).width;
+  c.restore();
+  const tx = MITTE - (tb + 24 + zb) / 2;
+  leuchtText(c, TEXTE.titel, tx, 200, 92, NEON.cyan, 16, 'left');
+  leuchtText(c, TEXTE.titelZusatz, tx + tb + 24, 200, 56, NEON.pink, 12, 'left');
+
+  c.save();
+  c.font = `500 20px ${SCHRIFT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#dfe6f5';
+  c.globalAlpha = 0.85;
+  c.fillText(TEXTE.untertitel, MITTE, 262);
+  c.restore();
+
+  zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
+
+  c.save();
+  c.font = `800 13px ${SCHRIFT}`;
+  sperrung(c, 3);
+  c.textAlign = 'center';
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = 0.85;
+  c.fillText(`${TEXTE.botStufeWahl}  ${TEXTE.botStufeTasten}`, MITTE, 458);
+  c.restore();
+  for (const k of l.stufen) {
+    zeichneKnopf(c, k, { hover: hover === k.id, voll: k.id === `stufe:${stufe}`, groesse: 16 });
+  }
+
+  zeichneSteuerung(c, MITTE - 340, 572, 680);
+}
+
+// ---------- Pause ----------
+
+export interface PauseLayout {
+  weiter: Knopf;
+  aufgeben: Knopf;
+}
+
+export function pauseLayout(): PauseLayout {
+  return {
+    weiter: knopfBei('weiter', MITTE - 200, 300, 400, 70, TEXTE.weiter, TEXTE.escTaste),
+    aufgeben: knopfBei('aufgeben', MITTE - 200, 386, 400, 70, TEXTE.aufgeben),
+  };
+}
+
+export function pauseKnoepfe(l: PauseLayout): Knopf[] {
+  return [l.weiter, l.aufgeben];
+}
+
+export function zeichnePause(
+  c: CanvasRenderingContext2D,
+  l: PauseLayout,
+  hover: string | null,
+): void {
+  abdunkeln(c, 0.6);
+  leuchtText(c, TEXTE.pause, MITTE, 240, 64, NEON.cyan, 14);
+  zeichneKnopf(c, l.weiter, { hover: hover === l.weiter.id, voll: true, groesse: 22 });
+  zeichneKnopf(c, l.aufgeben, { hover: hover === l.aufgeben.id, groesse: 22 });
+  zeichneSteuerung(c, MITTE - 340, 500, 680);
+}
+
+/** Kleiner Pause-Knopf oben rechts im Match. */
+export const PAUSE_KNOPF: Knopf = knopfBei('pause', 1530, 22, 46, 40, '');
+
+export function zeichnePauseKnopf(c: CanvasRenderingContext2D, hover: boolean): void {
+  const f = PAUSE_KNOPF.feld;
+  zeichneKnopf(c, PAUSE_KNOPF, { hover });
+  c.save();
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = hover ? 1 : 0.8;
+  const mx = f.x + f.b / 2;
+  c.fillRect(mx - 8, f.y + 11, 5, f.h - 22);
+  c.fillRect(mx + 3, f.y + 11, 5, f.h - 22);
+  c.restore();
+}
+
+// ---------- Ergebnis ----------
+
+export interface ErgebnisLayout {
+  nochmal: Knopf;
+  menue: Knopf;
+}
+
+export function ergebnisLayout(): ErgebnisLayout {
+  return {
+    nochmal: knopfBei('nochmal', MITTE - 270, 600, 260, 72, TEXTE.nochmal, TEXTE.spielenTaste),
+    menue: knopfBei('menue', MITTE + 10, 600, 260, 72, TEXTE.menue, TEXTE.escTaste),
+  };
+}
+
+export function ergebnisKnoepfe(l: ErgebnisLayout): Knopf[] {
+  return [l.nochmal, l.menue];
+}
+
+export interface ErgebnisDaten {
+  titel: string;
+  farbe: string;
+  zeile: string;
+  /** Tabellenzeilen: Beschriftung, Wert für dich, Wert für den Bot. */
+  tabelle: [string, number, number][];
+  farbeDu: string;
+  farbeBot: string;
+}
+
+export function zeichneErgebnis(
+  c: CanvasRenderingContext2D,
+  l: ErgebnisLayout,
+  d: ErgebnisDaten,
+  hover: string | null,
+): void {
+  abdunkeln(c, 0.62);
+  leuchtText(c, d.titel, MITTE, 220, 96, d.farbe, 18);
+  c.save();
+  c.textAlign = 'center';
+  c.font = `800 18px ${SCHRIFT}`;
+  sperrung(c, 3);
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = 0.85;
+  c.fillText(d.zeile, MITTE, 272);
+
+  // Tabelle: links die Beschriftung, rechts zwei Spalten
+  const links = MITTE - 260;
+  const spDu = MITTE + 110;
+  const spBot = MITTE + 230;
+  const oben = 340;
+  c.fillStyle = 'rgba(2, 3, 10, 0.72)';
+  c.globalAlpha = 1;
+  c.fillRect(links - 28, oben - 34, 576, 56 + d.tabelle.length * 44);
+  c.strokeStyle = NEON.cyan;
+  c.globalAlpha = 0.35;
+  c.strokeRect(links - 28, oben - 34, 576, 56 + d.tabelle.length * 44);
+  c.globalAlpha = 1;
+  c.font = `800 14px ${SCHRIFT}`;
+  sperrung(c, 3);
+  c.fillStyle = d.farbeDu;
+  c.fillText(TEXTE.spalteDu, spDu, oben);
+  c.fillStyle = d.farbeBot;
+  c.fillText(TEXTE.spalteBot, spBot, oben);
+  sperrung(c, 0);
+  d.tabelle.forEach(([name, du, bot], i) => {
+    const y = oben + 44 + i * 44;
+    c.textAlign = 'left';
+    c.font = `600 18px ${SCHRIFT}`;
+    c.fillStyle = '#dfe6f5';
+    c.fillText(name, links, y);
+    c.textAlign = 'center';
+    c.font = `800 22px ${SCHRIFT}`;
+    c.fillStyle = NEON.cyan;
+    c.fillText(String(du), spDu, y);
+    c.fillText(String(bot), spBot, y);
+  });
+  c.restore();
+
+  zeichneKnopf(c, l.nochmal, { hover: hover === l.nochmal.id, voll: true, groesse: 24 });
+  zeichneKnopf(c, l.menue, { hover: hover === l.menue.id, groesse: 24 });
+}
