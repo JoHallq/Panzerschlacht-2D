@@ -160,6 +160,12 @@ footer{border-top:1px solid var(--line)}
    <p><b>Deterministische Simulation</b> mit festem Zufalls-Seed. Damit lassen sich Maps aus dem Editor als kurzer Code teilen. Außerdem rechnet im Multiplayer jeder Browser exakt dasselbe Ergebnis aus.</p>
   </div>
  </div>
+ <div class="panel" style="margin-top:22px">
+  <h3>Grafikstil: beschlossen</h3>
+  <p><b>Sauberer Vektor-Look aus Polygonen.</b> Gelände aus kantigen Low-Poly-Flächen in matten Gras- und Erdtönen, Panzer als eckige, flach gefärbte Formen in Teamfarben. Beides leuchtet nicht.</p>
+  <p><b>Neon leuchten nur die Spielobjekte:</b> Bumper, x2-Felder, Kisten, Flugbahn, Geschosse und die Anzeigen. Dunkler Nachthimmel mit feinem Raster. Rund sind nur Bumper und x2-Felder, alles andere sind Polygone.</p>
+  <p class="note">Vergleich aller Stile: <a href="https://claude.ai/artifact/TX4HjwMbu4emFeZkA5Lz4Z">Panzerschlacht 2D Grafikstil</a></p>
+ </div>
 </div></section>
 
 <section class="band" id="abgleich" style="background:var(--soft)"><div class="wrap">
@@ -377,7 +383,6 @@ const bots=[
 $('botT').innerHTML=bots.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('');
 
 const Q=[
- ['look','Grafikstil?',['Flach mit Vektor-Look','Pixel-Art','Comic mit Konturen'],'Flach mit Vektor-Look, wie die Szene oben'],
  ['ctl','Steuerung?',['Maus und Tastatur','Zusätzlich Touch fürs Handy'],'Maus und Tastatur zuerst, Touch in Phase 4'],
  ['lang','Sprache im Spiel?',['Deutsch','Englisch','Beides'],'Beides, mit Deutsch als Start'],
  ['host','Wie finden sich die Spieler online?',['Nur per Match-Code','Code und Lobby-Liste'],'Erst nur per Match-Code über einen kostenlosen Vermittler; die Lobby-Liste mit eigenem kleinen Vermittler danach'],
