@@ -182,3 +182,52 @@ describe('Erbsenpistole', () => {
     expect(w.projectiles.length).toBe(0);
   });
 });
+
+describe('Direkter Treffer am Panzer (2.0)', () => {
+  /** Lässt ein Geschoss der Waffe senkrecht auf Panzer 1 fallen; zählt danach festen Boden um ihn. */
+  function fallAufPanzer(weaponId: number): { boden: number; vorher: number; hp: number } {
+    const w = welt([200, 800]);
+    const ziel = w.tanks[1]!;
+    const col = tankCol(ziel);
+    const zaehle = (): number => {
+      let n = 0;
+      for (let x = col - 40; x <= col + 40; x++)
+        for (let y = BODEN - 40; y < BODEN + 40; y++) if (w.terrain.isSolid(x, y)) n++;
+      return n;
+    };
+    const vorher = zaehle();
+    const [p] = fire(w.tanks[0]!, WEAPONS[weaponId]!);
+    p!.x = col * 4096;
+    p!.y = (tankFoot(ziel) - 60) * 4096;
+    p!.vx = 0;
+    p!.vy = 0;
+    p!.leftOwner = true;
+    w.projectiles.push(p!);
+    for (let i = 0; i < 5000 && !w.isQuiet(); i++) w.step();
+    return { boden: zaehle(), vorher, hp: ziel.maxHp - ziel.hp };
+  }
+
+  it('nur der Hüpfer ist eine Sprengwaffe', () => {
+    expect(WEAPONS.filter((w) => w.blastOnTank).map((w) => w.name)).toEqual(['Hüpfer']);
+  });
+
+  it('Knallerbse und Dreierpack: Schaden ja, Krater nein', () => {
+    for (const id of [0, 1]) {
+      const r = fallAufPanzer(id);
+      expect(r.hp).toBeGreaterThan(0);
+      expect(r.boden).toBe(r.vorher);
+    }
+  });
+
+  it('der Hüpfer sprengt auch am Panzer einen Krater', () => {
+    const r = fallAufPanzer(2);
+    expect(r.hp).toBe(HUEPFER!.damage);
+    expect(r.boden).toBeLessThan(r.vorher);
+  });
+
+  it('die Beule baut auch am Panzer auf', () => {
+    const r = fallAufPanzer(3);
+    expect(r.hp).toBe(BEULE!.damage);
+    expect(r.boden).toBeGreaterThan(r.vorher);
+  });
+});

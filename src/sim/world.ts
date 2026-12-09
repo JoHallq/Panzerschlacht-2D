@@ -141,8 +141,15 @@ export class World {
         if (r.wall) this.wallFlashes.push({ ...r.wall, tick: this.tick });
       } else if (r.kind === 'hit') {
         p.trail.push(r.x, r.y);
+        // Direkter Panzertreffer einer Waffe, die keine Sprengwaffe ist: Schaden ja, Krater nein,
+        // damit der Panzer nicht eingegraben wird (2.0). Aufbauen bleibt.
+        const keepGround = r.tank && p.terrain === 'destroy' && !weapon(p.weapon).blastOnTank;
         this.explodeAt(
-          { radius: p.radius, damage: impactDamage(p, r.x), terrain: p.terrain },
+          {
+            radius: p.radius,
+            damage: impactDamage(p, r.x),
+            terrain: keepGround ? 'none' : p.terrain,
+          },
           r.x,
           r.y,
         );

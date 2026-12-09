@@ -79,16 +79,16 @@ export interface Explosion {
   tick: number;
 }
 
-/** Ergebnis eines Flug-Ticks: weiterfliegen, verschwinden oder an (x, y) explodieren. */
 /**
  * Ergebnis eines Flug-Ticks: weiterfliegen, verschwinden oder an (x, y) explodieren.
  * wall: Das Geschoss ist in diesem Tick an der Randwand der Seite side (-1 links, 1 rechts)
  * in Höhe y abgeprallt (für das Aufleuchten der Wand).
+ * tank: Der Aufschlag ist ein direkter Treffer an einem Panzer, nicht am Boden.
  */
 export type FlightResult =
   | { kind: 'fly'; wall?: { side: number; y: number } }
   | { kind: 'gone' }
-  | { kind: 'hit'; x: number; y: number };
+  | { kind: 'hit'; x: number; y: number; tank: boolean };
 
 /** Mündung des Rohrs in Festkomma, aus Fuß, Neigung und Zielwinkel. */
 export function muzzle(t: Tank): { x: number; y: number } {
@@ -234,10 +234,10 @@ export function stepProjectile(
 
     for (const t of tanks) {
       if (t.hp <= 0 || (t.id === p.owner && !p.leftOwner)) continue;
-      if (inHitbox(t, x, y)) return { kind: 'hit', x, y };
+      if (inHitbox(t, x, y)) return { kind: 'hit', x, y, tank: true };
     }
     if (terrain.isSolid(x, y)) {
-      if (p.bouncesLeft <= 0) return { kind: 'hit', x, y };
+      if (p.bouncesLeft <= 0) return { kind: 'hit', x, y, tank: false };
       // harmlos abprallen: zurück auf den letzten freien Punkt, Tempo spiegeln
       p.bouncesLeft--;
       p.x -= dx;

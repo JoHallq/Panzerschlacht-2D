@@ -16,13 +16,31 @@ import type { Input, World } from '../sim/world';
 export type BotLevel = 'leicht' | 'mittel' | 'schwer' | 'unmoeglich';
 export const BOT_LEVELS: readonly BotLevel[] = ['leicht', 'mittel', 'schwer', 'unmoeglich'];
 
-/** Größter Zielfehler je Stufe in Zehntelgrad: ±8°, ±4°, ±1,5°, fast null. */
-export const AIM_ERROR: Record<BotLevel, number> = {
-  leicht: 80,
-  mittel: 40,
-  schwer: 15,
-  unmoeglich: 0,
+/**
+ * Treffsicherheit je Stufe (2.0, nach der Abnahme von Etappe 1):
+ * - angle: größter Zielfehler beim Winkel in Zehntelgrad,
+ * - power: größter Fehler bei der Kraft,
+ * - honest: Chance in Prozent, dass der Bot in diesem Zug ernsthaft zielt (mit Fehler). Sonst
+ *   schießt er gezielt knapp daneben; das prüft er über die Simulation. Jeder Zug wird neu
+ *   ausgewürfelt, der Bot wird also von Zug zu Zug nicht genauer.
+ */
+export interface AimSkill {
+  angle: number;
+  power: number;
+  honest: number;
+}
+
+export const AIM_SKILL: Record<BotLevel, AimSkill> = {
+  leicht: { angle: 80, power: 8, honest: 20 },
+  mittel: { angle: 40, power: 2, honest: 80 },
+  schwer: { angle: 15, power: 0, honest: 100 },
+  unmoeglich: { angle: 0, power: 0, honest: 100 },
 };
+
+/** Ein gezielter Fehlschuss landet höchstens so weit (Pixel) vom Gegner, damit er glaubhaft aussieht. */
+const MISS_MAX_DISTANCE = 300;
+/** So viele Versuche hat die Suche nach einem Fehlschuss. */
+const MISS_TRIES = 30;
 
 export interface ShotPlan {
   angle: number;
@@ -156,11 +174,58 @@ function range(from: number, to: number, step: number): number[] {
   return out;
 }
 
-/** Zielfehler je Stufe: zufällig, aber aus dem übergebenen Zufall (deterministisch). */
-export function withAimError(plan: ShotPlan, level: BotLevel, rng: Rng): ShotPlan {
-  const e = AIM_ERROR[level];
-  const delta = e > 0 ? rng.int(-e, e) : 0;
-  return { ...plan, angle: (((plan.angle + delta) % 3600) + 3600) % 3600 };
+function wrapAngle(a: number): number {
+  return ((a % 3600) + 3600) % 3600;
+}
+
+/** Plan mit zufälligem Fehler bis ±angle bei Winkel und ±power bei Kraft. */
+function jitter(plan: ShotPlan, angle: number, power: number, rng: Rng): ShotPlan {
+  const da = angle > 0 ? rng.int(-angle, angle) : 0;
+  const fixedPower = WEAPONS[plan.weaponId]!.speed > 0;
+  const dp = power > 0 && !fixedPower ? rng.int(-power, power) : 0;
+  return { ...plan, angle: wrapAngle(plan.angle + da), power: clamp(plan.power + dp, 0, 100) };
+}
+
+/**
+ * Sucht einen Schuss nahe am Plan, der laut Simulation keinen Panzer trifft und höchstens
+ * MISS_MAX_DISTANCE vom Gegner landet. Der Fehler wächst mit jedem Versuch. Null, wenn keiner passt.
+ */
+function nearMiss(
+  world: World,
+  tank: Tank,
+  plan: ShotPlan,
+  skill: AimSkill,
+  rng: Rng,
+): ShotPlan | null {
+  const w = WEAPONS[plan.weaponId]!;
+  for (let i = 1; i <= MISS_TRIES; i++) {
+    const s = jitter(plan, skill.angle + 10 * i, skill.power + i, rng);
+    const score = evaluateShot(world, tank, s.angle, s.power, w);
+    // kein Schaden an irgendwem: score = -Abstand zum nächsten Gegner
+    if (score < 0 && score >= -MISS_MAX_DISTANCE) return s;
+  }
+  return null;
+}
+
+/**
+ * Zielfehler je Stufe: zufällig, aber aus dem übergebenen Zufall (deterministisch).
+ * Je nach Stufe zielt der Bot ernsthaft (mit Fehler bei Winkel und Kraft) oder schießt gezielt
+ * knapp daneben.
+ */
+export function withAimError(
+  world: World,
+  tankId: number,
+  plan: ShotPlan,
+  level: BotLevel,
+  rng: Rng,
+): ShotPlan {
+  const skill = AIM_SKILL[level];
+  const honest = skill.honest >= 100 || rng.int(0, 99) < skill.honest;
+  if (!honest) {
+    const miss = nearMiss(world, world.tank(tankId)!, plan, skill, rng);
+    if (miss) return miss;
+  }
+  return jitter(plan, skill.angle, skill.power, rng);
 }
 
 /** So lange „denkt“ der Bot, bevor er zielt, und so lange zeigt er sein Ziel, bevor er schießt (Ticks). */
@@ -196,7 +261,7 @@ export class BotPlayer {
     this.ticks++;
     if (this.ticks === THINK_TICKS) {
       const rng = new Rng((w.hash() ^ Math.imul(this.tankId + 1, 0x9e3779b9)) >>> 0);
-      this.plan = withAimError(planShot(w, this.tankId), this.level, rng);
+      this.plan = withAimError(w, this.tankId, planShot(w, this.tankId), this.level, rng);
     }
     const t = w.tank(this.tankId)!;
     if (!this.plan) return { tankId: this.tankId, move: 0, angle: t.angle, power: t.power };

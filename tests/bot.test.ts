@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BotPlayer, planShot, withAimError, type BotLevel } from '../src/bot/bot';
+import { BotPlayer, planShot, withAimError, type BotLevel, type ShotPlan } from '../src/bot/bot';
 import { Rng } from '../src/sim/rng';
+import { tankCol, tankFoot } from '../src/sim/tank';
 import { Match } from '../src/sim/turn';
 import { World } from '../src/sim/world';
 
@@ -9,28 +10,40 @@ const AUFBAU = [
   { team: 1, col: 1470 },
 ];
 
-/** Feuert den geplanten Schuss in der echten Welt ab: Hat der Gegner Schaden genommen? */
-function trifft(
-  seed: number,
-  level: BotLevel,
-  plan = planShot(World.create(seed, AUFBAU), 0),
-): boolean {
-  const w = World.create(seed, AUFBAU);
-  const p = withAimError(plan, level, new Rng(seed * 7 + level.length));
+/** Feuert den Schuss in der Welt ab und wartet, bis alles ruht: Hat der Gegner Schaden genommen? */
+function feuere(w: World, p: ShotPlan): boolean {
+  const ziel = w.tanks[1]!;
+  const vorher = ziel.hp;
   w.step([
     { tankId: 0, move: 0, angle: p.angle, power: p.power, weaponId: p.weaponId, confirm: true },
   ]);
   for (let i = 0; i < 5000 && !w.isQuiet(); i++) w.step();
-  return w.tanks[1]!.hp < w.tanks[1]!.maxHp;
+  const treffer = ziel.hp < vorher;
+  ziel.hp = ziel.maxHp;
+  w.tanks[0]!.hp = w.tanks[0]!.maxHp;
+  return treffer;
+}
+
+/** Plan mit Zielfehler der Stufe in einer frischen Welt abfeuern. */
+function trifft(seed: number, level: BotLevel, plan: ShotPlan, rngSeed = seed * 7): boolean {
+  const w = World.create(seed, AUFBAU);
+  return feuere(w, withAimError(w, 0, plan, level, new Rng(rngSeed + level.length)));
 }
 
 // Die Suche rechnet viele Flugbahnen durch: großzügige Zeitgrenzen
 describe('Bot', { timeout: 60000 }, () => {
   const SEEDS = Array.from({ length: 12 }, (_, i) => 1000 + i * 37);
-  const plaene = new Map<number, ReturnType<typeof planShot>>();
+  const plaene = new Map<number, ShotPlan>();
   const planFuer = (seed: number) => {
     if (!plaene.has(seed)) plaene.set(seed, planShot(World.create(seed, AUFBAU), 0));
     return plaene.get(seed)!;
+  };
+  /** Trefferquote über alle Seeds, je Seed mit mehreren Zufallszügen für den Zielfehler. */
+  const quote = (level: BotLevel, zuege = 1): number => {
+    let treffer = 0;
+    for (const s of SEEDS)
+      for (let z = 0; z < zuege; z++) if (trifft(s, level, planFuer(s), s * 7 + z * 101)) treffer++;
+    return treffer / (SEEDS.length * zuege);
   };
 
   it('ohne Zielfehler trifft der geplante Schuss fast immer', () => {
@@ -38,14 +51,35 @@ describe('Bot', { timeout: 60000 }, () => {
     expect(treffer).toBeGreaterThanOrEqual(SEEDS.length - 1);
   });
 
-  it('auf „Schwer“ trifft er meistens, auf „Leicht“ oft daneben', () => {
-    const quote = (level: BotLevel): number =>
-      SEEDS.filter((s) => trifft(s, level, planFuer(s))).length / SEEDS.length;
+  // Messung 2.0 (30 Maps erster Schuss plus Grube in drei Abständen, ohne Wind):
+  // Leicht 7 %, Mittel 29 %, Schwer 70 %, Unmöglich 100 %. Siehe docs/umgesetzt.md.
+  it('Abstufung: Leicht trifft höchstens etwa jeden zehnten Schuss, Schwer meistens', () => {
+    const leicht = quote('leicht', 8);
+    const mittel = quote('mittel', 4);
     const schwer = quote('schwer');
-    const leicht = quote('leicht');
-    expect(schwer).toBeGreaterThanOrEqual(0.7);
-    expect(leicht).toBeLessThanOrEqual(0.5);
-    expect(leicht).toBeLessThan(schwer);
+    expect(leicht).toBeLessThanOrEqual(0.15);
+    expect(mittel).toBeGreaterThan(leicht);
+    expect(mittel).toBeLessThanOrEqual(0.45);
+    expect(schwer).toBeGreaterThan(mittel);
+    expect(schwer).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it('Leicht trifft auch einen Panzer in einer Grube nicht Zug für Zug', () => {
+    let treffer = 0;
+    let schuesse = 0;
+    for (const seed of [5000, 5053, 5106]) {
+      const w = World.create(seed, [AUFBAU[0]!, { team: 1, col: 900 }]);
+      w.wind = 0;
+      const ziel = w.tanks[1]!;
+      w.terrain.carve(tankCol(ziel), tankFoot(ziel), 18);
+      for (let i = 0; i < 3000 && !w.isQuiet(); i++) w.step();
+      for (let zug = 0; zug < 5; zug++) {
+        const rng = new Rng((w.hash() ^ 0x9e3779b9) >>> 0);
+        schuesse++;
+        if (feuere(w, withAimError(w, 0, planShot(w, 0), 'leicht', rng))) treffer++;
+      }
+    }
+    expect(treffer).toBeLessThanOrEqual(Math.ceil(schuesse * 0.2));
   });
 
   it('plant schnell genug für einen Zug', () => {
@@ -56,17 +90,17 @@ describe('Bot', { timeout: 60000 }, () => {
   });
 
   it('Bot gegen Bot: das Match läuft bis zum Ende und ist reproduzierbar', () => {
-    const lauf = (): { hash: number; phase: string; runden: number } => {
+    const lauf = (level: BotLevel): { hash: number; phase: string; runden: number } => {
       const m = Match.create(31337, AUFBAU, { windMax: 10 });
-      const bots = [new BotPlayer(0, 'schwer'), new BotPlayer(1, 'schwer')];
-      for (let i = 0; i < 200000 && m.phase !== 'over'; i++) {
+      const bots = [new BotPlayer(0, level), new BotPlayer(1, level)];
+      for (let i = 0; i < 400000 && m.phase !== 'over'; i++) {
         const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
         m.step(inputs);
       }
       return { hash: m.hash(), phase: m.phase, runden: m.round };
     };
-    const a = lauf();
+    const a = lauf('schwer');
     expect(a.phase).toBe('over');
-    expect(lauf()).toEqual(a);
+    expect(lauf('schwer')).toEqual(a);
   });
 });

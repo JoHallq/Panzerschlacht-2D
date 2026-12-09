@@ -196,10 +196,8 @@ Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen
 
 Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei den Schritten unter „Entschieden“ und im Design-Dokument.
 
-### 2.0 Nachbesserungen aus der Abnahme von Etappe 1
-- **Bot „Leicht“ ist viel zu gut.** Der Nutzer saß nach einem Treffer in einem Loch fest und wurde dann Zug für Zug getroffen. Leicht muss deutlich öfter danebenschießen. Vorschlag (im Design-Dokument): höchstens etwa jeder zehnte Schuss trifft, Fehler auch bei der Kraft, und er wird von Zug zu Zug nicht genauer. Mittel entsprechend etwas schwächer, damit die Abstufung bleibt. Messen wie in 1.9 (Trefferquote über viele Maps, auch gegen einen Panzer in einer Grube) und im Test festhalten (`tests/bot.test.ts`).
-- **Treffer am Panzer graben ihn nicht ein.** Trifft ein Geschoss direkt einen Panzer und ist die Waffe nicht in erster Linie eine Sprengwaffe, wird kein Gelände abgetragen (Schaden gibt es trotzdem). Beispiel des Nutzers: Knallerbse nein, Ananas ja. Umsetzung: neuer Wert in `WeaponDef` (z. B. `blastOnTank`), ausgewertet in `World.step`/`explodeAt`, wenn der Aufschlag ein Panzertreffer ist (`stepProjectile` muss das melden). Für die fünf vorhandenen Waffen festlegen und dem Nutzer zeigen; Vorschlag: Knallerbse, Dreierpack und Erbsenpistole graben nicht, der Hüpfer sprengt, die Beule baut wie bisher auf. Der Krater bei einem Aufschlag im Boden bleibt unverändert.
-- Fertig, wenn beides umgesetzt, getestet und vom Nutzer gespielt ist.
+### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 (umgesetzt, wartet aufs Spielen)
+- Umsetzung und Messwerte: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt 2.0. Fertig, wenn der Nutzer es gespielt hat; dann hier ✅ setzen.
 
 ### 2.1 Mehrere Panzer und Teams
 - Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.

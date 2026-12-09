@@ -135,3 +135,16 @@ Ursprünglicher Auftrag:
 Ursprünglicher Auftrag:
 - Link schicken und Feedback einholen. Werte wie Kraft, Schwerkraft, Treibstoff und Radius justieren.
 - Neue Entscheidungen ins Design-Dokument eintragen.
+
+## Etappe 2: Modi und Map
+
+### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅ umgesetzt, wartet aufs Spielen
+- **Bot:** `AIM_SKILL` in `src/bot/bot.ts` ersetzt `AIM_ERROR`: je Stufe Winkelfehler, Kraftfehler und `honest` (Chance in Prozent, ernsthaft zu zielen). Sonst sucht `nearMiss` mit wachsendem Fehler (bis 30 Versuche) einen Schuss, der laut `evaluateShot` niemanden trifft und höchstens 300 px vom Gegner landet; findet sie keinen, zielt der Bot ernsthaft. `withAimError(world, tankId, plan, level, rng)` hat jetzt die Welt als Argument. Schwer und Unmöglich ziehen genau dieselben Zufallszahlen wie vorher.
+- Werte: Leicht ±8°, Kraft ±8, ernsthaft 20 %. Mittel ±4°, Kraft ±2, ernsthaft 80 %. Schwer ±1,5°, Unmöglich 0.
+- Messung mit `tests/bot-messung.test.ts` (übersprungen, zum Messen `.skip` entfernen; etwa 2 Minuten). Ohne Wind, erster Schuss auf 30 Maps / 6 Schüsse in Folge gegen einen Panzer in einer Grube auf 8 Maps in 1340, 870 und 520 px Abstand. Vorher: Leicht 37 / 42 %, Mittel 50 / 48 %, Schwer 60 / 72 %. Nachher: Leicht 7 / 7 %, Mittel 17 / 32 %, Schwer 60 / 75 %, Unmöglich 100 / 100 %.
+- Tests in `tests/bot.test.ts`: Abstufung (Leicht höchstens 15 % über 96 Schüsse, Mittel dazwischen, Schwer mindestens 60 %), Leicht gegen einen Panzer in einer Grube (5 Züge auf 3 Maps).
+- **Panzertreffer:** `stepProjectile` meldet beim Aufschlag `tank: true`, wenn er in einer Trefferfläche liegt. `WeaponDef.blastOnTank` (Standard false, nur der Hüpfer true). `World.step` setzt bei einem Panzertreffer einer Waffe ohne `blastOnTank` die Geländewirkung `destroy` auf `none`; Aufbauen bleibt. Kein neuer Zustand, `SAVE_VERSION` unverändert. Tests in `tests/weapons.test.ts` („Direkter Treffer am Panzer“).
+
+Ursprünglicher Auftrag:
+- Bot „Leicht“ ist viel zu gut: höchstens etwa jeder zehnte Schuss trifft, Fehler auch bei der Kraft, von Zug zu Zug nicht genauer. Mittel etwas schwächer. Messen und im Test festhalten.
+- Trifft eine Waffe, die nicht in erster Linie eine Sprengwaffe ist, direkt einen Panzer, wird kein Gelände abgetragen (Knallerbse nein, Ananas ja). Der Krater bei einem Aufschlag im Boden bleibt.

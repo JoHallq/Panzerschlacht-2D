@@ -26,6 +26,12 @@ export interface WeaponDef {
   /** Wie oft das Projektil harmlos abprallt, bevor es beim nächsten Bodenkontakt explodiert. */
   bounces: number;
   terrain: TerrainEffect;
+  /**
+   * Sprengwaffe: Trägt sie auch bei einem direkten Panzertreffer Gelände ab? Ohne (false) macht
+   * ein Treffer am Panzer nur Schaden und gräbt ihn nicht ein; im Boden gibt es den Krater wie
+   * immer. Wirkt nur bei terrain 'destroy'.
+   */
+  blastOnTank: boolean;
   /** Radius von Explosion und Krater oder Hügel, in Pixeln. */
   radius: number;
   /** Schaden pro Projektil. */
@@ -49,9 +55,14 @@ const BASIS = {
   windproof: false,
   bounces: 0,
   terrain: 'destroy' as TerrainEffect,
+  blastOnTank: false,
 };
 
-/** Die ersten fünf Waffen (je die erste Stufe), ausgewählt, damit viele Bausteine vorkommen. */
+/**
+ * Die ersten fünf Waffen (je die erste Stufe), ausgewählt, damit viele Bausteine vorkommen.
+ * Sprengwaffe (blastOnTank) ist davon nur der Hüpfer; die Beule baut ohnehin auf, die
+ * Erbsenpistole lässt das Gelände ohnehin heil.
+ */
 export const WEAPONS: readonly WeaponDef[] = [
   // Einfacher Schuss
   { ...BASIS, id: 0, name: 'Knallerbse', radius: 18, damage: 10 },
@@ -66,8 +77,8 @@ export const WEAPONS: readonly WeaponDef[] = [
     damage: 8,
     damageFar: 20,
   },
-  // Prallt einmal harmlos ab, explodiert beim nächsten Bodenkontakt
-  { ...BASIS, id: 2, name: 'Hüpfer', bounces: 1, radius: 26, damage: 30 },
+  // Prallt einmal harmlos ab, explodiert beim nächsten Bodenkontakt; Sprengwaffe, sprengt auch am Panzer
+  { ...BASIS, id: 2, name: 'Hüpfer', bounces: 1, blastOnTank: true, radius: 26, damage: 30 },
   // Schüttet einen Erdhügel auf und schadet allen darin
   { ...BASIS, id: 3, name: 'Beule', terrain: 'build', radius: 30, damage: 20 },
   // Drei gerade Schüsse ohne Schwerkraft, windfest, lassen das Gelände heil
