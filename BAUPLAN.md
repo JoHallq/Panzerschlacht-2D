@@ -209,7 +209,7 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 Ursprünglicher Auftrag:
 - Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Gezielt wird mit dem Zielkreis aus `src/render/aim.ts` (Kegel: Richtung = Winkel, Länge = Kraft). Zielen geht rundum (0° bis 360°), auch nach unten. Es gibt keine Flugbahn-Vorschau.
 - **Die Spur des letzten eigenen Schusses bleibt immer sichtbar**, bis man erneut schießt (Wunsch des Nutzers). Dafür die Flugbahn beim Simulieren aufzeichnen und dezent zeichnen.
-- Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand.
+- Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand. (Später geändert: voller Schaden, sobald die Explosion die Trefferfläche erreicht, sonst keiner.)
 - Eigenschaden ist an. Unsichtbare Abprallwand links und rechts.
 - Fertig, wenn man den Gegner treffen kann und der Krater zum Radius passt.
 

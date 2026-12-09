@@ -1,6 +1,6 @@
 /**
  * Geschosse: Flug mit Schwerkraft und Wind, Abprallwand links und rechts, Aufschlag auf Gelände
- * oder Panzer, Explosion mit Krater und Schaden nach Abstand.
+ * oder Panzer, Explosion mit Krater und vollem Schaden für jeden Panzer im Radius.
  *
  * Geschosse rechnen feiner als der Rest von sim/: Position und Geschwindigkeit in 1/4096 Pixel
  * (SUB_ONE), damit auch schwacher Wind ganzzahlig wirkt. Nach außen gehen nur ganze Pixel.
@@ -176,10 +176,9 @@ export function distanceToTank(t: Tank, x: number, y: number): number {
   return isqrt(dx * dx + dy * dy);
 }
 
-/** Schaden nach Abstand: voll bei Treffer, linear bis 0 am Rand des Radius. */
+/** Schaden: Erreicht die Explosion die Trefferfläche, gibt es den vollen Schaden, sonst keinen. */
 export function damageAt(spec: ShotSpec, distance: number): number {
-  if (distance >= spec.radius) return 0;
-  return Math.floor((spec.damage * (spec.radius - distance) + spec.radius - 1) / spec.radius);
+  return distance < spec.radius ? spec.damage : 0;
 }
 
 /** Explosion bei (x, y): Krater sprengen und allen Panzern im Radius Schaden machen (auch dem eigenen). */

@@ -166,11 +166,11 @@ describe('Schuss und Flugbahn', () => {
   });
 });
 
-describe('Schaden nach Abstand', () => {
-  it('voll bei Treffer, weniger am Rand, null außerhalb', () => {
+describe('Schaden', () => {
+  it('voller Schaden, sobald die Explosion die Trefferfläche erreicht, sonst keiner', () => {
     expect(damageAt({ radius: 30, damage: 35 }, 0)).toBe(35);
-    expect(damageAt({ radius: 30, damage: 35 }, 15)).toBe(18);
-    expect(damageAt({ radius: 30, damage: 35 }, 29)).toBe(2);
+    expect(damageAt({ radius: 30, damage: 35 }, 15)).toBe(35);
+    expect(damageAt({ radius: 30, damage: 35 }, 29)).toBe(35);
     expect(damageAt({ radius: 30, damage: 35 }, 30)).toBe(0);
   });
 
