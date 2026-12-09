@@ -4,6 +4,7 @@ import { SUB_ONE } from './sim/projectile';
 import { FUEL_MAX, type Tank } from './sim/tank';
 import { WORLD_H, WORLD_W } from './sim/terrain';
 import { Match } from './sim/turn';
+import { WEAPONS } from './sim/weapons';
 import { EXPLOSION_TICKS, type Input } from './sim/world';
 import {
   imZielkreis,
@@ -18,6 +19,7 @@ import { zeichneExplosion, zeichneGeschoss, zeichneLeben, zeichneSpur } from './
 import { Stage } from './render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
+import { waffeBeiPunkt, waffenFelder, zeichneWaffenleiste } from './render/weaponBar';
 
 // Demo für Schritt 1.7: 1 gegen 1 an einem Rechner, abwechselnd. Der Bot kommt in 1.9.
 const canvas = document.querySelector<HTMLCanvasElement>('#spiel');
@@ -53,6 +55,10 @@ function zielVon(id: number): Zielwerte {
   return z;
 }
 const blicke = new Map<number, 1 | -1>();
+/** Gewählte Waffe je Panzer. */
+const waffen = new Map<number, number>();
+/** Zielstellung beim letzten eigenen Schuss, für den grauen Kegel. */
+const letzteZiele = new Map<number, Zielwerte>();
 
 /** Seite für die Farbe: Team 0 ist blau, Team 1 rot. */
 function seiteVon(t: Tank): PanzerAnsicht['seite'] {
@@ -95,10 +101,20 @@ function eingaben(): Input[] {
   const confirm = feuern;
   feuern = false;
   const z = zielVon(match.current);
+  if (confirm) letzteZiele.set(match.current, { ...z });
   return [
-    { tankId: match.current, move, angle: Math.round(z.winkel * 10), power: z.kraft, confirm },
+    {
+      tankId: match.current,
+      move,
+      angle: Math.round(z.winkel * 10),
+      power: z.kraft,
+      weaponId: waffen.get(match.current) ?? 0,
+      confirm,
+    },
   ];
 }
+
+const WAFFEN_NAMEN = WEAPONS.map((w) => w.name);
 
 // Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate.
 const TICK_MS = 1000 / 60;
@@ -122,10 +138,9 @@ function zeichnen(jetzt: number): void {
   gelaendeBild.draw(c, welt.terrain, stage.pxScale);
 
   // Spur des letzten eigenen Schusses vom Panzer am Zug (bleibt, bis er erneut schießt)
-  const geschoss = welt.projectiles.find((p) => p.owner === dran.id);
-  const spur = welt.trails.get(dran.id);
-  if (spur) {
-    zeichneSpur(c, spur, geschoss && { x: geschoss.x / SUB_ONE, y: geschoss.y / SUB_ONE });
+  for (const spur of welt.trails.get(dran.id) ?? []) {
+    const p = welt.projectiles.find((q) => q.trail === spur);
+    zeichneSpur(c, spur, p && p.wait === 0 ? { x: p.x / SUB_ONE, y: p.y / SUB_ONE } : undefined);
   }
   for (const t of welt.tanks) {
     if (t.exploded) continue;
@@ -136,11 +151,16 @@ function zeichnen(jetzt: number): void {
     c.restore();
     if (t.hp > 0) zeichneLeben(c, a.x, a.y - 34, t.hp / t.maxHp, PANZER_FARBEN[a.seite]);
   }
-  for (const p of welt.projectiles) zeichneGeschoss(c, p.x / SUB_ONE, p.y / SUB_ONE);
+  for (const p of welt.projectiles) {
+    if (p.wait === 0) zeichneGeschoss(c, p.x / SUB_ONE, p.y / SUB_ONE);
+  }
   for (const e of welt.explosions) {
     zeichneExplosion(c, e.x, e.y, e.r, (welt.tick - e.tick) / EXPLOSION_TICKS);
   }
-  if (amZielen()) zeichneZielanzeige(c, dranAnsicht, zielVon(dran.id));
+  if (amZielen()) {
+    zeichneZielanzeige(c, dranAnsicht, zielVon(dran.id), letzteZiele.get(dran.id));
+    zeichneWaffenleiste(c, WAFFEN_NAMEN, waffen.get(dran.id) ?? 0, WORLD_W, WORLD_H);
+  }
 
   zeichneAnzeige(c, match.round, welt.wind);
   zeichneTreibstoff(c, dran.fuel / FUEL_MAX);
@@ -177,6 +197,11 @@ function zielenMitMaus(e: MouseEvent): void {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   const w = stage.zuWelt(e.clientX, e.clientY);
+  const feld = waffeBeiPunkt(waffenFelder(WEAPONS.length, WORLD_W, WORLD_H), w.x, w.y);
+  if (e.button === 0 && amZielen() && feld >= 0) {
+    waffen.set(match.current, feld);
+    return;
+  }
   if (e.button === 0 && amZielen() && imZielkreis(ansicht(match.currentTank()), w.x, w.y)) {
     zielenAktiv = true;
     zielenMitMaus(e);
@@ -193,6 +218,8 @@ function neuesSpiel(): void {
   match = neuesMatch(Math.floor(Math.random() * 0x7fffffff));
   ziele.clear();
   blicke.clear();
+  waffen.clear();
+  letzteZiele.clear();
   feuern = false;
 }
 
@@ -216,6 +243,13 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'ArrowDown':
       z.kraft = Math.max(0, z.kraft - 1);
+      break;
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+      if (Number(taste) <= WEAPONS.length) waffen.set(match.current, Number(taste) - 1);
       break;
     case ' ':
       if (!e.repeat && amZielen()) feuern = true;

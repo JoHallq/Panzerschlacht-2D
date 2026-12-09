@@ -17,11 +17,13 @@ export interface Zielwerte {
 /**
  * Zielanzeige: Kreis um den Turm, darin ein Kegel. Richtung = Winkel, Länge = Kraft.
  * Der Kreis zeigt die volle Kraft, damit man die Stärke auf einen Blick abschätzen kann.
+ * vorher: Stellung beim letzten eigenen Schuss, als ausgegrauter Kegel darunter.
  */
 export function zeichneZielanzeige(
   c: CanvasRenderingContext2D,
   t: PanzerAnsicht,
   ziel: Zielwerte,
+  vorher?: Zielwerte,
 ): void {
   const m = rohrDrehpunkt(t);
   const a = (ziel.winkel * Math.PI) / 180;
@@ -60,6 +62,22 @@ export function zeichneZielanzeige(
     c.lineTo(m.x + Math.cos(w) * ZIEL_RADIUS, m.y - Math.sin(w) * ZIEL_RADIUS);
   }
   c.stroke();
+
+  // Letzte Schussstellung: grauer Kegel ohne Leuchten, damit man nachjustieren kann
+  if (vorher) {
+    const va = -(vorher.winkel * Math.PI) / 180;
+    const vl = Math.max(10, (ZIEL_RADIUS * vorher.kraft) / 100);
+    c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(m.x, m.y);
+    c.arc(m.x, m.y, vl, va - KEGEL_HALB, va + KEGEL_HALB);
+    c.closePath();
+    c.fillStyle = 'rgba(200, 210, 225, 0.16)';
+    c.fill();
+    c.strokeStyle = 'rgba(200, 210, 225, 0.45)';
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
 
   // Kegel: Verlauf von innen nach außen, leuchtende Kante
   c.globalAlpha = 1;

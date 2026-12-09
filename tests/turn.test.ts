@@ -3,6 +3,7 @@ import { Rng } from '../src/sim/rng';
 import { FUEL_MAX, createTank } from '../src/sim/tank';
 import { DIRT, ROCK, ROCK_H, Terrain } from '../src/sim/terrain';
 import { Match, RESOLVE_PAUSE, WRECK_EXPLOSION } from '../src/sim/turn';
+import { WEAPONS } from '../src/sim/weapons';
 import { World, type Input } from '../src/sim/world';
 
 const B = 1600;
@@ -53,7 +54,7 @@ describe('Zugablauf', () => {
 
     const m = new Match(welt([200, 1000]), { windMax: 0 });
     // zwei Volltreffer pro Panzer reichen
-    for (const t of m.world.tanks) t.hp = 2 * 35;
+    for (const t of m.world.tanks) t.hp = 2 * WEAPONS[0]!.damage;
     const ersterSchuetze = m.current;
     const eingabe = (): Input[] => [
       {

@@ -8,12 +8,12 @@
  * Eine Runde ist um, wenn jeder einmal dran war; dann gibt es neuen Wind.
  */
 import { Hasher } from './hash';
-import { WIND_MAX, type ShotSpec } from './projectile';
+import { WIND_MAX, type Blast } from './projectile';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
 import { TICKS_PER_SECOND, World, type Input, type TankSetup } from './world';
 
 /** Explosion eines zerstörten Panzers: 30 Schaden in kleinem Radius, dazu ein Krater. */
-export const WRECK_EXPLOSION: ShotSpec = { radius: 24, damage: 30 };
+export const WRECK_EXPLOSION: Blast = { radius: 24, damage: 30, terrain: 'destroy' };
 /** So lange ruht alles nach dem Auflösen, bevor der Nächste dran ist (Explosion ansehen), in Ticks. */
 export const RESOLVE_PAUSE = 40;
 

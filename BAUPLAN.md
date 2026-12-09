@@ -226,7 +226,13 @@ Ursprünglicher Auftrag:
 - Sieg und Niederlage. Ein zerstörter Panzer explodiert (30 Schaden plus Krater).
 - Fertig, wenn ein ganzes 1-gegen-1-Match von Start bis Sieg durchläuft.
 
-### 1.8 Fünf Waffen als Daten
+### 1.8 Fünf Waffen als Daten ✅ erledigt
+- Daten in `src/sim/weapons/index.ts` (`WEAPONS`, `WeaponDef`). Bausteine in `src/sim/projectile.ts`: `count` und `spread` (Fächer), `interval` (Salve), `speed` (fest statt aus der Kraft), `gravity`, `windproof`, `bounces`, `terrain` (`destroy`, `none`, `build`), `damageFar` (Schaden steigt mit der Flugweite). Neue Waffen brauchen nur einen Eintrag, solange die Bausteine reichen.
+- `fire` liefert alle Geschosse eines Schusses, `World.trails` hält je Panzer eine Spur pro Geschoss. Die Waffe kommt über `Input.weaponId` und steht in `Tank.weapon`. Der vorläufige `DEFAULT_SHOT` ist weg, die Tests nutzen die Knallerbse.
+- HUD: Waffenleiste unten (`src/render/weaponBar.ts`), Tasten 1 bis 5 oder Klick. Im Zielkreis bleibt die Stellung des letzten Schusses als grauer Kegel stehen (Wunsch des Nutzers).
+- Festgelegte Werte stehen im Design-Dokument (Abschnitt Waffen). Mit 200 HP und 10 bis 30 Schaden pro Treffer dauert ein Match lange; das beim Abnehmen (1.12) mit dem Nutzer justieren.
+
+Ursprünglicher Auftrag:
 - Waffen-Datenmodell und Bausteine aus Abschnitt 2 bauen.
 - Erste fünf Waffen, ausgewählt, damit möglichst viele Bausteine vorkommen:
 

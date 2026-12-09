@@ -9,10 +9,11 @@ import {
   addProjectileToHash,
   explode,
   fire,
+  impactDamage,
   stepProjectile,
+  type Blast,
   type Explosion,
   type Projectile,
-  type ShotSpec,
 } from './projectile';
 import { Rng } from './rng';
 import {
@@ -25,6 +26,7 @@ import {
   type Tank,
 } from './tank';
 import { Terrain } from './terrain';
+import { WEAPONS, weapon } from './weapons';
 
 export const TICKS_PER_SECOND = 60;
 /** So lange bleibt eine Explosion in der Liste (für die Anzeige), in Ticks. */
@@ -39,7 +41,7 @@ export interface Input {
   angle: number;
   /** Kraft 0 bis 100. */
   power: number;
-  /** Gewählte Waffe (ab Schritt 1.8). */
+  /** Gewählte Waffe (Index in WEAPONS). */
   weaponId?: number;
   /** Schuss bestätigen: feuert mit Winkel und Kraft dieses Ticks. */
   confirm?: boolean;
@@ -59,10 +61,10 @@ export class World {
   /** Letzte Explosionen, für die Anzeige; verschwinden nach EXPLOSION_TICKS. */
   explosions: Explosion[] = [];
   /**
-   * Spur des letzten Schusses je Panzer, in Pixeln (x0, y0, x1, y1, …). Sie bleibt stehen,
-   * bis derselbe Panzer erneut schießt. Nur für die Anzeige, nicht in der Prüfsumme.
+   * Spuren des letzten Schusses je Panzer, eine pro Geschoss, in Pixeln (x0, y0, x1, y1, …).
+   * Sie bleiben stehen, bis derselbe Panzer erneut schießt. Nur für die Anzeige, nicht in der Prüfsumme.
    */
-  readonly trails = new Map<number, number[]>();
+  readonly trails = new Map<number, number[][]>();
 
   constructor(
     readonly seed: number,
@@ -92,16 +94,19 @@ export class World {
   /** Feuert einen Schuss des Panzers ab. Solange noch ein Geschoss fliegt, geht das nicht. */
   shoot(t: Tank): boolean {
     if (t.hp <= 0 || this.projectiles.length > 0 || !isSupported(t, this.terrain)) return false;
-    const p = fire(t);
-    this.projectiles.push(p);
-    this.trails.set(t.id, p.trail);
+    const shots = fire(t, weapon(t.weapon));
+    this.projectiles.push(...shots);
+    this.trails.set(
+      t.id,
+      shots.map((p) => p.trail),
+    );
     return true;
   }
 
-  /** Explosion bei (x, y) in Pixeln: Krater, Schaden, Anzeige. */
-  explodeAt(spec: ShotSpec, x: number, y: number): void {
-    explode(spec, x, y, this.terrain, this.tanks);
-    this.explosions.push({ x, y, r: spec.radius, tick: this.tick });
+  /** Explosion bei (x, y) in Pixeln: Schaden, Geländewirkung, Anzeige. */
+  explodeAt(blast: Blast, x: number, y: number): void {
+    explode(blast, x, y, this.terrain, this.tanks);
+    this.explosions.push({ x, y, r: blast.radius, tick: this.tick });
   }
 
   /**
@@ -114,6 +119,9 @@ export class World {
       if (!t || t.hp <= 0) continue;
       t.angle = ((Math.trunc(input.angle) % ANGLE_FULL) + ANGLE_FULL) % ANGLE_FULL;
       t.power = clamp(Math.trunc(input.power), 0, 100);
+      if (input.weaponId !== undefined) {
+        t.weapon = clamp(Math.trunc(input.weaponId), 0, WEAPONS.length - 1);
+      }
       drive(t, this.terrain, clamp(Math.trunc(input.move), -1, 1));
       if (input.confirm) this.shoot(t);
     }
@@ -124,7 +132,11 @@ export class World {
       if (r.kind === 'fly') flying.push(p);
       else if (r.kind === 'hit') {
         p.trail.push(r.x, r.y);
-        this.explodeAt(p.spec, r.x, r.y);
+        this.explodeAt(
+          { radius: p.radius, damage: impactDamage(p, r.x), terrain: p.terrain },
+          r.x,
+          r.y,
+        );
       }
     }
     this.projectiles = flying;

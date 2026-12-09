@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SHOT, WALL_ABOVE, damageAt, distanceToTank, muzzle } from '../src/sim/projectile';
+import { WEAPONS } from '../src/sim/weapons';
+import { WALL_ABOVE, damageAt, distanceToTank, muzzle } from '../src/sim/projectile';
 import { Rng } from '../src/sim/rng';
 import { createTank, tankCol, tankFoot } from '../src/sim/tank';
 import { DIRT, ROCK, ROCK_H, Terrain } from '../src/sim/terrain';
 import { World, type Input } from '../src/sim/world';
 import { FP_ONE } from '../src/sim/fixed';
+
+/** Der Standardschuss ist die Knallerbse (Waffe 0). */
+const KNALLERBSE = WEAPONS[0]!;
 
 const B = 1600;
 const H = 900;
@@ -37,7 +41,7 @@ function schuss(w: World, id: number, angle: number, power: number): void {
 }
 
 function letzteExplosion(w: World): { x: number; y: number } {
-  const trail = w.trails.get(0)!;
+  const trail = w.trails.get(0)![0]!;
   return { x: trail[trail.length - 2]!, y: trail[trail.length - 1]! };
 }
 
@@ -87,7 +91,7 @@ describe('Schuss und Flugbahn', () => {
     const w = welt([200]);
     schuss(w, 0, 450, 60);
     const e = letzteExplosion(w);
-    const r = DEFAULT_SHOT.radius;
+    const r = KNALLERBSE.radius;
     const t = w.terrain;
     // ebener Boden: der Krater ist nach dem Nachrutschen eine Mulde mit Breite 2r
     expect(t.surfaceY(e.x)).toBeGreaterThan(BODEN + r / 2);
@@ -106,19 +110,19 @@ describe('Schuss und Flugbahn', () => {
       besterSchaden = Math.max(besterSchaden, w.tanks[1]!.maxHp - w.tanks[1]!.hp);
       expect(w.tanks[0]!.hp).toBe(w.tanks[0]!.maxHp);
     }
-    expect(besterSchaden).toBe(DEFAULT_SHOT.damage);
+    expect(besterSchaden).toBe(KNALLERBSE.damage);
   });
 
   it('trifft sich selbst, wenn man senkrecht nach oben schießt (Eigenschaden)', () => {
     const w = welt([400]);
     schuss(w, 0, 900, 40);
-    expect(w.tanks[0]!.hp).toBe(w.tanks[0]!.maxHp - DEFAULT_SHOT.damage);
+    expect(w.tanks[0]!.hp).toBe(w.tanks[0]!.maxHp - KNALLERBSE.damage);
   });
 
   it('prallt unten an der Wand am Rand ab und landet wieder im Feld', () => {
     const w = welt([150]);
     schuss(w, 0, 1700, 80);
-    const trail = w.trails.get(0)!;
+    const trail = w.trails.get(0)![0]!;
     const xs = trail.filter((_, i) => i % 2 === 0);
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(0);
     expect(w.explosions.length + (w.terrain.surfaceY(30) > BODEN ? 1 : 0)).toBeGreaterThan(0);
@@ -129,7 +133,7 @@ describe('Schuss und Flugbahn', () => {
     const w = welt([150]);
     const vorher = w.terrain.version;
     schuss(w, 0, 1350, 100);
-    const trail = w.trails.get(0)!;
+    const trail = w.trails.get(0)![0]!;
     expect(trail[trail.length - 2]!).toBeLessThan(0);
     expect(w.terrain.version).toBe(vorher);
   });
@@ -138,7 +142,7 @@ describe('Schuss und Flugbahn', () => {
     const w = welt([200]);
     schuss(w, 0, 450, 60);
     const erste = w.trails.get(0)!;
-    expect(erste.length).toBeGreaterThan(20);
+    expect(erste[0]!.length).toBeGreaterThan(20);
     for (let i = 0; i < 300; i++) w.step();
     expect(w.trails.get(0)).toBe(erste);
     schuss(w, 0, 600, 40);
@@ -168,10 +172,10 @@ describe('Schuss und Flugbahn', () => {
 
 describe('Schaden', () => {
   it('voller Schaden, sobald die Explosion die Trefferfläche erreicht, sonst keiner', () => {
-    expect(damageAt({ radius: 30, damage: 35 }, 0)).toBe(35);
-    expect(damageAt({ radius: 30, damage: 35 }, 15)).toBe(35);
-    expect(damageAt({ radius: 30, damage: 35 }, 29)).toBe(35);
-    expect(damageAt({ radius: 30, damage: 35 }, 30)).toBe(0);
+    expect(damageAt({ radius: 30, damage: 35, terrain: 'destroy' }, 0)).toBe(35);
+    expect(damageAt({ radius: 30, damage: 35, terrain: 'destroy' }, 15)).toBe(35);
+    expect(damageAt({ radius: 30, damage: 35, terrain: 'destroy' }, 29)).toBe(35);
+    expect(damageAt({ radius: 30, damage: 35, terrain: 'destroy' }, 30)).toBe(0);
   });
 
   it('misst den Abstand bis zur Trefferfläche, nicht bis zur Mitte', () => {

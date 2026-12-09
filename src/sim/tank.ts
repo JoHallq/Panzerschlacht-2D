@@ -45,6 +45,8 @@ export interface Tank {
   /** Zielwinkel in Zehntelgrad (0 bis 3599, 0 = rechts, 900 = oben) und Kraft 0 bis 100. */
   angle: number;
   power: number;
+  /** Gewählte Waffe (Index in WEAPONS). */
+  weapon: number;
   hp: number;
   maxHp: number;
   /** Ist der zerstörte Panzer schon explodiert? Danach ist er aus dem Spiel. */
@@ -63,6 +65,7 @@ export function createTank(id: number, team: number, col: number, terrain: Terra
     tilt: 0,
     angle: 0,
     power: 70,
+    weapon: 0,
     hp: 200,
     maxHp: 200,
     exploded: false,
@@ -210,4 +213,5 @@ export function unbury(t: Tank, terrain: Terrain): boolean {
 export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
+  h.int(t.weapon);
 }
