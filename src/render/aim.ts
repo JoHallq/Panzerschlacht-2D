@@ -79,6 +79,28 @@ export function zeichneZielanzeige(
   kegel();
   c.stroke();
 
+  // Mittelstrich für genaues Zielen: hell bis zur Kegelspitze, schwach weiter bis zum Kreis
+  const ex = Math.cos(a);
+  const ey = -Math.sin(a);
+  c.lineCap = 'round';
+  c.strokeStyle = '#ffffff';
+  c.lineWidth = 1.2;
+  c.globalAlpha = 0.9;
+  c.beginPath();
+  c.moveTo(m.x, m.y);
+  c.lineTo(m.x + ex * laenge, m.y + ey * laenge);
+  c.stroke();
+  if (laenge < ZIEL_RADIUS) {
+    c.globalAlpha = 0.3;
+    c.setLineDash([3, 5]);
+    c.beginPath();
+    c.moveTo(m.x + ex * laenge, m.y + ey * laenge);
+    c.lineTo(m.x + ex * ZIEL_RADIUS, m.y + ey * ZIEL_RADIUS);
+    c.stroke();
+    c.setLineDash([]);
+  }
+  c.globalAlpha = 1;
+
   // Werte außerhalb des Kreises, gegenüber vom Kegel auf derselben Seite oben
   const text = `${ziel.winkel.toFixed(1).replace('.', ',')}°  ·  ${Math.round(ziel.kraft)}`;
   c.font = `800 14px ${SCHRIFT}`;
