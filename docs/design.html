@@ -150,7 +150,7 @@ footer{border-top:1px solid var(--line)}
 </header>
 
 <nav class="nav" aria-label="Abschnitte">
- <a href="#stand">Stand</a><a href="#abgleich">Abgleich</a><a href="#screens">Screens</a><a href="#spiel">Spielregeln</a><a href="#waffen">Waffen</a><a href="#ideen">Eigene Ideen</a><a href="#multi">Multiplayer</a><a href="#bots">Bots</a><a href="#fragen">Offene Fragen</a><a href="#plan">Fahrplan</a>
+ <a href="#stand">Stand</a><a href="#abgleich">Abgleich</a><a href="#screens">Screens</a><a href="#spiel">Spielregeln</a><a href="#waffen">Waffen</a><a href="#fortschritt">Fortschritt</a><a href="#ideen">Eigene Ideen</a><a href="#multi">Multiplayer</a><a href="#bots">Bots</a><a href="#fragen">Offene Fragen</a><a href="#plan">Fahrplan</a>
 </nav>
 
 <main>
@@ -196,14 +196,24 @@ footer{border-top:1px solid var(--line)}
  <div class="two">
   <div>
    <h3>Ein Zug</h3>
-   <p><b>Beschlossen:</b> Im Game Creator wählbar.</p>
-   <p><b>Gleichzeitig:</b> Alle zielen mit Zeitlimit (Standard 30 s). Danach fliegen die Schüsse in zufälliger Reihenfolge kurz nacheinander, damit man jeden Treffer sieht.</p>
-   <p><b>Reihum:</b> Ein Panzer nach dem anderen, jeder mit eigenem Timer. Man sieht jeden Schuss sofort und kann direkt darauf reagieren.</p>
-   <p>Pro Zug: fahren mit begrenztem Treibstoff, Winkel und Kraft einstellen, eine Waffe wählen. Eine kurze Vorschau zeigt nur den Anfang der Flugbahn, also bleibt das Treffen eine Kunst.</p>
+   <p><b>Beschlossen:</b> Ein Panzer nach dem anderen. Fahren und Zielen passieren in derselben Phase, die Zeit dafür ist einstellbar von 20 bis 40 Sekunden. Wer den Schuss bestätigt, beendet seine Phase sofort. Dann wird gewartet, bis alles vorbei ist (Flug, Explosionen, Wolken, herabfallende Panzer), erst danach ist der Nächste dran.</p>
+   <p>Pro Zug: fahren, Winkel und Kraft einstellen, eine Waffe wählen. Eine kurze Vorschau zeigt nur den Anfang der Flugbahn, also bleibt das Treffen eine Kunst.</p>
+   <p><b>Treibstoff:</b> Reicht pro Zug nur für eine kurze Strecke, regeneriert aber jede Runde.</p>
+   <p><b>Flächenwirkungen</b> wie Gestank, Feuer oder Funken sind keine Dauer-Effekte. Sie wirken noch im selben Zug: Die Gestankwolke steht kurz da, macht 3 × 5 Schaden und verschwindet, dann ist der Nächste dran. Das ist vor allem fürs Auge, nicht für die Taktik.</p>
+   <h3 style="margin-top:18px">Treffer und Schaden</h3>
+   <p><b>Eigenschaden und Teambeschuss sind an.</b> Wer schlecht abprallt oder zu kurz schießt, trifft sich selbst oder sein Team.</p>
+   <p><b>Zerstörte Panzer explodieren:</b> 30 Schaden in kleinem Radius, dazu ein Krater.</p>
+   <p><b>x2-Felder:</b> Verdoppelt wird nur das Projektil, das durch das Feld fliegt. Teilt es sich am Ende seiner Flugbahn (etwa die Ananas), sind auch die Teile verdoppelt.</p>
+   <p><b>Wind:</b> Gerade Schüsse fliegen unbeeinflusst, ebenso alles, was senkrecht fällt oder steigt, wie Amboss und Bodenstoß.</p>
+   <p><b>Zwei Arten Schild:</b> Das <b>Item Schild</b> hält bis zum nächsten eigenen Zug, lässt alle Projektile abprallen und schluckt jeden Schaden. Die <b>Schild-Leiste</b> liegt als zweite Leiste über den Lebenspunkten und wirkt wie Extra-Leben; sie kommt aus dem Tech-Tree-Ast Chassis und aus Kisten.</p>
    <h3 style="margin-top:18px">Gelände</h3>
    <p><b>Beschlossen:</b> So wie im Vorbild. Explosionen sprengen runde Krater ins Gelände. Die Erde darüber bleibt stehen, Überhänge und Brücken sind also möglich. Ist unter einem Panzer kein Boden mehr, fällt er nach unten. Manche Waffen bauen Erde auf, statt sie wegzusprengen.</p>
    <p><b>Beschlossen:</b> Je mehr und je kleiner die Projektile einer Waffe, desto kleiner ihr Explosionsradius und damit auch der Krater. Ein Dicker Brummer reißt ein großes Loch, ein Kugelregen hinterlässt viele kleine Dellen. Manche Waffen lassen das Gelände ganz in Ruhe; das steht bei jeder Stufe im Abschnitt Waffen.</p>
    <p><b>Beschlossen:</b> Kein Fallschaden. Panzer kleben am Boden und folgen dem Gelände. Ist ein Hang zu steil, kommt man dort einfach nicht weiter.</p>
+   <p><b>Kartenrand:</b> Links und rechts steht eine unsichtbare Wand, die Geschosse abprallen lässt. Sie reicht nur ein Stück über das Gelände hinaus, hohe Schüsse fliegen also darüber hinweg. Ganz unten liegt ein unzerstörbarer Boden.</p>
+   <h3 style="margin-top:18px">Kamera und Farben</h3>
+   <p><b>Kein Zoom:</b> Die ganze Map ist immer im Vollbild zu sehen. Ein Panzer ist etwa 1,8 % so breit und 1,2 % so hoch wie das Spielfeld.</p>
+   <p><b>Teamfarben:</b> Du bist blau, Teammitglieder hellblau, Gegner rot.</p>
   </div>
   <div>
    <h3>Map-Objekte und wo sie erscheinen</h3>
@@ -214,28 +224,67 @@ footer{border-top:1px solid var(--line)}
   <h3>Panzerwerte</h3>
   <p><b>Beschlossen:</b> So skalieren die Panzer.</p>
   <div class="stats">
-   <div><b>200 HP</b>Standard. Der Host stellt 50 bis 300 ein.</div>
-   <div><b>+40 % Rüstung</b>Höchstens. 1 % pro Punkt im Ast Panzerung, wirkt wie Extra-Leben.</div>
-   <div><b>20 % Krit</b>Höchste Chance über den Ast Feuerkraft. Ein Krit macht 1,5- bis 2-fachen Schaden.</div>
+   <div><b>200 HP</b>Standard. In eigenen Matches einstellbar: ×2, ×3 oder ×4.</div>
+   <div><b>+40 % Schild</b>Höchstens. Kommt aus dem Ast Chassis und liegt als Schild-Leiste über den Lebenspunkten.</div>
+   <div><b>2 bis 20 % Krit</b>Start bei 2 %, +1 % pro Punkt im Ast Waffe. Ein Krit macht 1,5-fachen Schaden, mit allen Spezial-Knoten 2-fachen.</div>
   </div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Leben</th><th>Volle Rüstung</th><th>Effektiv</th></tr></thead><tbody><tr><td>100 HP</td><td>+40</td><td>140</td></tr><tr><td>200 HP</td><td>+80</td><td>280</td></tr><tr><td>300 HP</td><td>+120</td><td>420</td></tr></tbody></table></div>
-  <p class="note" style="margin-top:8px">Ist der Skilltree im Match abgeschaltet, gibt es weder Rüstung noch Krits.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Einstellung</th><th>Leben</th><th>Voller Schild</th><th>Effektiv</th></tr></thead><tbody><tr><td>Standard</td><td>200</td><td>+80</td><td>280</td></tr><tr><td>×2</td><td>400</td><td>+160</td><td>560</td></tr><tr><td>×3</td><td>600</td><td>+240</td><td>840</td></tr><tr><td>×4</td><td>800</td><td>+320</td><td>1120</td></tr></tbody></table></div>
+  <p class="note" style="margin-top:8px">Ist der Tech-Tree im Match abgeschaltet, gibt es keine Schild-Leiste und nur die 2 % Grund-Krit-Chance.</p>
  </div>
 </div></section>
 
 <section class="band" id="waffen"><div class="wrap">
  <h2>Waffen: <span id="wcount"></span></h2>
  <p><span class="tag t-ok">Beschlossen</span> Deine Liste ist das Arsenal. Die Zahlen sind Startwerte, beim Testen gleichen wir sie an.</p>
- <p>Jede Familie hat 2 bis 4 Stufen, jede Stufe einen eigenen Namen und ist eine eigene Waffe fürs Loadout. Die Familie kauft man in der Forschung mit Münzen. Die nächste Stufe gibt es per Kauf oder automatisch, wenn die vorige Stufe durch Benutzen genug XP gesammelt hat. Im Match nimmt man ein Loadout von 8 Plätzen mit; die Option „alle Waffen“ hebt die Grenze auf.</p>
+ <p>Jede Familie hat 2 bis 4 Stufen, jede Stufe hat einen eigenen Namen. Die Familie kauft man in der Forschung mit Münzen, die nächste Stufe gibt es per Kauf oder per Waffen-XP.</p>
+ <h3 style="margin-top:18px">Waffen sind Einmal-Schüsse</h3>
+ <p><b>Beschlossen:</b> Zu Beginn des Matches zieht jeder etwa 12 Waffen zufällig aus dem Pool, den er besitzt. Jede gezogene Waffe kann man genau einmal abfeuern. Nach etwa 6 Runden gibt es 12 neue.</p>
+ <p>Hat man von einer Familie mehrere Stufen, kann jede davon gezogen werden. Wer eine Stufe nicht mehr ziehen will, schließt sie im Waffen-Tab aus. Dafür sinken die XP aus dieser Waffe, für Waffen-XP und Panzer-XP: 1 Stufe ausgeschlossen ½, 2 Stufen ¼, 3 Stufen ⅛.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Waffen-Einstellung</th><th>Wofür</th><th>Wie</th></tr></thead><tbody>
+  <tr><td><b>Eigener Pool</b></td><td>Standard</td><td>Jeder zieht aus seinen eigenen Waffen</td></tr>
+  <tr><td><b>Ganzer Pool</b></td><td>Faire Matches mit Leuten, die unterschiedlich viel freigeschaltet haben</td><td>Alle ziehen aus allen Waffen, freigeschaltet oder nicht</td></tr>
+  <tr><td><b>Alle Waffen</b></td><td>Ausprobieren, nur gegen Bots</td><td>Jede Waffe jeder Stufe, unbegrenzt oft, auch nicht freigeschaltete</td></tr>
+ </tbody></table></div>
  <p><b>Gelände:</b> Jede Stufe zeigt, was sie mit dem Boden macht: <span class="ter tz">Zerstört</span> sprengt Krater, <span class="ter tn">Kein Effekt</span> lässt ihn heil, <span class="ter tb">Baut auf</span> schüttet Erde an, <span class="ter te">Ebnet ein</span> verschiebt das Gelände. Faustregel: Je mehr und je kleiner die Projektile, desto kleiner der Radius, beim Schaden wie beim Krater.</p>
- <p class="note">„Leuchtsignal“ heißt: Man schießt eine Markierung, danach kommt der Angriff vom Himmel oder aus dem Boden. „Durch Schilde“ bezieht sich auf das Item Schild.</p>
+ <p class="note">„Leuchtsignal“ heißt: Man schießt eine Markierung, danach kommt der Angriff vom Himmel oder aus dem Boden.</p>
  <div class="wgrid" id="weapons"></div>
  <h3 style="margin-top:26px">Unsere Extras, noch offen</h3>
  <p><span class="tag t-later">Entscheidung offen</span> Ideen aus dem ersten Entwurf, die deine Liste nicht abdeckt. Kommen nur dazu, wenn du willst.</p>
  <div class="wgrid" id="wextra"></div>
 </div></section>
 
-<section class="band" id="ideen" style="background:var(--soft)"><div class="wrap">
+<section class="band" id="fortschritt" style="background:var(--soft)"><div class="wrap">
+ <h2>Fortschritt: XP, Level und Tech-Tree</h2>
+ <div class="two">
+  <div>
+   <h3>Drei Währungen</h3>
+   <p><b>Panzer-XP:</b> 1:1 zum eigenen Gesamtschaden im Match. <b>Waffen-XP:</b> 1:1 zum Schaden, den man mit dieser Waffe macht. <b>Münzen:</b> zum Kaufen von Waffen und Stufen. XP-Multiplikatoren gelten für Panzer-XP und Waffen-XP gleichermaßen.</p>
+   <h3 style="margin-top:18px">Waffen-Stufen über XP</h3>
+   <p>Faustregel: etwa 5 bis 10 gute Treffer bis Stufe II, 20 bis 25 bis Stufe III, 30 bis 40 bis Stufe IV. Schwache Waffen brauchen deutlich weniger, starke Endgame-Waffen deutlich mehr.</p>
+   <h3 style="margin-top:18px">Panzer-Level</h3>
+   <p>Der erste Aufstieg kostet 100 XP, alle 3 Level kommen 100 XP dazu. Jedes Level gibt 1 Prestige-Punkt für den Tech-Tree. Für alle 75 Punkte braucht man 97.500 XP.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Von Level</th><th>XP bis zum nächsten</th><th>XP insgesamt</th></tr></thead><tbody><tr><td>1</td><td>100</td><td>100</td></tr><tr><td>3</td><td>100</td><td>300</td></tr><tr><td>4</td><td>200</td><td>500</td></tr><tr><td>6</td><td>200</td><td>900</td></tr><tr><td>7</td><td>300</td><td>1.200</td></tr><tr><td>10</td><td>400</td><td>2.200</td></tr><tr><td>25</td><td>900</td><td>11.700</td></tr><tr><td>50</td><td>1700</td><td>44.200</td></tr><tr><td>75</td><td>2500</td><td>97.500</td></tr></tbody></table></div>
+   <p class="note" style="margin-top:8px">Für später: weitere Waffen, die man über Panzer-Level freischaltet, darunter Endgame-Waffen.</p>
+  </div>
+  <div>
+   <h3>Tech-Tree: 75 Prestige-Punkte</h3>
+   <p>Jeder Ast ist eine Kette: Knoten 0/6, Spezial 1, Knoten 0/6, Spezial 2, Knoten 0/6, Spezial 3. Den nächsten Knoten kann man erst kaufen, wenn der davor voll ist. Pro Ast 18 Punkte in Knoten plus 7 für die Spezials, also 25. Im Game Creator und in der Lobby abschaltbar.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Ast</th><th>Knoten (18 Punkte)</th><th>Spezial 1 (2)</th><th>Spezial 2 (2)</th><th>Spezial 3 (3)</th></tr></thead><tbody>
+    <tr><td><b>Chassis</b></td><td>Schild-Leiste zum Matchstart, voll ausgebaut 40 % der Lebenspunkte</td><td>5 % Chance pro Zug: +5 Schild</td><td>5 % Chance pro Zug: +5 HP</td><td>5 % Chance pro Zug: +5 HP und +5 Schild</td></tr>
+    <tr><td><b>Ketten</b></td><td>Steigung: ohne Punkte etwa 40°, voll etwa 80°, linear dazwischen</td><td>+10 % Treibstoff</td><td>+20 % Treibstoff</td><td>+30 % Treibstoff</td></tr>
+    <tr><td><b>Waffe</b></td><td>+1 % Krit-Chance pro Punkt, von 2 % auf 20 %</td><td>+0,1 Krit-Schaden</td><td>+0,15 Krit-Schaden</td><td>+0,25 Krit-Schaden (dann ×2)</td></tr>
+    <tr><td><b>Glück</b></td><td colspan="4">Noch offen</td></tr>
+   </tbody></table></div>
+  </div>
+ </div>
+ <div class="panel" style="margin-top:22px">
+  <h3>Juggernaut: mein Vorschlag</h3>
+  <p>Ein Juggernaut spielt gegen alle anderen. Er hat <b>Lebenspunkte × Anzahl der Gegner × 0,75</b>, bei 4 Gegnern also das Dreifache. Er ist nach jedem zweiten Jäger-Zug dran und zieht doppelt so viele Waffen. Wer ihm den letzten Treffer gibt, wird der nächste Juggernaut, mit vollen Leben. Es zählt Schaden als Punkte, der Schaden des Juggernauts zählt doppelt. Nach einer festen Zahl an Runden gewinnt, wer die meisten Punkte hat.</p>
+  <p class="note">Die Zahlen sind ein Startpunkt, wir gleichen sie beim Testen an.</p>
+ </div>
+</div></section>
+
+<section class="band" id="ideen"><div class="wrap">
  <h2>Eigene Ideen: sechs sind beschlossen</h2>
  <div class="ideas" id="ideas"></div>
 </div></section>
@@ -254,7 +303,7 @@ footer{border-top:1px solid var(--line)}
   </div>
   <div>
    <div class="scroll"><table class="stack"><thead><tr><th>Funktion</th><th>Wann</th></tr></thead><tbody id="mpT"></tbody></table></div>
-   <p class="note" style="margin-top:10px">Alle Modi und Optionen aus dem Game Creator gelten auch online, inklusive Zugsystem gleichzeitig oder reihum.</p>
+   <p class="note" style="margin-top:10px">Alle Modi und Optionen aus dem Game Creator gelten auch online, inklusive Zugzeit und Waffen-Einstellung.</p>
   </div>
  </div>
 </div></section>
@@ -294,7 +343,7 @@ const cmp=[
  ['Punkte-Modus','miss','Schaden zählt als Punkte statt Überleben','Leicht nachzurüsten, gut für Karriere-Missionen'],
  ['Spaßmodi (Panzer-Fußball, Portal-Abpraller)','later','Mehrere Sondermodi','Noch nicht umsetzen: kommt ganz ans Ende, nach Etappe 5'],
  ['Wind','ok','Wind pro Runde','Stärke pro Runde neu; an/aus und max. Stärke im Game Creator und in der Multiplayer-Lobby'],
- ['Alle Waffen oder nur gelevelte','ok','Lobby-Option','Wie geplant, plus Option „Zufalls-Loadout“'],
+ ['Alle Waffen oder nur gelevelte','ok','Lobby-Option','Eigener Pool, Ganzer Pool (fair für alle) oder Alle Waffen (nur gegen Bots, zum Ausprobieren)'],
  ['Vorgefertigte Maps','ok','Viele Gelände-Typen','8 bis 10 Maps zum Start'],
  ['Zufallsgenerierte Maps','miss','Gelände wird oft generiert','Generator mit Seed, Maps teilbar per Code'],
  ['Zerstörbares Gelände','half','Kernmechanik','Wie im Vorbild: Krater werden ausgesprengt, Überhänge bleiben stehen, Panzer fallen, wenn der Boden weg ist; kein Fallschaden'],
@@ -302,16 +351,16 @@ const cmp=[
  ['Barrieren (Bumper)','ok','Lila Striche und Kreise in der Luft, Schüsse prallen ab','Wie im Vorbild: lila Striche (auch schräg) und Kreise, zufällig platziert, Geschosse prallen ab'],
  ['x2-Felder','ok','Bonus-Felder in der Luft, teils über mehrere Runden','x2 und x3, siehe Spielregeln'],
  ['Portale, Schwarze Löcher, Drohnen','miss','Weitere Map-Objekte','Portale in Etappe 2, der Rest später'],
- ['Versorgungskisten','ok','Fallen herab, geben zufällige Waffe','Komplett zufällig; 50/50 liegend am Boden oder fliegend am Fallschirm'],
- ['Fahren','ok','Bewegung pro Zug','Treibstoff pro Zug; Panzer kleben am Boden, zu steile Hänge kommt man nicht hoch'],
- ['Treibstoff-Limit','miss','Begrenzt das Fahren','Ja, plus Waffen, die Treibstoff geben'],
- ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Beides als Option: alle gleichzeitig oder reihum, jeweils mit Timer'],
+ ['Versorgungskisten','ok','Fallen herab, geben zufällige Waffe','Komplett zufällig; 50/50 liegend oder am Fallschirm; enthalten 2 bis 3 Dinge'],
+ ['Fahren','ok','Bewegung pro Zug','Fahren und Zielen in derselben Phase; Panzer kleben am Boden, zu steile Hänge kommt man nicht hoch'],
+ ['Treibstoff-Limit','miss','Begrenzt das Fahren','Wenig pro Zug, regeneriert jede Runde; mehr über den Ast Ketten'],
+ ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Reihum; Fahren und Zielen 20 bis 40 s, Bestätigen beendet den Zug'],
  ['Zielhilfe','miss','Kurze Flugbahn-Vorschau','Vorschau einstellbar: aus, kurz, lang (Training)'],
  ['Viele Waffen','ok','Sehr großes Arsenal','Deine Liste: 28 Waffenfamilien mit 87 Stufen'],
- ['Waffen-Stufen und Loadout','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen (bis Stufe IV), jede mit eigenem Namen; 8 Plätze; als Einstellung auch zufälliges Loadout'],
- ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild, Sprung, Reparatur, Radar'],
- ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Neue Waffen kaufen; Stufen per Münzen oder XP; Münzen nur aus dem Spiel, kein Echtgeld'],
- ['Skilltree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','Wie im Vorbild: Skillpunkt pro Level. Äste: Panzerung (Rüstung bis +40 %), Ketten (mehr Treibstoff, steiler fahren), Glück (bessere Kisten), Feuerkraft (Krit-Chance bis 20 %). Im Game Creator und in der Lobby abschaltbar für faire Matches'],
+ ['Waffen-Stufen und Auswahl','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen mit eigenem Namen; zu Beginn etwa 12 zufällige Einmal-Waffen, nach etwa 6 Runden 12 neue'],
+ ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild (bis zum nächsten eigenen Zug unverwundbar), Sprung, Reparatur, Radar'],
+ ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Panzer-XP, Waffen-XP und Münzen getrennt; Stufen per Münzen oder Waffen-XP; kein Echtgeld'],
+ ['Tech-Tree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','1 Prestige-Punkt pro Level, 75 insgesamt. Äste Chassis, Ketten, Waffe, Glück; siehe Fortschritt. Abschaltbar für faire Matches'],
  ['Panzer anpassen','miss','Panzer-Designs','Garage: Farben, Rumpf, Rohr, Spur'],
  ['Multiplayer','ok','Online-Lobbys, aber Cheater ein bekanntes Problem','Peer-to-Peer, alle rechnen nach und vergleichen, siehe Multiplayer'],
  ['Sound, Musik, Effekte','miss','Ja','Ab Phase 4'],
@@ -328,11 +377,11 @@ $('figs').innerHTML=[[cnt('ok')+cnt('new'),'Punkte schon in deinem Plan'],[cnt('
 
 const flow=[
  ['Home','Start, Profil-Level, Münzen',['Weiter zu allen Bereichen','Profil und Fortschritt']],
- ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugsystem: gleichzeitig oder reihum','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: alle, eigenes Loadout oder zufällig','Skilltree-Boni an/aus','Zug-Timer, Runden','Leben: 50 bis 300, Standard 200']],
+ ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugzeit: 20 bis 40 s','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen','Tech-Tree-Boni an/aus','Runden','Leben: Standard 200, ×2, ×3 oder ×4']],
  ['Karriere','Weltkarte mit Missionen',['Gebiete mit Boss am Ende','Mond- und Nacht-Gebiete','Belohnt Münzen und Forschung']],
- ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis IV: kaufen oder per XP aufsteigen','Waffen sammeln XP, wenn man sie benutzt','Skilltree: 1 Skillpunkt pro Level, Äste Panzerung, Ketten, Glück, Feuerkraft','Items und Panzer-Teile']],
- ['Garage','Panzer gestalten',['Farbe, Rumpf, Rohr, Spur','Loadout zusammenstellen']],
- ['Match','Das Spiel selbst',['HUD: Leben, Treibstoff, Wind, Timer','Winkel, Kraft, Waffenleiste','Pause und Aufgeben']],
+ ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis IV: kaufen oder per Waffen-XP aufsteigen','Waffen-Tab: Stufen vom Ziehen ausschließen (weniger XP)','Tech-Tree: 1 Prestige-Punkt pro Level, Äste Chassis, Ketten, Waffe, Glück','Items und Panzer-Teile']],
+ ['Garage','Panzer gestalten',['Farbe, Rumpf, Rohr, Spur']],
+ ['Match','Das Spiel selbst',['HUD: Leben, Schild, Treibstoff, Wind, Timer','Winkel, Kraft, Waffenleiste','Pause und Aufgeben']],
  ['Ergebnis','Nach dem Match',['Platzierung, Schaden, Trickshots','XP und Münzen, Trickshot-Bonus','Nochmal spielen']],
  ['Einstellungen','Für alle Bereiche',['Lautstärke, Grafik, Steuerung','Sprache, Speicherstand zurücksetzen']],
  ['Map-Editor','Eigene Maps bauen',['Nur Gelände malen','Objekte wie Bumper und x2 kommen im Match zufällig dazu','Als Code teilen']],
@@ -341,9 +390,9 @@ const flow=[
 $('flow').innerHTML=flow.map(([t,s,l,mp])=>`<div class="scr${mp?' mp':''}"><h3>${t}</h3><div class="cat">${s}</div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
 
 const obj=[
- ['Bumper','Lila Strich oder Kreis in der Luft, Geschosse prallen davon ab, unzerstörbar','Wie im Vorbild: zufällig verteilt; Striche in verschiedenen Längen und Winkeln, Kreise in verschiedenen Größen'],
+ ['Bumper','Lila Strich oder Kreis in der Luft, Geschosse prallen davon ab, unzerstörbar','Zufällig verteilt; Striche in verschiedenen Längen und Winkeln, Kreise in verschiedenen Größen'],
  ['x2 / x3-Feld','Ein Schuss durch das Feld macht doppelten bzw. dreifachen Schaden','Jede Runde 40 % Chance, in der Luft zwischen zwei Gegnern; bleibt 1 bis 3 Runden'],
- ['Versorgungskiste','Treffen oder hinfahren gibt eine zufällige Waffe oder Item','Komplett zufällig: ob, wann und wo. 50/50 liegend am Boden (hinfahren oder treffen) oder fliegend am Fallschirm (treffen, der Wind treibt sie ab)'],
+ ['Versorgungskiste','Treffen oder hinfahren gibt 2 bis 3 Dinge: Waffen jeder Stufe (auch nicht freigeschaltete, je 1 Schuss), Schild-Leiste oder Items','Komplett zufällig: ob, wann und wo. 50/50 liegend am Boden (hinfahren oder treffen) oder fliegend am Fallschirm (treffen, der Wind treibt sie ab)'],
  ['Portal-Paar','Geschoss tritt am anderen Portal aus','Phase 2, fest oder zufällig, immer paarweise'],
  ['Schwerkraft-Loch','Zieht Geschosse an','Später, Sondermaps']
 ];
@@ -394,7 +443,7 @@ const W=[
   ['Bruchpilot','20 × 2','2 Teile'],['Doppelbruch','18 × 4','4 Teile'],['Scherbenhaufen','15 × 9','9 Teile'],['Kettenreaktion','18 × (2 → 4 → 8)','Teile brechen erneut']]],
  ['Glühwürmchen','Funken','burst','Funkenregen am Einschlag mit zufälliger Trefferzahl.',[
   ['Glühwürmchen','5 × 15','Kleiner Funkenregen'],['Wunderkerze','7 × 17','Größerer Radius, trifft auch mehrere Panzer'],['Knisterknall','9 × 19','Größte Funken']]],
- ['Adlerauge','Präzision','scope','Präziser Schuss mit winzigem Radius; je weiter das Ziel horizontal, desto mehr Schaden. Durchdringt Schilde.',[
+ ['Adlerauge','Präzision','scope','Präziser Schuss mit winzigem Radius; je weiter das Ziel horizontal, desto mehr Schaden.',[
   ['Adlerauge','40–100','Distanzabhängig'],['Maulwurfsauge','48–120','Auch unterirdisch abfeuerbar'],['Spürnase','40–100','10 harmlose Suchprojektile; der echte Schuss folgt dem, das einen Gegner trifft']]],
  ['Stachelbeere','Splitter','rain','Zerfällt kurz vor dem Aufprall in viele Stacheln.',[
   ['Stachelbeere','ca. 10 × 12','Viele Stacheln'],['Kakteenhagel','ca. 10 × 24','Leuchtsignal: 4 Kakteen fallen vom Himmel und zerfallen in je 6 Stacheln']]],
@@ -404,7 +453,7 @@ const W=[
   ['Erdloch','30 × 4','Horizontale Explosionen unter dem Einschlag, Boden sackt ein'],['Bodenfalle','10 × 12','Mehrere zufällige Explosionen um den Einschlag'],['Kraterfeld','10 × 15','Stärker und weiter gestreut']]],
  ['Dauerfeuer','Salve','fan','Viele Kugeln mit starker Streuung.',[
   ['Dauerfeuer','2–5 × 10','Viele Kugeln'],['Schrotladung','2–6 × 14','Großer Hagel auf einmal, am besten kurze Distanz'],['Salvenspucker','3–7 × 18','3 Salven à 6'],['Kugelmühle','2–4 × 40','Dichter Kegel; gräbt tiefe Gruben']]],
- ['Wühlmaus','Untergrund','drill','Fliegt durch die Luft und dann unterirdisch weiter, die Schwerkraft kehrt sich um. Durchdringt Schilde.',[
+ ['Wühlmaus','Untergrund','drill','Fliegt durch die Luft und dann unterirdisch weiter, die Schwerkraft kehrt sich um.',[
   ['Wühlmaus','30','Einzelner Wühler'],['Torpedoschwarm','11 × 9','Bündel aus 9 Wühlmäusen'],['Untergrundbewegung','11 × 9','Leuchtsignal: 9 Wühlmäuse steigen von unten auf'],['Riesenwühler','60','Doppelter Schaden, großer Radius']]],
  ['Horizont','Horizontal','beam','Wirkt waagerecht vom Einschlag aus.',[
   ['Horizont','10 × 10','5 Explosionen je Seite; höchstens etwa 40 auf ein Ziel'],['Kehrbesen','30 × 2','2 Projektile nach links und rechts, durch Gelände, unbegrenzte Reichweite']]],
@@ -412,20 +461,20 @@ const W=[
   ['Luftpost','20 × 3','3 Bomben eng gebündelt'],['Hubschrauberpost','20 × 9','9 Bomben über breite Fläche, kleinerer Radius'],['Bombenpost','30 × 3','Stärkere Bomben'],['Donnergrollen','25 × 3','Nacheinander Mitte, links, rechts; starke Geländezerstörung']]],
  ['Gänseblümchen','Kreis','flower','Explosionen im Kreis; unter den Gegner gezielt trifft es mehrfach.',[
   ['Gänseblümchen','15 × 8','8 Explosionen im Kreis'],['Blumenstrauß','10 × 8, dann 12 × 8','Kleiner Kreis, danach ein größerer zweiter']]],
- ['Rüttelplatte','Beben','bolt','Trifft alle Gegner auf der Karte und verschiebt das Gelände. Durch Schilde, kein Selbstschaden.',[
+ ['Rüttelplatte','Beben','bolt','Trifft alle Gegner auf der Karte und verschiebt das Gelände. Kein Selbstschaden.',[
   ['Rüttelplatte','10 je Gegner','Leichtes Beben'],['Großes Rütteln','15 je Gegner','Stärkeres Beben']]],
- ['Bananenschale','Rutscher','boom','Teilt sich kurz vor dem Boden in Frucht und Schale; die Schale rutscht weiter. Durch Schilde.',[
+ ['Bananenschale','Rutscher','boom','Teilt sich kurz vor dem Boden in Frucht und Schale; die Schale rutscht weiter.',[
   ['Bananenschale','45 + 15','Frucht und Schale'],['Bananensplit','2 × 25 + 2 × 10','Zwei Früchte, zwei Schalen; höchstens 70'],['Bananenstaude','15 × 5','5 Bananen, am besten steil schießen']]],
  ['Blindschleiche','Schlange','snake','Schlängelt nach dem Aufprall zufällig und explodiert immer wieder.',[
   ['Blindschleiche','15 × 10','Klein'],['Würgeschlange','25 × 10','Größer, länger, geht öfter senkrecht nach unten'],['Königskobra','35 × 10','Größte, schlängelt am längsten']]],
- ['Reißverschluss','Energie','zip','Energiekugel pendelt am Boden hin und her und trifft bei jedem Kontakt. Durch Schilde.',[
+ ['Reißverschluss','Energie','zip','Energiekugel pendelt am Boden hin und her und trifft bei jedem Kontakt.',[
   ['Reißverschluss','4 × 8','Eine Kugel'],['Doppelzipp','2 × 16','Zwei Kugeln, je halber Schaden'],['Zipperlein-Quartett','2 × 16 + 1 × 8','Vier Kugeln, lange Laufzeit, stark gegen Gruppen']]],
  ['Hüpfburg','Abpraller','bounce','Springt mehrfach und explodiert bei jedem Aufprall.',[
   ['Hüpfburg','10 × 9','Höchstens 90'],['Doppelhüpfburg','bis 140','2 Hüpfburgen, je 7 Sprünge'],['Hüpfburg-Festival','bis 180','3 Hüpfburgen, je 6 Sprünge']]],
  ['Erbsenpistole','Gerade','beam','Gerade Schüsse ohne Schwerkraft.',[
   ['Erbsenpistole','10 × 3','3 Schüsse'],['Spatzenschreck','8 × 5','5 schnellere Schüsse'],['Wüstenfalke','18 × 3','3 starke Schüsse']]],
  ['Amboss','Spezial','anvil','Stoppt in der Luft senkrecht über einem Gegner und fällt auf ihn.',[
-  ['Amboss','25','Fällt auf den Gegner'],['Bodenstoß','35','Wie Amboss, kommt aber von unten durch den Boden; durch Schilde']]],
+  ['Amboss','25','Fällt auf den Gegner'],['Bodenstoß','35','Wie Amboss, kommt aber von unten durch den Boden']]],
  ['Schmied','Eskalation','grump','Ein kleines, wütendes Männchen wird verschossen. Mit jeder Stufe eskaliert es weiter.',[
   ['Garle','40','Schaden auf kleinem Feld beim Aufkommen'],['Fischtonne','40 + 5 × 3','Dazu Flächenschaden durch Gestank'],['Schmiedholdt','40 + 5 × 3 + 40','Dazu fällt von oben ein Amboss herab und explodiert']]]
 ];
@@ -496,7 +545,8 @@ const mpT=[
  ['Lobby-Optionen wie im Game Creator, inkl. Wind an/aus und Stärke','Etappe 3'],
  ['Lobby-Liste und schnelles Match','Etappe 3'],
  ['Freie Plätze mit Bots füllen','Etappe 3'],
- ['Wiederverbinden nach Abbruch, Bot übernimmt bei AFK','Etappe 3'],
+ ['Verbindung weg: 30 s Zeit zum Wiederverbinden, sonst verliert man (zu zweit gewinnt der andere)','Etappe 3'],
+ ['Unterschiedliche Spielversionen erkennen und das Match blockieren','Etappe 3'],
  ['Schnell-Chat und Emotes (feste Sätze)','Etappe 3'],
  ['Konten, Fortschritt auf allen Geräten','Etappe 5'],
  ['Rangliste und Matchmaking nach Stärke','Etappe 5'],
