@@ -195,7 +195,9 @@ export class Match {
         this.locked.push({ tankId: t.id, angle: t.angle, power: t.power, weapon: t.weapon });
       }
     }
-    const allLocked = this.active.every((id) => this.isLocked(id) || !(this.world.tank(id)!.hp > 0));
+    const allLocked = this.active.every(
+      (id) => this.isLocked(id) || !(this.world.tank(id)!.hp > 0),
+    );
     if (allLocked || --this.timer <= 0) {
       this.fireLocked();
       this.startResolve();

@@ -305,11 +305,15 @@ export interface ErgebnisDaten {
   titel: string;
   farbe: string;
   zeile: string;
-  /** Tabellenzeilen: Beschriftung, Wert für dich, Wert für den Bot. */
-  tabelle: [string, number, number][];
-  farbeDu: string;
-  farbeBot: string;
+  /** Eine Spalte je Panzer: Name und Farbe der Überschrift. */
+  spalten: { name: string; farbe: string }[];
+  /** Tabellenzeilen: Beschriftung und ein Wert je Spalte. */
+  tabelle: { name: string; werte: (number | string)[] }[];
 }
+
+/** Breite der Beschriftungsspalte und einer Wertespalte der Ergebnis-Tabelle. */
+const ERGEBNIS_BESCHRIFTUNG = 250;
+const ERGEBNIS_SPALTE = 104;
 
 export function zeichneErgebnis(
   c: CanvasRenderingContext2D,
@@ -318,45 +322,47 @@ export function zeichneErgebnis(
   hover: string | null,
 ): void {
   abdunkeln(c, 0.62);
-  leuchtText(c, d.titel, MITTE, 220, 96, d.farbe, 18);
+  leuchtText(c, d.titel, MITTE, 200, 96, d.farbe, 18);
   c.save();
   c.textAlign = 'center';
   c.font = `800 18px ${SCHRIFT}`;
   sperrung(c, 3);
   c.fillStyle = NEON.cyan;
   c.globalAlpha = 0.85;
-  c.fillText(d.zeile, MITTE, 272);
+  c.fillText(d.zeile, MITTE, 252);
 
-  // Tabelle: links die Beschriftung, rechts zwei Spalten
-  const links = MITTE - 260;
-  const spDu = MITTE + 110;
-  const spBot = MITTE + 230;
-  const oben = 340;
+  // Tabelle: links die Beschriftung, rechts eine Spalte je Panzer, das Ganze mittig
+  const breite = ERGEBNIS_BESCHRIFTUNG + d.spalten.length * ERGEBNIS_SPALTE;
+  const links = MITTE - breite / 2;
+  const spalteX = (i: number): number =>
+    links + ERGEBNIS_BESCHRIFTUNG + i * ERGEBNIS_SPALTE + ERGEBNIS_SPALTE / 2;
+  const oben = 316;
+  const zeile = 42;
+  const hoehe = 52 + d.tabelle.length * zeile;
   c.fillStyle = 'rgba(2, 3, 10, 0.72)';
   c.globalAlpha = 1;
-  c.fillRect(links - 28, oben - 34, 576, 56 + d.tabelle.length * 44);
+  c.fillRect(links - 28, oben - 34, breite + 56, hoehe);
   c.strokeStyle = NEON.cyan;
   c.globalAlpha = 0.35;
-  c.strokeRect(links - 28, oben - 34, 576, 56 + d.tabelle.length * 44);
+  c.strokeRect(links - 28, oben - 34, breite + 56, hoehe);
   c.globalAlpha = 1;
   c.font = `800 14px ${SCHRIFT}`;
-  sperrung(c, 3);
-  c.fillStyle = d.farbeDu;
-  c.fillText(TEXTE.spalteDu, spDu, oben);
-  c.fillStyle = d.farbeBot;
-  c.fillText(TEXTE.spalteBot, spBot, oben);
+  sperrung(c, 2);
+  d.spalten.forEach((s, i) => {
+    c.fillStyle = s.farbe;
+    c.fillText(s.name, spalteX(i), oben);
+  });
   sperrung(c, 0);
-  d.tabelle.forEach(([name, du, bot], i) => {
-    const y = oben + 44 + i * 44;
+  d.tabelle.forEach((r, i) => {
+    const y = oben + zeile + i * zeile;
     c.textAlign = 'left';
     c.font = `600 18px ${SCHRIFT}`;
     c.fillStyle = '#dfe6f5';
-    c.fillText(name, links, y);
+    c.fillText(r.name, links, y);
     c.textAlign = 'center';
     c.font = `800 22px ${SCHRIFT}`;
     c.fillStyle = NEON.cyan;
-    c.fillText(String(du), spDu, y);
-    c.fillText(String(bot), spBot, y);
+    r.werte.forEach((w, k) => c.fillText(String(w), spalteX(k), y));
   });
   c.restore();
 

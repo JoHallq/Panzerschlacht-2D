@@ -3,10 +3,19 @@ export const TEXTE = {
   runde: 'RUNDE',
   wind: 'WIND',
   treibstoff: 'TREIBSTOFF',
-  /** Namen der Teams nach Farbe, Index = Team. */
-  teams: ['BLAU', 'ROT'],
-  istDran: (team: string) => `${team} IST DRAN`,
-  gewinnt: (team: string) => `${team} GEWINNT`,
+  /** Namen der Teams, Index = Team; Team 0 ist immer deins. */
+  teams: ['DEIN TEAM', 'TEAM B', 'TEAM C', 'TEAM D'],
+  /** Namen über den Panzern: du bist Panzer 0, die Bots sind durchnummeriert. */
+  du: 'DU',
+  bot: (n: number) => `BOT ${n}`,
+  /** Im schnellen 1 gegen 1 heißt der einzige Bot einfach so. */
+  derBot: 'BOT',
+  duBistDran: 'DU BIST DRAN',
+  warteAufAndere: 'WARTE AUF DIE ANDEREN',
+  alleZielen: 'ALLE ZIELEN',
+  istDran: (wer: string) => `${wer} IST DRAN`,
+  gewinnt: (wer: string) => `${wer} GEWINNT`,
+  duGewinnst: 'DU GEWINNST',
   unentschieden: 'UNENTSCHIEDEN',
   botStufe: (stufe: string) => `BOT: ${stufe}`,
   botStufen: { leicht: 'LEICHT', mittel: 'MITTEL', schwer: 'SCHWER', unmoeglich: 'UNMÖGLICH' },
@@ -45,10 +54,9 @@ export const TEXTE = {
   sieg: 'SIEG',
   niederlage: 'NIEDERLAGE',
   aufgegeben: 'AUFGEGEBEN',
-  ergebnisZeile: (runden: number, stufe: string) =>
-    `${runden} ${runden === 1 ? 'RUNDE' : 'RUNDEN'} · BOT: ${stufe}`,
-  spalteDu: 'DU',
-  spalteBot: 'BOT',
+  ergebnisZeile: (runden: number, stufe?: string) =>
+    `${runden} ${runden === 1 ? 'RUNDE' : 'RUNDEN'}${stufe ? ` · BOT: ${stufe}` : ''}`,
+  platz: 'Platz',
   zeilen: {
     schuesse: 'Schüsse',
     treffer: 'Treffer',

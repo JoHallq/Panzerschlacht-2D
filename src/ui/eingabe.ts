@@ -13,6 +13,7 @@ import type { Stage } from '../render/stage';
 import { WEAPONS } from '../sim/weapons';
 import type { App } from './app';
 import { LAYOUTS } from './matchAnsicht';
+import { MENSCH } from './spieler';
 
 /** Tasten im Match: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, 1–5 Waffe, Leertaste schießen. */
 const STEUERUNG = [
@@ -69,6 +70,8 @@ export class Eingabe {
         return ergebnisKnoepfe(LAYOUTS.ergebnis);
       case 'match':
         return [PAUSE_KNOPF];
+      case 'creator':
+        return []; // kommt mit dem Game Creator
     }
   }
 
@@ -88,7 +91,7 @@ export class Eingabe {
     const { app } = this;
     if (!app.ichDran()) return;
     const w = this.stage.zuWelt(e.clientX, e.clientY);
-    const t = app.match.currentTank();
+    const t = app.match.world.tank(MENSCH)!;
     Object.assign(app.spieler.zielVon(t.id), zielAusPunkt(app.spieler.ansicht(t), w.x, w.y));
   }
 
@@ -105,11 +108,14 @@ export class Eingabe {
     const p = panelTreffer(LAYOUTS.panel, w.x, w.y);
     if (p) {
       if (!app.ichDran()) return;
-      if (p.art === 'waffe') app.spieler.waffeWaehlen(app.match.current, p.index);
+      if (p.art === 'waffe') app.spieler.waffeWaehlen(MENSCH, p.index);
       else if (p.art === 'feuer') app.spieler.feuern = true;
       return;
     }
-    if (app.ichDran() && imZielkreis(app.spieler.ansicht(app.match.currentTank()), w.x, w.y)) {
+    if (
+      app.ichDran() &&
+      imZielkreis(app.spieler.ansicht(app.match.world.tank(MENSCH)!), w.x, w.y)
+    ) {
       app.spieler.zielenAktiv = true;
       this.zielenMitMaus(e);
     }
@@ -132,7 +138,7 @@ export class Eingabe {
     if (!STEUERUNG.includes(taste)) return false;
     if (!app.ichDran()) return true;
     const sp = app.spieler;
-    const id = app.match.current;
+    const id = MENSCH;
     const z = sp.zielVon(id);
     const schritt = e.shiftKey ? 0.1 : 1;
     switch (taste) {

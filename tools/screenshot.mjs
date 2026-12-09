@@ -39,7 +39,7 @@ if (!arg) {
   console.error('Aufruf: node tools/screenshot.mjs <ablauf.json | JSON-Text> [Ausgabeordner]');
   process.exit(2);
 }
-const ablauf = JSON.parse(arg.trim().startsWith('[') ? arg : readFileSync(arg, 'utf8'));
+const ablauf = JSON.parse(arg.trim().startsWith('[') ? arg : readFileSync(arg, 'utf8').replace(/^\uFEFF/, ''));
 const ausgabe = resolve(ausgabeArg ?? join(tmpdir(), 'panzerschlacht-bilder'));
 mkdirSync(ausgabe, { recursive: true });
 if (!existsSync('dist/index.html')) {

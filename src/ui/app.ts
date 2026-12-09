@@ -1,11 +1,20 @@
 import { Statistik } from '../app/statistik';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
-import { WORLD_W } from '../sim/terrain';
+import { startColumns } from '../sim/setup';
 import { Match } from '../sim/turn';
-import { Spieler, startZiel } from './spieler';
+import {
+  ladeEinstellungen,
+  matchAus,
+  speichereEinstellungen,
+  type Einstellungen,
+} from './einstellungen';
+import { MENSCH, Spieler, startZiel } from './spieler';
 
-/** Alle Bildschirme. Ein neuer (z. B. 'creator') kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
-export type Bildschirm = 'home' | 'match' | 'pause' | 'ergebnis';
+/** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
+export type Bildschirm = 'home' | 'creator' | 'match' | 'pause' | 'ergebnis';
+
+/** Schnelles 1 gegen 1 vom Home-Bildschirm oder ein eigenes Match aus dem Game Creator. */
+export type MatchArt = 'schnell' | 'eigen';
 
 /** Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate. */
 const TICK_MS = 1000 / 60;
@@ -21,20 +30,24 @@ function gemerkteStufe(): BotLevel {
   return 'mittel';
 }
 
-const STARTSPALTEN = [Math.round(WORLD_W * 0.08), Math.round(WORLD_W * 0.92)];
-function neuesMatch(seed: number): Match {
-  // Übungsmatch gegen den Bot: ohne Wind (Wunsch des Nutzers); Wind gibt es später per Game Creator
-  const m = Match.create(
-    seed,
-    [
-      { team: 0, col: STARTSPALTEN[0]! },
-      { team: 1, col: STARTSPALTEN[1]! },
-    ],
-    { windMax: 0 },
-  );
-  // Rohre zeigen von Anfang an so, wie der Zielkreis voreingestellt ist
-  for (const t of m.world.tanks) t.angle = Math.round(startZiel(t.id).winkel * 10);
+/** Rohre zeigen von Anfang an so, wie der Zielkreis voreingestellt ist. */
+function rohreAusrichten(m: Match): Match {
+  for (const t of m.world.tanks) t.angle = Math.round(startZiel(t).winkel * 10);
   return m;
+}
+function neuesMatch(seed: number): Match {
+  // Schnelles 1 gegen 1: du links, der Bot rechts, ohne Wind (Wunsch des Nutzers)
+  const [links, rechts] = startColumns(2);
+  return rohreAusrichten(
+    Match.create(
+      seed,
+      [
+        { team: 0, col: links! },
+        { team: 1, col: rechts! },
+      ],
+      { windMax: 0 },
+    ),
+  );
 }
 function zufallsSeed(): number {
   return Math.floor(Math.random() * 0x7fffffff);
@@ -47,7 +60,10 @@ export class App {
   /** Auf dem Home-Bildschirm liegt schon die Map des nächsten Matches im Hintergrund. */
   match: Match = neuesMatch(zufallsSeed());
   statistik = new Statistik(this.match);
-  spieler = new Spieler(this.match, this.stufe);
+  spieler = new Spieler(this.match, () => this.stufe);
+  art: MatchArt = 'schnell';
+  /** Einstellungen des Game Creators, im Browser gemerkt. */
+  einstellungen: Einstellungen = ladeEinstellungen();
   aufgegeben = false;
   /** Knopf unter der Maus (für das Hervorheben). */
   hover: string | null = null;
@@ -72,19 +88,44 @@ export class App {
     this.match = m;
     this.statistik = new Statistik(m);
     this.aufgegeben = false;
-    this.spieler = new Spieler(m, this.stufe);
+    const e = this.einstellungen;
+    this.spieler = new Spieler(m, (id) =>
+      this.art === 'eigen' ? (e.bots[id - 1]?.stufe ?? 'mittel') : this.stufe,
+    );
+  }
+
+  /** Neues Match der aktuellen Art mit neuer (oder fester) Map. */
+  private naechstesMatch(): Match {
+    if (this.art === 'schnell') return neuesMatch(zufallsSeed());
+    const e = this.einstellungen;
+    return rohreAusrichten(matchAus(e, e.mapZufall ? zufallsSeed() : e.seed));
+  }
+
+  /** Vom Home-Bildschirm in den Game Creator. */
+  zumCreator(): void {
+    this.bildschirm = 'creator';
+  }
+  /** Aus dem Game Creator: Einstellungen merken und das eigene Match starten. */
+  eigenesMatchStarten(e: Einstellungen): void {
+    this.einstellungen = e;
+    speichereEinstellungen(e);
+    this.art = 'eigen';
+    this.matchVorbereiten(this.naechstesMatch());
+    this.bildschirm = 'match';
   }
 
   /** Vom Home-Bildschirm: die Map im Hintergrund wird gespielt. */
   starten(): void {
+    this.art = 'schnell';
     this.matchVorbereiten(this.match);
     this.bildschirm = 'match';
   }
   nochmal(): void {
-    this.matchVorbereiten(neuesMatch(zufallsSeed()));
+    this.matchVorbereiten(this.naechstesMatch());
     this.bildschirm = 'match';
   }
   zumMenue(): void {
+    this.art = 'schnell';
     this.matchVorbereiten(neuesMatch(zufallsSeed()));
     this.bildschirm = 'home';
   }
@@ -103,11 +144,7 @@ export class App {
 
   /** Ist der Mensch am Zug und darf zielen? */
   ichDran(): boolean {
-    return (
-      this.bildschirm === 'match' &&
-      this.match.phase === 'plan' &&
-      this.spieler.istMensch(this.match.current)
-    );
+    return this.bildschirm === 'match' && this.match.isActive(MENSCH);
   }
 
   /** Läuft die Simulation gerade? Im Ergebnis nur noch, um Explosionen ausklingen zu lassen. */

@@ -63,7 +63,8 @@ export class Statistik implements WorldObserver {
     const schuetzeId =
       'shooter' in cause ? cause.shooter : (this.letzterTreffer.get(cause.wreck) ?? -1);
     const schuetze = this.match.world.tank(schuetzeId);
-    if ('shooter' in cause && schuetzeId !== target.id) this.letzterTreffer.set(target.id, schuetzeId);
+    if ('shooter' in cause && schuetzeId !== target.id)
+      this.letzterTreffer.set(target.id, schuetzeId);
     if (!schuetze || schuetze.team === target.team) return;
     const s = this.von(schuetze.id);
     s.ausgeteilt += loss;

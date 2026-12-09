@@ -133,3 +133,25 @@ export function zeichneBotStufe(c: CanvasRenderingContext2D, x: number, text: st
   c.fillText(text, x, 48);
   c.restore();
 }
+
+/** Name über einem Panzer (über dem Lebensbalken), mittig an x; am Zug heller. */
+export function zeichneName(
+  c: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  farbe: string,
+  amZug: boolean,
+): void {
+  c.save();
+  c.font = `800 11px ${SCHRIFT}`;
+  sperrung(c, 1.5);
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  c.globalAlpha = amZug ? 1 : 0.7;
+  c.fillStyle = 'rgba(2, 3, 10, 0.75)';
+  c.fillText(text, x + 1, y + 1);
+  c.fillStyle = farbe;
+  c.fillText(text, x, y);
+  c.restore();
+}
