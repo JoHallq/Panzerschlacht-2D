@@ -1,0 +1,295 @@
+# Panzerschlacht 2D: Bauplan
+
+Schritt-für-Schritt-Plan zum Bauen des Spiels. Gedacht für eine neue Session, die ohne Vorwissen einsteigt. Arbeite die Schritte der Reihe nach ab. Jeder Schritt endet mit „Fertig, wenn“. Erst wenn das erfüllt ist, geht es weiter.
+
+## 0. Bevor du anfängst
+
+**Quelle der Wahrheit** ist das Design-Dokument [docs/design.html](docs/design.html). Es ist auch als Artifact veröffentlicht: https://claude.ai/artifact/JQHwdVYuBSfedeG3YtzjvT (Slug `8cebe79c-c3a4-4a0c-ad85-a258e4a88a7c`). Widerspricht dieser Plan dem Dokument, gilt das Dokument. Ändert der Nutzer eine Regel, trägst du sie dort ein und veröffentlichst das Artifact neu. Vor dem Veröffentlichen liest du die Live-Version: Der Nutzer bearbeitet die Seite manchmal direkt.
+
+**Grafikstil** mit allen Varianten: [docs/stil.html](docs/stil.html), Artifact https://claude.ai/artifact/TX4HjwMbu4emFeZkA5Lz4Z. Gewählt ist „Neon-Vektor (angepasst)“.
+
+**Umgebung**
+- Windows 10, Repo-Ordner `f:\git\Tank-Shock`, GitHub: https://github.com/JoHallq/Panzerschlacht-2D (öffentlich, Branch `main`).
+- Node.js 26 LTS und npm 11 sind installiert. Findet eine Shell `node` nicht: In Git Bash `export PATH="/c/Program Files/nodejs:$PATH"`, in PowerShell `$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine')`.
+- Python ist nicht installiert. Hilfsskripte deshalb in Node schreiben.
+- `hallo =).txt` und `docs/grafikstil.html` gehören dem Nutzer. Nicht committen, nicht löschen.
+
+**Arbeitsweise**
+- Der Nutzer schreibt Deutsch. Antworten, Spieltexte und Commit-Nachrichten sind auf Deutsch.
+- Nach jedem fertigen Schritt: committen und pushen. Davor Tests und Build laufen lassen.
+- Kurz zeigen, was spielbar ist. Danach nicht weiterbauen, ohne dass der Nutzer gesehen hat, was neu ist.
+
+## 1. Entscheidungen auf einen Blick
+
+Kurzfassung. Details und Begründungen stehen im Design-Dokument.
+
+**Zug**
+- Wählbar im eigenen Spiel: *einzeln* (ein Panzer nach dem anderen) oder *gleichzeitig* (ein ganzes Team auf einmal, bei Alle gegen alle alle auf einmal).
+- Standard bei Teams: gleichzeitig. Standard bei Alle gegen alle: einzeln.
+- Ablauf: Fahren und Zielen passieren in einer Phase von 20 bis 40 s (einstellbar). Mit „Schuss bestätigen“ endet die Phase. Dann wird gewartet, bis alles vorbei ist (Flug, Explosionen, Wolken, fallende Panzer). Erst danach ist der Nächste dran.
+
+**Gelände**
+- Pixel-Maske. Explosionen sprengen runde Krater, Überhänge bleiben stehen.
+- Panzer fallen, wenn unter ihnen kein Boden mehr ist. Es gibt keinen Fallschaden.
+- Panzer kleben am Boden. Zu steile Hänge sind nicht befahrbar: Ohne Ketten-Punkte geht es bis etwa 40° hoch, voll ausgebaut bis etwa 80°.
+- Ganz unten liegt ein unzerstörbarer Boden.
+- Links und rechts steht eine unsichtbare Abprallwand, die nur ein Stück über das Gelände reicht.
+
+**Treibstoff:** Reicht pro Zug nur für eine kurze Strecke und regeneriert jede Runde.
+
+**Schaden**
+- Eigenschaden und Teambeschuss sind an.
+- Ein zerstörter Panzer explodiert: 30 Schaden in kleinem Radius, dazu ein Krater.
+- Krits: Start bei 2 %, bis 20 % über den Tech-Tree. Krit-Schaden ×1,5, mit allen Spezial-Knoten ×2.
+- Faustregel für Radius und Krater: Je mehr und je kleiner die Projektile, desto kleiner beides.
+
+**Leben und Schild**
+- 200 HP Standard. Im eigenen Match einstellbar: ×2, ×3 oder ×4.
+- *Schild-Leiste*: eine zweite Leiste über den HP, die wie Extra-Leben wirkt. Bis 40 % der max. HP, aus dem Ast Chassis und aus Kisten.
+- *Item Schild*: hält bis zum nächsten eigenen Zug, lässt alle Projektile abprallen und schluckt jeden Schaden.
+- „Durch Schilde“ gibt es nicht.
+
+**Flächenwirkungen** (Gestank, Feuer, Funken)
+- Sie wirken nur im selben Zug, zum Beispiel 3 × 5 Schaden, danach verschwindet die Wolke.
+- Es sind reine Schauwerte, keine Dauer-Effekte.
+
+**x2- und x3-Felder**
+- Nur das Projektil, das durch das Feld fliegt, wird verstärkt. Teilt es sich am Ende seiner Flugbahn, erben die Teile den Bonus.
+- Jede Runde gibt es 40 % Chance auf ein neues Feld. Es erscheint in der Luft zwischen zwei Gegnern und bleibt 1 bis 3 Runden.
+
+**Wind:** Wirkt auf normale Flugbahnen. Gerade Schüsse und alles, was senkrecht fällt oder steigt (Amboss, Bodenstoß), sind ausgenommen. Wind an/aus und die Höchststärke stellt man im Game Creator und in der Lobby ein.
+
+**Bumper**
+- Lila Striche in verschiedenen Längen und Winkeln sowie Kreise in verschiedenen Größen.
+- Zufällig platziert, unzerstörbar, Geschosse prallen ab.
+
+**Kisten**
+- Komplett zufällig, ob, wann und wo.
+- 50/50 liegend am Boden (hinfahren oder treffen) oder am Fallschirm (treffen; der Wind treibt sie ab).
+- Inhalt: 2 bis 3 Dinge, nämlich Waffen jeder Stufe (auch nicht freigeschaltete, je 1 Schuss), Schild-Leiste oder Items.
+
+**Items:** Schild, Sprung, Reparatur, Radar.
+
+**Waffen**
+- 28 Familien mit 87 Stufen, alle Werte im Design-Dokument.
+- Jede gezogene Waffe ist ein Einmal-Schuss. Zu Beginn zieht jeder etwa 12 zufällig aus seinem Pool, nach etwa 6 Runden kommen 12 dazu.
+- Waffen-Einstellungen:
+  - *Eigener Pool* (Standard).
+  - *Ganzer Pool*: alle ziehen aus allem, für faire Matches.
+  - *Alle Waffen*: nur gegen Bots, jede Waffe unbegrenzt, zum Ausprobieren.
+- Stufen ausschließen bringt weniger XP: 1 ausgeschlossene Stufe ½, 2 Stufen ¼, 3 Stufen ⅛.
+
+**Fortschritt**
+- *Panzer-XP*: 1:1 zum eigenen Gesamtschaden.
+- *Waffen-XP*: 1:1 zum Schaden mit dieser Waffe. Faustregel: etwa 5 bis 10 gute Treffer bis Stufe II, 20 bis 25 bis III, 30 bis 40 bis IV.
+- *Münzen*: 1 Münze pro Runde, in der man Schaden macht. Eine Waffe kostet etwa 100 Münzen. Welche Waffen es zu kaufen gibt, legt der Nutzer noch fest.
+- *Level*: Der erste Aufstieg kostet 100 XP, alle 3 Level kommen 100 XP dazu. Jedes Level gibt 1 Prestige-Punkt, insgesamt 75.
+
+**Tech-Tree**
+- Drei Äste: Chassis, Ketten, Waffe.
+- Aufbau je Ast: Knoten 0/6 → Spezial 1 (2 Punkte) → Knoten 0/6 → Spezial 2 (2) → Knoten 0/6 → Spezial 3 (3), also 25 Punkte pro Ast.
+- Einen Knoten kann man erst kaufen, wenn der davor voll ist.
+- Im Game Creator und in der Lobby abschaltbar.
+
+**Modi:** Alle gegen alle, Teams, Juggernaut (Vorschlag im Dokument), Punkte. Spaßmodi kommen ganz am Ende.
+
+**Bots:** 4 Stufen mit Zielfehler: Leicht ±8°, Mittel ±4°, Schwer ±1,5°, Unmöglich fast 0. Dazu Persönlichkeiten (Scharfschütze, Baumeister, Raufbold).
+
+**Multiplayer**
+- Peer-to-Peer per WebRTC, nur Eingaben werden übertragen (Lockstep).
+- Jeder rechnet nach, nach jeder Runde wird eine Prüfsumme verglichen.
+- Verbindung weg: 30 s Zeit zum Wiederverbinden, sonst ist das Match verloren.
+- Unterschiedliche Spielversionen werden blockiert.
+
+**Kamera und Farben**
+- Kein Zoom, die ganze Map immer im Vollbild.
+- Ein Panzer ist etwa 1,8 % so breit und 1,2 % so hoch wie das Spielfeld.
+- Du bist blau, Teammitglieder hellblau, Gegner rot.
+
+**Grafik**
+- Sauberer Vektor-Look aus Polygonen.
+- Gelände: kantige Low-Poly-Flächen in matten Gras- und Erdtönen.
+- Panzer: eckige, flach gefärbte Formen.
+- Neon leuchten nur Spielobjekte (Bumper, x2, Kisten, Flugbahn, Geschosse, Anzeigen) auf dunklem Nachthimmel mit feinem Raster.
+- Rund sind nur Bumper und x2-Felder.
+
+**Noch offen**, siehe Abschnitt „Offene Fragen“ im Dokument. Bis der Nutzer antwortet, gelten die Empfehlungen:
+
+| Frage | Annahme |
+|---|---|
+| Steuerung | Maus und Tastatur, Touch erst in Etappe 5 |
+| Sprache | Deutsch, Texte aber von Anfang an in einer Sprachdatei |
+| Online finden | erst nur per Match-Code |
+| Konto | kein Konto, nur Spielername |
+| Erstes Spielbares | 1 gegen 1 Bot mit 5 Waffen |
+
+## 2. Technik und Aufbau
+
+- **TypeScript + Vite + Canvas 2D**, keine Game-Engine. Tests mit **Vitest**.
+- **Strikte Trennung**: Die Simulation weiß nichts von Bildschirm, Zeit oder Zufall des Browsers. So läuft sie im Test, im Bot und im Multiplayer identisch.
+
+```
+src/
+  sim/       reine Spiellogik, deterministisch, kein DOM
+    fixed.ts      Festkomma-Mathe, Sinus/Kosinus-Tabelle
+    rng.ts        Zufall mit Seed
+    terrain.ts    Pixel-Maske, Krater, Aufschütten, Absacken
+    world.ts      Spielzustand, Tick, Prüfsumme
+    tank.ts       Fahren, Steigung, Fallen, Leben, Schild
+    projectile.ts Flug, Wind, Abprallen, Aufschlag
+    weapons/      Verhaltensbausteine + Waffendaten
+    turn.ts       Zugablauf (Phase Planen → Auflösen → Nächster)
+  render/    Canvas-Zeichnen im Neon-Vektor-Stil
+  ui/        Bildschirme (Home, Game Creator, Match, Ergebnis …)
+  bot/       Bot-KI, nutzt die Simulation zum Durchprobieren
+  net/       WebRTC, Lockstep, Prüfsummen (ab Etappe 3)
+  i18n/      Texte
+tests/
+```
+
+**Regeln für die Simulation**, ab dem ersten Tag. Sie nachträglich einzuführen ist teuer.
+
+1. Nur ganze Zahlen und Festkomma (z. B. 1 Einheit = 1/256 Pixel). Kein `Math.sin`, `Math.random` oder `Date` in `sim/`. Winkel laufen über eine vorberechnete Tabelle mit ganzen Zahlen.
+2. Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate. Das Rendering interpoliert nur.
+3. Die Simulation bekommt Eingaben wie `{tankId, move, angle, power, weaponId, confirm}`. Andere Eingaben gibt es nicht.
+4. Der Zustand ist serialisierbar. Aus Seed und Eingabeliste entsteht immer exakt derselbe Ablauf. Die Prüfsumme bildet ein Hash über den Zustand.
+5. Waffen sind **Daten plus Verhaltensbausteine**, kein Sondercode pro Waffe. Bausteine sind zum Beispiel Anzahl und Streuung der Projektile, Abpraller, Aufteilen am Ende, Rollen, Graben, Leuchtsignal, ohne Schwerkraft, Radius, Geländewirkung (zerstört, kein Effekt, baut auf, ebnet ein), windfest und Flächenwolke.
+
+**Logische Spielfeldgröße:** etwa 1600 × 900 Einheiten. Das Canvas skaliert auf den Bildschirm. Ein Panzer ist damit etwa 29 × 11 groß.
+
+## 3. Etappe 1: Kern (erstes Spielbares)
+
+Ziel: 1 gegen 1 gegen einen Bot, 5 Waffen, Wind, Fahren. Alles deterministisch, online spielbar über GitHub Pages.
+
+### 1.1 Projektgerüst
+- Vite mit TypeScript (`npm create vite@latest`, Vorlage `vanilla-ts`) direkt im Repo. `README.md`, `docs/` und `.gitignore` bleiben erhalten.
+- Vitest, ESLint und Prettier einrichten, Skripte `dev`, `build`, `test`.
+- GitHub-Actions-Workflow, der bei jedem Push auf `main` baut und auf GitHub Pages veröffentlicht. `base` in der Vite-Konfiguration auf `/Panzerschlacht-2D/` setzen.
+- Fertig, wenn `npm test` und `npm run build` grün sind und die leere Seite unter https://johallq.github.io/Panzerschlacht-2D/ erscheint. Pages muss eventuell einmal in den Repo-Einstellungen auf „GitHub Actions“ gestellt werden, das macht der Nutzer.
+
+### 1.2 Festkomma, Zufall, Prüfsumme
+- `fixed.ts`, `rng.ts` (z. B. mulberry32 auf ganzen Zahlen) und ein Hash über ein Zahlen-Array.
+- Fertig, wenn Tests zeigen, dass gleicher Seed die gleiche Folge liefert und dass Sinus aus der Tabelle auf 1/1000 genau stimmt.
+
+### 1.3 Gelände
+- Höhenprofil aus dem Seed erzeugen (mehrere Sinus-Schichten), daraus die Pixel-Maske.
+- Funktionen `carve(x, y, r)` (Krater) und `fill(x, y, r)` (Hügel, für die Beule). Dazu eine Abfrage „ist hier Boden?“.
+- Einen unzerstörbaren Boden ganz unten anlegen.
+- Fertig, wenn ein Test einen Krater sprengt und Überhänge stehen bleiben.
+
+### 1.4 Rendering im Grafikstil
+- Gelände aus der Maske in Low-Poly-Polygone umwandeln (Umriss vereinfachen, dann in Dreiecke zerlegen). Grob und matt einfärben. Nach jeder Änderung neu berechnen und als Bild zwischenspeichern.
+- Himmel, Raster und Panzer als flache Polygone. Leuchten nur für Flugbahn, Geschoss und Anzeige.
+- `docs/stil.html` dient als Vorlage, die Funktion `neon()` enthält alle Farben.
+- Fertig, wenn die Map mit zwei Panzern so aussieht wie die Neon-Karte in `docs/stil.html`.
+
+### 1.5 Panzer und Fahren
+- Panzer stehen auf dem Gelände und neigen sich mit dem Hang.
+- Fahren mit A/D bzw. Pfeiltasten. Steigung über 40° ist gesperrt, der Wert ist für den späteren Tech-Tree einstellbar.
+- Treibstoff pro Zug mit Regeneration jede Runde. Den genauen Wert beim Testen festlegen.
+- Fallen, wenn kein Boden mehr darunter ist, ohne Schaden.
+- Fertig, wenn ein Panzer über Hügel fährt, an steilen Hängen stoppt und nach einem Krater unter ihm herunterfällt.
+
+### 1.6 Schießen und Flugbahn
+- Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Eine Vorschau zeigt nur den Anfang der Flugbahn.
+- Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand.
+- Eigenschaden ist an. Unsichtbare Abprallwand links und rechts.
+- Fertig, wenn man den Gegner treffen kann und der Krater zum Radius passt.
+
+### 1.7 Zugablauf
+- Zustandsautomat: Planen (Timer 20 bis 40 s) → Auflösen (bis Ruhe herrscht) → Nächster. Vorerst nur der Modus *einzeln*.
+- Pro Runde einen neuen Wind.
+- Sieg und Niederlage. Ein zerstörter Panzer explodiert (30 Schaden plus Krater).
+- Fertig, wenn ein ganzes 1-gegen-1-Match von Start bis Sieg durchläuft.
+
+### 1.8 Fünf Waffen als Daten
+- Waffen-Datenmodell und Bausteine aus Abschnitt 2 bauen.
+- Erste fünf Waffen, ausgewählt, damit möglichst viele Bausteine vorkommen:
+
+  | Waffe | Prüft |
+  |---|---|
+  | Knallerbse | einfacher Schuss |
+  | Dreierpack | mehrere Projektile, Streuung |
+  | Hüpfer | Abprallen |
+  | Beule | Gelände aufbauen |
+  | Erbsenpistole | ohne Schwerkraft, windfest |
+
+- Waffenleiste im HUD. Vorerst darf man unbegrenzt schießen, das Ziehen von Einmal-Waffen kommt in Etappe 2.
+- Fertig, wenn alle fünf Waffen so funktionieren, wie das Design-Dokument sie beschreibt.
+
+### 1.9 Bot
+- Der Bot probiert über die Simulation viele Winkel-Kraft-Paare durch und nimmt das beste. Danach kommt Streuung je nach Stufe dazu (±8°, ±4°, ±1,5°, ~0).
+- Vorerst kein Fahren und keine Persönlichkeit.
+- Fertig, wenn der Bot auf „Schwer“ meistens trifft und auf „Leicht“ oft daneben schießt.
+
+### 1.10 Determinismus-Test
+- Test: Gleicher Seed und gleiche Eingaben ergeben über ein ganzes Bot-gegen-Bot-Match dieselbe Prüfsumme, auch nach Serialisieren und Laden.
+- Fertig, wenn der Test grün ist. Das ist die Grundlage für den Multiplayer.
+
+### 1.11 Minimal-Oberfläche
+- Home mit „Spielen gegen Bot“ und Auswahl der Bot-Stufe. Danach das Match, danach ein Ergebnis-Bildschirm mit „Nochmal“.
+- HUD: Leben, Schild-Leiste (vorerst leer), Treibstoff, Wind, Timer, Winkel, Kraft.
+- Fertig, wenn der Nutzer die Pages-Seite öffnen und ohne Erklärung ein Match spielen kann.
+
+### 1.12 Abnahme mit dem Nutzer
+- Link schicken und Feedback einholen. Werte wie Kraft, Schwerkraft, Treibstoff und Radius justieren.
+- Neue Entscheidungen ins Design-Dokument eintragen.
+
+## 4. Etappe 2: Modi und Map
+
+Grob, wird vor dem Start genauer geplant.
+
+1. **Game Creator**, mit Feldern für:
+   - Modus: Alle gegen alle, Teams, Juggernaut, Punkte.
+   - Zugsystem: einzeln oder gleichzeitig.
+   - Zugzeit, Runden.
+   - Leben: Standard, ×2, ×3, ×4.
+   - Bots: Anzahl, Stufe, Teams.
+   - Map: fest, zufällig oder Seed.
+   - Wind an/aus und Höchststärke.
+   - Kisten, x2 und Bumper an/aus.
+   - Waffen-Einstellung.
+   - Tech-Tree an/aus.
+2. Mehrere Panzer und Teams. Zugsystem *gleichzeitig*. Teambeschuss.
+3. Alle 87 Waffenstufen als Daten. Wo nötig, neue Bausteine: Rollen, Graben, Leuchtsignal, Schlange, Pendeln, Amboss, Wolke, unterirdisch. Jede Waffe bekommt einen Test, der ihren Ablauf prüft.
+4. Einmal-Waffen ziehen (12 zu Beginn, nach 6 Runden 12 dazu) und die drei Waffen-Einstellungen.
+5. Bumper, x2- und x3-Felder, Kisten (liegend und am Fallschirm, 2 bis 3 Dinge) und Items (Schild, Sprung, Reparatur, Radar).
+6. Juggernaut nach dem Vorschlag im Dokument. Punkte-Modus.
+7. Portale (paarweise).
+8. Bots fahren, nutzen Wind, x2 und Kisten. Bot-Persönlichkeiten.
+9. 8 bis 10 vorgefertigte Maps plus Zufalls-Generator mit Seed.
+
+## 5. Etappe 3: Multiplayer (Peer-to-Peer)
+
+1. Verbindung per WebRTC über einen kostenlosen Vermittler (z. B. PeerJS-Cloud) mit Match-Code. Dazu ein STUN-Server.
+2. Lobby mit denselben Optionen wie der Game Creator. Freie Plätze werden mit Bots gefüllt.
+3. Lockstep: Nur Eingaben werden übertragen. Jeder rechnet und vergleicht nach jeder Runde die Prüfsumme. Bei einer Abweichung oder einer unmöglichen Eingabe wird das Match mit Hinweis beendet.
+4. Spielversion beim Verbinden vergleichen und Unterschiede blockieren.
+5. Verbindung weg: 30 s zum Wiederverbinden, danach verliert der Getrennte.
+6. Schnell-Chat mit festen Sätzen.
+7. Später: Lobby-Liste mit eigenem kleinen Vermittler, z. B. Cloudflare Workers im kostenlosen Tarif. Für strenge Netzwerke ein TURN-Relais.
+
+## 6. Etappe 4: Karriere und Fortschritt
+
+1. Speicherstand im Browser, mit Export und Import als Code, damit nichts verloren geht.
+2. Panzer-XP, Waffen-XP, Münzen und Level-Kurve. XP-Multiplikatoren, auch beim Ausschließen von Stufen.
+3. Forschung: Waffen mit Münzen kaufen, Stufen per Münzen oder Waffen-XP. Waffen-Tab mit Stufen-Ausschluss.
+4. Tech-Tree mit Chassis, Ketten und Waffe nach der Tabelle im Dokument.
+5. Garage: Farbe, Rumpf, Rohr, Spur.
+6. Karriere-Weltkarte mit Gebieten und Boss-Panzern. Die erste Mission ist das Tutorial.
+7. Trickshot-Bonus-XP.
+
+## 7. Etappe 5: Feinschliff
+
+Sound und Musik, Effekte, Map-Editor (nur Gelände, teilbar als Code), Touch-Steuerung, Mond- und Nacht-Maps, steigende Lava im Sudden Death, Ranglisten (erst mit Konten).
+
+## 8. Danach
+
+Spaßmodi wie Panzer-Fußball und Portal-Abpraller. Schwarze Löcher, Drohnen. Weitere Waffen, die über Level freigeschaltet werden, darunter Endgame-Waffen. Diese Liste liefert der Nutzer.
+
+## 9. Fallstricke
+
+- **Determinismus** bricht leise. Dazu reicht ein `Math.random` oder eine Kommazahl in `sim/`. Der Test aus 1.10 läuft deshalb bei jedem Build mit.
+- **Viele Projektile**, z. B. die Sintflut mit 48: Die Simulation muss das ohne Ruckeln schaffen. Treffer am Gelände über die Maske prüfen, nicht über Polygone.
+- **Polygon-Gelände neu berechnen** ist teuer. Nur nach einer Geländeänderung neu zerlegen, nicht in jedem Frame.
+- **Rechtliches**: Das Spiel ist ein eigenes Spiel im Genre. Keine Namen, Bilder, Texte oder Sounds aus anderen Spielen übernehmen. Das öffentliche Repo hat noch keine Lizenz. Den Nutzer vor der ersten echten Veröffentlichung danach fragen.
