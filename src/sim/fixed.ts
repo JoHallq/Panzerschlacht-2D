@@ -104,6 +104,23 @@ export function cosA(angle: number): number {
   return sinA(angle + ANGLE_QUARTER);
 }
 
+/**
+ * Steigungswinkel in Zehntelgrad (0 bis 900) für eine Strecke run und eine Höhe rise (beide ≥ 0),
+ * also atan(rise / run), ohne atan: Binärsuche über die Sinustabelle.
+ */
+export function slopeAngle(run: number, rise: number): number {
+  if (run <= 0) return rise > 0 ? ANGLE_QUARTER : 0;
+  let lo = 0;
+  let hi = ANGLE_QUARTER;
+  // größter Winkel a mit run * sin(a) <= rise * cos(a), also tan(a) <= rise / run
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi + 1) / 2);
+    if (run * sinA(mid) <= rise * cosA(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
 /** Wert mal Sinus, abgerundet: v * sin(angle). */
 export function mulSin(v: number, angle: number): number {
   return Math.floor((v * sinA(angle)) / TRIG_ONE);

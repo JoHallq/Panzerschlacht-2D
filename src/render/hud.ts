@@ -61,3 +61,28 @@ export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind:
   pfeil();
   c.restore();
 }
+
+/** Treibstoff-Leiste unter der Wind-Anzeige. anteil: 0 bis 1. */
+export function zeichneTreibstoff(c: CanvasRenderingContext2D, anteil: number): void {
+  const x = 32;
+  const y = 116;
+  const b = 160;
+  const h = 8;
+  const a = Math.max(0, Math.min(1, anteil));
+  c.save();
+  c.font = `800 12px ${SCHRIFT}`;
+  sperrung(c, 2);
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = 0.8;
+  c.fillText('TREIBSTOFF', x, y - 4);
+  c.globalAlpha = 1;
+  c.strokeStyle = NEON.cyan;
+  c.lineWidth = 1.2;
+  c.strokeRect(x, y + 2, b, h);
+  const fuellen = (): void => c.fillRect(x + 2, y + 4, (b - 4) * a, h - 4);
+  if (a > 0) {
+    leuchten(c, NEON.cyan, 5, fuellen, 1);
+    fuellen();
+  }
+  c.restore();
+}

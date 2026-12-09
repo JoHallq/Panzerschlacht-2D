@@ -1,5 +1,3 @@
-import type { Terrain } from '../sim/terrain';
-
 /** Was die Darstellung für einen Panzer braucht. Pixel und Bogenmaß, die Simulation liefert es später. */
 export interface PanzerAnsicht {
   /** Mitte der Kette am Boden. */
@@ -35,14 +33,6 @@ function pfad(c: CanvasRenderingContext2D, pts: P[]): void {
   c.beginPath();
   pts.forEach(([x, y], i) => (i === 0 ? c.moveTo(x, y) : c.lineTo(x, y)));
   c.closePath();
-}
-
-/** Neigung aus der Oberfläche links und rechts neben dem Panzer schätzen (Bogenmaß). */
-export function hangNeigung(terrain: Terrain, x: number, halbBreite = 10): number {
-  const xl = Math.max(0, Math.round(x - halbBreite));
-  const xr = Math.min(terrain.width - 1, Math.round(x + halbBreite));
-  if (xr <= xl) return 0;
-  return Math.atan2(terrain.surfaceY(xr) - terrain.surfaceY(xl), xr - xl);
 }
 
 /** Drehpunkt des Rohrs auf dem Turm in Weltkoordinaten (Mitte der Zielanzeige). */

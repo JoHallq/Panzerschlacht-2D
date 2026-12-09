@@ -10,7 +10,7 @@
  * Nach carve/fill bleibt ein Überhang also nur kurz stehen, dann strömt die Erde von oben nach.
  */
 import type { Hasher } from './hash';
-import { ANGLE_FULL, ANGLE_QUARTER, clamp, cosA, isqrt, mulSin, sinA } from './fixed';
+import { ANGLE_FULL, clamp, isqrt, mulSin, slopeAngle } from './fixed';
 import { Rng } from './rng';
 
 export const WORLD_W = 1600;
@@ -218,16 +218,8 @@ export class Terrain {
     const dx = xr - xl;
     if (dx === 0) return 0;
     const rise = this.surfaceY(xl) - this.surfaceY(xr); // y zeigt nach unten
-    const up = Math.abs(rise);
-    // größter Winkel a mit dx * sin(a) <= up * cos(a), also tan(a) <= up / dx
-    let lo = 0;
-    let hi = ANGLE_QUARTER;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi + 1) / 2);
-      if (dx * sinA(mid) <= up * cosA(mid)) lo = mid;
-      else hi = mid - 1;
-    }
-    return rise < 0 ? -lo : lo;
+    const a = slopeAngle(dx, Math.abs(rise));
+    return rise < 0 ? -a : a;
   }
 
   clone(): Terrain {

@@ -1,4 +1,7 @@
-import { Terrain, WORLD_H, WORLD_W } from './sim/terrain';
+import { FP_ONE } from './sim/fixed';
+import { FUEL_MAX, refuel, type Tank } from './sim/tank';
+import { WORLD_H, WORLD_W } from './sim/terrain';
+import { World, type Input } from './sim/world';
 import {
   imZielkreis,
   normWinkel,
@@ -7,12 +10,12 @@ import {
   type Zielwerte,
 } from './render/aim';
 import { Hintergrund } from './render/background';
-import { zeichneAnzeige } from './render/hud';
+import { zeichneAnzeige, zeichneTreibstoff } from './render/hud';
 import { Stage } from './render/stage';
-import { hangNeigung, zeichnePanzer, type PanzerAnsicht } from './render/tank';
+import { zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
 
-// Demo bis Schritt 1.5: Gelände mit Nachrutschen, zwei Panzer, Zielanzeige. Die Simulation kommt später.
+// Demo für Schritt 1.5: Panzer aus der Simulation, fahren mit A/D, zielen, Krater per Klick.
 const canvas = document.querySelector<HTMLCanvasElement>('#spiel');
 if (!canvas) throw new Error('Canvas #spiel fehlt');
 
@@ -20,72 +23,73 @@ const stage = new Stage(canvas, WORLD_W, WORLD_H);
 const hintergrund = new Hintergrund(WORLD_W, WORLD_H);
 const gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
 
-let terrain = Terrain.generate(12345);
+const STARTSPALTEN = [Math.round(WORLD_W * 0.08), Math.round(WORLD_W * 0.92)];
+function neueWelt(seed: number): World {
+  return World.create(seed, [
+    { team: 0, col: STARTSPALTEN[0]! },
+    { team: 1, col: STARTSPALTEN[1]! },
+  ]);
+}
+let welt = neueWelt(12345);
 
-const blau: PanzerAnsicht = {
-  x: Math.round(WORLD_W * 0.08),
-  y: 0,
-  neigung: 0,
-  rohrWinkel: 0,
-  seite: 'self',
-  blick: 1,
-};
-const rot: PanzerAnsicht = {
-  x: Math.round(WORLD_W * 0.92),
-  y: 0,
-  neigung: 0,
-  rohrWinkel: 0,
-  seite: 'enemy',
-  blick: -1,
-};
-const panzer = [blau, rot];
-
+const ICH = 0;
 const ziel: Zielwerte = { winkel: 52, kraft: 70 };
 const zielRot: Zielwerte = { winkel: 128, kraft: 70 };
+const blicke = new Map<number, 1 | -1>();
 
-function rohreAusrichten(): void {
-  blau.rohrWinkel = (ziel.winkel * Math.PI) / 180;
-  // Turm schaut zur Seite, in die das Rohr zeigt; genau senkrecht bleibt er, wie er ist
-  if (ziel.winkel > 90 && ziel.winkel < 270) blau.blick = -1;
-  else if (ziel.winkel < 90 || ziel.winkel > 270) blau.blick = 1;
-  rot.rohrWinkel = (zielRot.winkel * Math.PI) / 180;
+/** Darstellung eines Panzers aus dem Simulationszustand. */
+function ansicht(t: Tank): PanzerAnsicht {
+  const winkel = t.angle / 10;
+  // Turm schaut zur Seite, in die das Rohr zeigt; genau senkrecht bleibt er, wie er war
+  let blick = blicke.get(t.id) ?? (t.team === 0 ? 1 : -1);
+  if (winkel > 90 && winkel < 270) blick = -1;
+  else if (winkel < 90 || winkel > 270) blick = 1;
+  blicke.set(t.id, blick);
+  return {
+    x: t.x / FP_ONE,
+    y: t.y / FP_ONE,
+    // Simulation: positiv = steigt nach rechts; Anzeige: positiv = im Uhrzeigersinn
+    neigung: (-t.tilt / 10) * (Math.PI / 180),
+    rohrWinkel: (winkel * Math.PI) / 180,
+    seite: t.id === ICH ? 'self' : 'enemy',
+    blick,
+  };
 }
 
-/** Panzer auf die aktuelle Oberfläche setzen (echtes Fallen kommt in Schritt 1.5). */
-function panzerAufBoden(): void {
-  for (const p of panzer) {
-    const y = terrain.surfaceY(p.x);
-    if (y < terrain.height) p.y = y;
-    p.neigung = hangNeigung(terrain, p.x);
-  }
+// Tastatur: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, Enter tanken, R neue Map.
+const gedrueckt = new Set<string>();
+
+function eingaben(): Input[] {
+  const move = (gedrueckt.has('d') ? 1 : 0) - (gedrueckt.has('a') ? 1 : 0);
+  return [
+    { tankId: ICH, move, angle: Math.round(ziel.winkel * 10), power: ziel.kraft },
+    { tankId: 1, move: 0, angle: Math.round(zielRot.winkel * 10), power: zielRot.kraft },
+  ];
 }
-rohreAusrichten();
-panzerAufBoden();
 
 // Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate.
 const TICK_MS = 1000 / 60;
 let letzteZeit = performance.now();
 let rest = 0;
 
-function tick(): void {
-  if (terrain.settle()) panzerAufBoden();
-}
-
 function zeichnen(jetzt: number): void {
   rest += Math.min(250, jetzt - letzteZeit);
   letzteZeit = jetzt;
   while (rest >= TICK_MS) {
-    tick();
+    welt.step(eingaben());
     rest -= TICK_MS;
   }
 
+  const ich = welt.tank(ICH)!;
+  const ichAnsicht = ansicht(ich);
   stage.beginne();
   const c = stage.ctx;
   hintergrund.draw(c, stage.pxScale);
-  gelaendeBild.draw(c, terrain, stage.pxScale);
-  for (const p of panzer) zeichnePanzer(c, p);
-  zeichneZielanzeige(c, blau, ziel);
+  gelaendeBild.draw(c, welt.terrain, stage.pxScale);
+  for (const t of welt.tanks) zeichnePanzer(c, t.id === ICH ? ichAnsicht : ansicht(t));
+  zeichneZielanzeige(c, ichAnsicht, ziel);
   zeichneAnzeige(c, 1, 12);
+  zeichneTreibstoff(c, ich.fuel / FUEL_MAX);
   stage.beende();
   requestAnimationFrame(zeichnen);
 }
@@ -94,23 +98,21 @@ function zeichnen(jetzt: number): void {
 let zielenAktiv = false;
 function zielenMitMaus(e: MouseEvent): void {
   const w = stage.zuWelt(e.clientX, e.clientY);
-  Object.assign(ziel, zielAusPunkt(blau, w.x, w.y));
-  rohreAusrichten();
+  Object.assign(ziel, zielAusPunkt(ansicht(welt.tank(ICH)!), w.x, w.y));
 }
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   const w = stage.zuWelt(e.clientX, e.clientY);
-  if (e.button === 0 && imZielkreis(blau, w.x, w.y)) {
+  if (e.button === 0 && imZielkreis(ansicht(welt.tank(ICH)!), w.x, w.y)) {
     zielenAktiv = true;
     zielenMitMaus(e);
     return;
   }
   const x = Math.round(w.x);
   const y = Math.round(w.y);
-  if (e.button === 0) terrain.carve(x, y, 40);
-  else if (e.button === 2) terrain.fill(x, y, 30);
-  else return;
-  panzerAufBoden();
+  // Demo: direkt ins Gelände. Ab Schritt 1.6 kommen Krater nur noch aus Schüssen.
+  if (e.button === 0) welt.terrain.carve(x, y, 40);
+  else if (e.button === 2) welt.terrain.fill(x, y, 30);
 });
 window.addEventListener('mousemove', (e) => {
   if (zielenAktiv) zielenMitMaus(e);
@@ -119,10 +121,14 @@ window.addEventListener('mouseup', () => {
   zielenAktiv = false;
 });
 
-// Tastatur: ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, R neue Map.
 window.addEventListener('keydown', (e) => {
+  const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const schritt = e.shiftKey ? 0.1 : 1;
-  switch (e.key) {
+  switch (taste) {
+    case 'a':
+    case 'd':
+      gedrueckt.add(taste);
+      break;
     case 'ArrowLeft':
       ziel.winkel = normWinkel(ziel.winkel + schritt);
       break;
@@ -135,16 +141,20 @@ window.addEventListener('keydown', (e) => {
     case 'ArrowDown':
       ziel.kraft = Math.max(0, ziel.kraft - 1);
       break;
+    case 'Enter':
+      for (const t of welt.tanks) refuel(t);
+      break;
     case 'r':
-    case 'R':
-      terrain = Terrain.generate(Math.floor(Math.random() * 0x7fffffff));
-      panzerAufBoden();
-      return;
+      welt = neueWelt(Math.floor(Math.random() * 0x7fffffff));
+      break;
     default:
       return;
   }
   e.preventDefault();
-  rohreAusrichten();
 });
+window.addEventListener('keyup', (e) => {
+  gedrueckt.delete(e.key.toLowerCase());
+});
+window.addEventListener('blur', () => gedrueckt.clear());
 
 requestAnimationFrame(zeichnen);

@@ -187,11 +187,13 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 - `docs/stil.html` dient als Vorlage, die Funktion `neon()` enthält alle Farben.
 - Fertig, wenn die Map mit zwei Panzern so aussieht wie die Neon-Karte in `docs/stil.html`.
 
-### 1.5 Panzer und Fahren
+### 1.5 Panzer und Fahren ✅ erledigt
+- Umgesetzt in `src/sim/tank.ts` und `src/sim/world.ts` (`World.step(inputs)`, `World.hash()`, `World.isQuiet()`). Gefahren wird nur mit **A/D**, weil die Pfeiltasten zielen. Treibstoff: 150 px auf ebener Strecke (`FUEL_MAX`), 45 px/s. In der Demo füllt Enter den Treibstoff auf, bis der Zugablauf (1.7) das übernimmt.
+- Offen: Fällt Erde auf einen Panzer, steckt er darin fest (er wird nicht nach oben geschoben). Beim Zugablauf oder mit dem Nutzer klären, ob verschüttete Panzer sich freifahren können.
 - Stand aus 1.3/1.4: `Terrain.surfaceY(x)` liefert die oberste Oberfläche und läuft von oben. Weil Erde nachrutscht, gibt es keine Höhlen; während des Rutschens kann aber kurz Erde über einem Panzer liegen. Für viele Abfragen pro Tick eventuell einen Höhen-Cache je Spalte ergänzen. Der Zugablauf (1.7) muss warten, bis `terrain.isSettled()` gilt. `Terrain.surfaceSlope(x, halfWidth)` liefert die Hangneigung in Zehntelgrad (positiv = steigt nach rechts).
 - Die Demo in `src/main.ts` (Klick: Krater, Rechtsklick: Erde, R: neue Map) wird hier durch echte Panzer aus der Simulation ersetzt. Gezeichnet wird über `PanzerAnsicht` aus `src/render/tank.ts`.
 - Panzer stehen auf dem Gelände und neigen sich mit dem Hang.
-- Fahren mit A/D bzw. Pfeiltasten. Steigung über 40° ist gesperrt, der Wert ist für den späteren Tech-Tree einstellbar.
+- Fahren mit A/D. Steigung über 40° ist gesperrt, der Wert ist für den späteren Tech-Tree einstellbar.
 - Treibstoff pro Zug mit Regeneration jede Runde. Den genauen Wert beim Testen festlegen.
 - Fallen, wenn kein Boden mehr darunter ist, ohne Schaden.
 - Fertig, wenn ein Panzer über Hügel fährt, an steilen Hängen stoppt und nach einem Krater unter ihm herunterfällt.
