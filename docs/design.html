@@ -61,6 +61,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .lv li{margin-bottom:5px}
 .lv .dmg{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;background:var(--soft);border-radius:5px;padding:1px 6px;white-space:nowrap}
 .lv small{margin-top:1px}
+.ter{font-size:12px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.tz{background:#d9661c;color:#fff}.tn{border:1.5px solid var(--line);color:var(--mute)}.tb{background:#3f8a3a;color:#fff}.te{background:#8a7a6b;color:#fff}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin:10px 0 14px}
 .stats div{background:var(--soft);border-radius:12px;padding:12px}
 .stats b{display:block;font-size:26px;line-height:1.1}
@@ -200,6 +202,7 @@ footer{border-top:1px solid var(--line)}
    <p>Pro Zug: fahren mit begrenztem Treibstoff, Winkel und Kraft einstellen, eine Waffe wählen. Eine kurze Vorschau zeigt nur den Anfang der Flugbahn, also bleibt das Treffen eine Kunst.</p>
    <h3 style="margin-top:18px">Gelände</h3>
    <p><b>Beschlossen:</b> So wie im Vorbild. Explosionen sprengen runde Krater ins Gelände. Die Erde darüber bleibt stehen, Überhänge und Brücken sind also möglich. Ist unter einem Panzer kein Boden mehr, fällt er nach unten. Manche Waffen bauen Erde auf, statt sie wegzusprengen.</p>
+   <p><b>Beschlossen:</b> Je mehr und je kleiner die Projektile einer Waffe, desto kleiner ihr Explosionsradius und damit auch der Krater. Ein Dicker Brummer reißt ein großes Loch, ein Kugelregen hinterlässt viele kleine Dellen. Manche Waffen lassen das Gelände ganz in Ruhe; das steht bei jeder Stufe im Abschnitt Waffen.</p>
    <p><b>Beschlossen:</b> Kein Fallschaden. Panzer kleben am Boden und folgen dem Gelände. Ist ein Hang zu steil, kommt man dort einfach nicht weiter.</p>
   </div>
   <div>
@@ -224,6 +227,7 @@ footer{border-top:1px solid var(--line)}
  <h2>Waffen: <span id="wcount"></span></h2>
  <p><span class="tag t-ok">Beschlossen</span> Deine Liste ist das Arsenal. Die Zahlen sind Startwerte, beim Testen gleichen wir sie an.</p>
  <p>Jede Familie hat 2 bis 4 Stufen, jede Stufe einen eigenen Namen und ist eine eigene Waffe fürs Loadout. Die Familie kauft man in der Forschung mit Münzen. Die nächste Stufe gibt es per Kauf oder automatisch, wenn die vorige Stufe durch Benutzen genug XP gesammelt hat. Im Match nimmt man ein Loadout von 8 Plätzen mit; die Option „alle Waffen“ hebt die Grenze auf.</p>
+ <p><b>Gelände:</b> Jede Stufe zeigt, was sie mit dem Boden macht: <span class="ter tz">Zerstört</span> sprengt Krater, <span class="ter tn">Kein Effekt</span> lässt ihn heil, <span class="ter tb">Baut auf</span> schüttet Erde an, <span class="ter te">Ebnet ein</span> verschiebt das Gelände. Faustregel: Je mehr und je kleiner die Projektile, desto kleiner der Radius, beim Schaden wie beim Krater.</p>
  <p class="note">„Leuchtsignal“ heißt: Man schießt eine Markierung, danach kommt der Angriff vom Himmel oder aus dem Boden. „Durch Schilde“ bezieht sich auf das Item Schild.</p>
  <div class="wgrid" id="weapons"></div>
  <h3 style="margin-top:26px">Unsere Extras, noch offen</h3>
@@ -434,9 +438,12 @@ const X=[
  ['Sprungschuss','Mobilität','boom','Teleportiert dich an den Einschlagsort.'],
  ['Reparaturdrohne','Support','heal','Heilt dich oder ein Teammitglied.']
 ];
+const TER={z:['Zerstört','tz'],n:['Kein Effekt','tn'],b:['Baut auf','tb'],e:['Ebnet ein','te']};
+const T={"Knallerbse":"z","Kanonenkugel":"z","Brummbrocken":"z","Dicker Brummer":"z","Dreierpack":"z","Handvoll":"z","Elferrat":"z","Kugelregen":"z","Hüpfer":"z","Dreisprung":"z","Gummiknall":"z","Flummi-Finale":"z","Maulwurf":"z","Großmaulwurf":"z","Baggersee":"z","Ananas":"z","Ananas-Trio":"z","Obstsalat":"z","Ananasregen":"z","Kullerkeks":"z","Dampfwalze":"z","Schneeball":"z","Rückwärtsrolle":"z","Schwere Rückwärtsrolle":"z","Rückwärts-Schneeball":"z","Bruchpilot":"z","Doppelbruch":"z","Scherbenhaufen":"z","Kettenreaktion":"z","Stachelbeere":"z","Kakteenhagel":"z","Erdloch":"z","Bodenfalle":"z","Kraterfeld":"z","Dauerfeuer":"z","Schrotladung":"z","Salvenspucker":"z","Kugelmühle":"z","Wühlmaus":"z","Torpedoschwarm":"z","Untergrundbewegung":"z","Riesenwühler":"z","Horizont":"z","Luftpost":"z","Hubschrauberpost":"z","Bombenpost":"z","Donnergrollen":"z","Gänseblümchen":"z","Blumenstrauß":"z","Blindschleiche":"z","Würgeschlange":"z","Königskobra":"z","Hüpfburg":"z","Doppelhüpfburg":"z","Hüpfburg-Festival":"z","Amboss":"z","Bodenstoß":"z","Garle":"z","Fischtonne":"z","Schmiedholdt":"z","Rinnsal":"n","Bächlein":"n","Strömung":"n","Sintflut":"n","Funke":"n","Lagerfeuer":"n","Fegefeuer":"n","Glühwürmchen":"n","Wunderkerze":"n","Knisterknall":"n","Adlerauge":"n","Maulwurfsauge":"n","Spürnase":"n","Kehrbesen":"n","Bananenschale":"n","Bananensplit":"n","Bananenstaude":"n","Reißverschluss":"n","Doppelzipp":"n","Zipperlein-Quartett":"n","Erbsenpistole":"n","Spatzenschreck":"n","Wüstenfalke":"n","Beule":"b","Riesenbeule":"b","Rüttelplatte":"e","Großes Rütteln":"e"};
+for(const w of W)for(const l of w[4])if(!T[l[0]])throw new Error('Gelände fehlt: '+l[0]);
 const lvN=W.reduce((a,w)=>a+w[4].length,0);
 $('wcount').textContent=W.length+' Familien, '+lvN+' Stufen';
-$('weapons').innerHTML=W.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div><ol class="lv">${w[4].map(l=>`<li><b>${l[0]}</b> <span class="dmg">${l[1]}</span><small>${l[2]}</small></li>`).join('')}</ol></div></div>`).join('');
+$('weapons').innerHTML=W.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div><ol class="lv">${w[4].map(l=>`<li><b>${l[0]}</b> <span class="dmg">${l[1]}</span> <span class="ter ${TER[T[l[0]]][1]}">${TER[T[l[0]]][0]}</span><small>${l[2]}</small></li>`).join('')}</ol></div></div>`).join('');
 $('wextra').innerHTML=X.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div></div></div>`).join('');
 
 const ideas=[
