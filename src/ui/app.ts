@@ -127,7 +127,6 @@ export class App {
     }
     while (this.rest >= TICK_MS) {
       this.match.step(this.bildschirm === 'match' ? this.spieler.eingaben(this.match) : []);
-      this.statistik.beobachte(this.match);
       this.rest -= TICK_MS;
       if (this.bildschirm === 'match' && this.match.phase === 'over') this.bildschirm = 'ergebnis';
     }

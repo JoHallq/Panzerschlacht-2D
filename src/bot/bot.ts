@@ -5,7 +5,7 @@
  * Alles ganzzahlig und mit Zufall aus dem Spielzustand: Gleicher Zustand ergibt denselben Schuss.
  * Das braucht der Determinismus-Test (1.10) und später der Multiplayer.
  */
-import { clamp } from '../sim/fixed';
+import { FP_ONE, clamp } from '../sim/fixed';
 import { MAX_FLIGHT, distanceToTank, fire, impactDamage, stepProjectile } from '../sim/projectile';
 import { Rng } from '../sim/rng';
 import type { Tank } from '../sim/tank';
@@ -93,19 +93,31 @@ export function evaluateShot(
   return damage * 1000 - Math.min(nearest, 999);
 }
 
-/** Richtung zum nächsten Gegner: 1 rechts, -1 links. */
-function towardEnemy(world: World, tank: Tank): number {
-  let best = 0;
-  let bestDist = Infinity;
+/** So viele Pixel Abstand wiegt ein Lebenspunkt des Gegners bei der Zielwahl. */
+const TARGET_HP_WEIGHT = 3;
+
+/**
+ * Ziel unter allen Gegnern (2.1): nah und angeschlagen ist besser. Bewertet wird waagerechter
+ * Abstand plus TARGET_HP_WEIGHT mal Leben plus Rüstung; der kleinste Wert gewinnt.
+ */
+export function chooseTarget(world: World, tank: Tank): Tank | undefined {
+  let best: Tank | undefined;
+  let bestScore = Infinity;
   for (const t of world.tanks) {
     if (t.hp <= 0 || t.team === tank.team) continue;
-    const d = Math.abs(t.x - tank.x);
-    if (d < bestDist) {
-      bestDist = d;
-      best = t.x >= tank.x ? 1 : -1;
+    const score = Math.abs(t.x - tank.x) / FP_ONE + TARGET_HP_WEIGHT * (t.hp + t.armor);
+    if (score < bestScore) {
+      bestScore = score;
+      best = t;
     }
   }
-  return best || 1;
+  return best;
+}
+
+/** Richtung zum gewählten Ziel: 1 rechts, -1 links. */
+function towardEnemy(world: World, tank: Tank): number {
+  const t = chooseTarget(world, tank);
+  return t && t.x < tank.x ? -1 : 1;
 }
 
 /** Spiegelt einen Winkel der rechten Hälfte (0 bis 900) auf die Seite dir. */
@@ -231,6 +243,8 @@ export function withAimError(
 /** So lange „denkt“ der Bot, bevor er zielt, und so lange zeigt er sein Ziel, bevor er schießt (Ticks). */
 export const THINK_TICKS = 45;
 export const AIM_TICKS = 40;
+/** Versatz beim Denken je weiterem Bot, der im selben Zug plant (Ticks). */
+export const THINK_STAGGER = 6;
 
 /**
  * Ein Bot-Spieler im Zugablauf: plant zu Beginn des eigenen Zugs, zeigt das Ziel und schießt.
@@ -247,19 +261,21 @@ export class BotPlayer {
   ) {}
 
   input(match: Match): Input | null {
-    if (match.phase !== 'plan' || match.current !== this.tankId) {
-      this.turnKey = -1;
+    if (!match.isActive(this.tankId)) {
+      if (match.phase !== 'plan') this.turnKey = -1;
       return null;
     }
     const w = match.world;
-    const key = w.shotsFired * 1000 + match.round;
-    if (key !== this.turnKey) {
-      this.turnKey = key;
+    if (match.turn !== this.turnKey) {
+      this.turnKey = match.turn;
       this.ticks = 0;
       this.plan = null;
     }
     this.ticks++;
-    if (this.ticks === THINK_TICKS) {
+    // Planen mehrere Bots zugleich („gleichzeitig“), denkt jeder ein paar Ticks später fertig,
+    // damit nicht alle Suchen in denselben Frame fallen
+    const thinkAt = THINK_TICKS + THINK_STAGGER * Math.max(0, match.active.indexOf(this.tankId));
+    if (this.ticks === thinkAt) {
       const rng = new Rng((w.hash() ^ Math.imul(this.tankId + 1, 0x9e3779b9)) >>> 0);
       this.plan = withAimError(w, this.tankId, planShot(w, this.tankId), this.level, rng);
     }
@@ -271,7 +287,7 @@ export class BotPlayer {
       angle: this.plan.angle,
       power: this.plan.power,
       weaponId: this.plan.weaponId,
-      confirm: this.ticks >= THINK_TICKS + AIM_TICKS,
+      confirm: this.ticks >= thinkAt + AIM_TICKS,
     };
   }
 }

@@ -1,29 +1,34 @@
 /**
- * Speichern und Laden eines Matches (Welt plus Zugzustand) als JSON-fÃ¤higes Objekt.
+ * Speichern und Laden eines Matches (Welt plus Zugzustand) als JSON-fähiges Objekt.
  *
  * Nach dem Laden rechnet die Simulation mit denselben Eingaben exakt so weiter wie ohne Pause:
- * gleiche PrÃ¼fsumme (siehe tests/determinism.test.ts). Gespeichert wird alles, was in die
- * PrÃ¼fsumme eingeht, dazu die Anzeige-Listen (Explosionen, Wand-Aufleuchten, Schussspuren).
+ * gleiche Prüfsumme (siehe tests/determinism.test.ts). Gespeichert wird alles, was in die
+ * Prüfsumme eingeht, dazu die Anzeige-Listen (Explosionen, Wand-Aufleuchten, Schussspuren).
  *
- * Die GelÃ¤nde-Maske ist zeilenweise lauflÃ¤ngenkodiert: [Wert, Anzahl, Wert, Anzahl, â€¦] Ã¼ber die
- * ganze Maske. HÃ¼gel bestehen aus langen gleichen Strecken, so bleibt der Spielstand klein.
+ * Die Gelände-Maske ist zeilenweise lauflängenkodiert: [Wert, Anzahl, Wert, Anzahl, …] über die
+ * ganze Maske. Hügel bestehen aus langen gleichen Strecken, so bleibt der Spielstand klein.
  */
 import type { Explosion, Projectile } from './projectile';
 import { Rng } from './rng';
 import type { Tank } from './tank';
 import { Terrain } from './terrain';
-import { Match, type MatchState } from './turn';
+import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
-/** Steigt, wenn sich das Format Ã¤ndert; Ã¤ltere SpielstÃ¤nde werden dann abgelehnt. */
-export const SAVE_VERSION = 1;
+/** Steigt, wenn sich das Format ändert; ältere Spielstände werden dann abgelehnt. */
+export const SAVE_VERSION = 2;
 
 /** Gespeichertes Geschoss; trailIndex zeigt in die Schussspuren seines Besitzers (-1 = keine). */
 export type SavedProjectile = Omit<Projectile, 'trail'> & { trail: number[]; trailIndex: number };
 
 export interface MatchSave {
   version: number;
-  match: MatchState & { turnSeconds: number; windMax: number };
+  match: MatchState & {
+    turnSeconds: number;
+    windMax: number;
+    turnMode: TurnMode;
+    roundLimit: number;
+  };
   world: {
     seed: number;
     tick: number;
@@ -46,7 +51,7 @@ export interface MatchSave {
   };
 }
 
-/** LauflÃ¤ngenkodierung: [Wert, Anzahl, Wert, Anzahl, â€¦]. */
+/** Lauflängenkodierung: [Wert, Anzahl, Wert, Anzahl, …]. */
 export function encodeRuns(data: Uint8Array): number[] {
   const out: number[] = [];
   let i = 0;
@@ -66,11 +71,11 @@ export function decodeRuns(runs: readonly number[], length: number): Uint8Array 
   for (let k = 0; k + 1 < runs.length; k += 2) {
     const v = runs[k]!;
     const n = runs[k + 1]!;
-    if (i + n > length) throw new RangeError('Spielstand: GelÃ¤nde-Maske zu lang');
+    if (i + n > length) throw new RangeError('Spielstand: Gelände-Maske zu lang');
     out.fill(v, i, i + n);
     i += n;
   }
-  if (i !== length) throw new RangeError('Spielstand: GelÃ¤nde-Maske zu kurz');
+  if (i !== length) throw new RangeError('Spielstand: Gelände-Maske zu kurz');
   return out;
 }
 
@@ -86,6 +91,8 @@ export function saveMatch(m: Match): MatchSave {
       ...m.state(),
       turnSeconds: m.turnTicks / TICKS_PER_SECOND,
       windMax: m.windMax,
+      turnMode: m.turnMode,
+      roundLimit: m.roundLimit,
     },
     world: {
       seed: w.seed,
@@ -115,7 +122,7 @@ export function saveMatch(m: Match): MatchSave {
 
 export function loadMatch(s: MatchSave): Match {
   if (s.version !== SAVE_VERSION) {
-    throw new Error(`Spielstand: Version ${s.version} wird nicht unterstÃ¼tzt`);
+    throw new Error(`Spielstand: Version ${s.version} wird nicht unterstützt`);
   }
   const ws = s.world;
   const ts = ws.terrain;
@@ -141,12 +148,12 @@ export function loadMatch(s: MatchSave): Match {
       id,
       list.map((tr) => [...tr]),
     );
-  // Geschosse hÃ¤ngen ihre Flugbahn an dieselbe Liste wie die Schussspur des Besitzers
+  // Geschosse hängen ihre Flugbahn an dieselbe Liste wie die Schussspur des Besitzers
   world.projectiles = ws.projectiles.map(({ trailIndex, trail, ...rest }) => ({
     ...rest,
     trail: world.trails.get(rest.owner)?.[trailIndex] ?? [...trail],
   }));
 
-  const { turnSeconds, windMax, ...state } = s.match;
-  return new Match(world, { turnSeconds, windMax }, state);
+  const { turnSeconds, windMax, turnMode, roundLimit, ...state } = s.match;
+  return new Match(world, { turnSeconds, windMax, turnMode, roundLimit }, state);
 }

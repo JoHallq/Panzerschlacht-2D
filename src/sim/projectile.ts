@@ -279,7 +279,8 @@ export function damageAt(blast: Blast, distance: number): number {
 
 /**
  * Explosion bei (x, y): Schaden für alle Panzer im Radius (auch den eigenen), dann Krater,
- * Hügel oder nichts, je nach Geländewirkung.
+ * Hügel oder nichts, je nach Geländewirkung. onLoss erfährt, wie viel Leben plus Rüstung
+ * jeder getroffene Panzer verloren hat (für die Statistik).
  */
 export function explode(
   blast: Blast,
@@ -287,11 +288,15 @@ export function explode(
   y: number,
   terrain: Terrain,
   tanks: readonly Tank[],
+  onLoss?: (t: Tank, loss: number) => void,
 ): void {
   for (const t of tanks) {
     if (t.hp <= 0) continue;
     const dmg = damageAt(blast, distanceToTank(t, x, y));
-    if (dmg > 0) takeDamage(t, dmg);
+    if (dmg <= 0) continue;
+    const before = t.hp + t.armor;
+    takeDamage(t, dmg);
+    onLoss?.(t, before - t.hp - t.armor);
   }
   if (blast.terrain === 'destroy') terrain.carve(x, y, blast.radius);
   else if (blast.terrain === 'build') terrain.fill(x, y, blast.radius);

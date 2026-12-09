@@ -1,13 +1,15 @@
 /**
- * Match-Statistik für den Ergebnis-Bildschirm: Schüsse, Treffer, Schaden ausgeteilt und eingesteckt.
+ * Match-Statistik für den Ergebnis-Bildschirm: Schüsse, Treffer, Schaden ausgeteilt und eingesteckt,
+ * dazu die Platzierung der Teams.
  *
- * Liegt außerhalb von sim/ und geht nicht in die Prüfsumme. Sie beobachtet das Match nach jedem
- * Tick: Zu Beginn jedes Zugs merkt sie sich Leben plus Rüstung aller Panzer, am Ende des Auflösens
- * rechnet sie den Verlust aus. Aller Schaden eines Zugs gehört dem Schützen, auch die Explosion
- * zerstörter Panzer. Schaden am eigenen Team zählt nicht als ausgeteilt, aber als eingesteckt.
+ * Liegt außerhalb von sim/ und geht nicht in die Prüfsumme. Sie hängt sich als Beobachter an die
+ * Welt (2.1/2.2): Jeder Schuss und jeder Schaden wird seinem Verursacher zugerechnet, auch wenn
+ * mehrere Panzer zugleich schießen. Die Explosion eines zerstörten Panzers zählt für den, der ihn
+ * zuletzt getroffen hat. Schaden am eigenen Team zählt nicht als ausgeteilt, aber als eingesteckt.
  */
 import type { Tank } from '../sim/tank';
-import type { Match, Phase } from '../sim/turn';
+import type { Match } from '../sim/turn';
+import type { Cause, WorldObserver } from '../sim/world';
 
 export interface PanzerStatistik {
   schuesse: number;
@@ -15,73 +17,75 @@ export interface PanzerStatistik {
   treffer: number;
   ausgeteilt: number;
   eingesteckt: number;
+  /** Reihenfolge des Ausscheidens (0 = als Erster zerstört), -1 = lebt noch. */
+  ausgeschieden: number;
 }
 
-function bestand(t: Tank): number {
-  return Math.max(0, t.hp) + t.armor;
-}
-
-export class Statistik {
+export class Statistik implements WorldObserver {
   readonly werte = new Map<number, PanzerStatistik>();
-  private phase: Phase;
-  private current: number;
-  /** Leben plus Rüstung je Panzer zu Beginn des Zugs. */
-  private vorher = new Map<number, number>();
-  private schuetze = -1;
-  private schuesseBeiZugbeginn: number;
+  /** Hat der letzte Schuss des Panzers schon einen Gegner getroffen? */
+  private getroffen = new Map<number, boolean>();
+  /** Wer einen Panzer zuletzt getroffen hat (für die Explosion des Wracks). */
+  private letzterTreffer = new Map<number, number>();
+  private ausgeschiedene = 0;
 
-  constructor(match: Match) {
+  constructor(private readonly match: Match) {
     for (const t of match.world.tanks) {
-      this.werte.set(t.id, { schuesse: 0, treffer: 0, ausgeteilt: 0, eingesteckt: 0 });
+      this.werte.set(t.id, {
+        schuesse: 0,
+        treffer: 0,
+        ausgeteilt: 0,
+        eingesteckt: 0,
+        ausgeschieden: -1,
+      });
     }
-    this.phase = match.phase;
-    this.current = match.current;
-    this.schuesseBeiZugbeginn = match.world.shotsFired;
-    this.merken(match);
+    match.world.observer = this;
   }
 
   von(id: number): PanzerStatistik {
-    return this.werte.get(id) ?? { schuesse: 0, treffer: 0, ausgeteilt: 0, eingesteckt: 0 };
+    let s = this.werte.get(id);
+    if (!s) {
+      s = { schuesse: 0, treffer: 0, ausgeteilt: 0, eingesteckt: 0, ausgeschieden: -1 };
+      this.werte.set(id, s);
+    }
+    return s;
   }
 
-  /** Nach jedem Tick aufrufen. */
-  beobachte(match: Match): void {
-    const alt = this.phase;
-    const neu = match.phase;
-    if (alt === 'plan' && neu !== 'plan') {
-      this.schuetze = this.current;
-      if (match.world.shotsFired > this.schuesseBeiZugbeginn) this.von(this.current).schuesse++;
-    }
-    if (alt !== 'plan' && neu !== 'resolve' && this.schuetze >= 0) {
-      this.auswerten(match);
-      this.schuetze = -1;
-    }
-    if (neu === 'plan' && (alt !== 'plan' || match.current !== this.current)) {
-      this.schuesseBeiZugbeginn = match.world.shotsFired;
-      this.merken(match);
-    }
-    this.phase = neu;
-    this.current = match.current;
+  shot(tankId: number): void {
+    this.von(tankId).schuesse++;
+    this.getroffen.set(tankId, false);
   }
 
-  private merken(match: Match): void {
-    for (const t of match.world.tanks) this.vorher.set(t.id, bestand(t));
-  }
-
-  private auswerten(match: Match): void {
-    const tanks = match.world.tanks;
-    const schuetze = tanks.find((t) => t.id === this.schuetze);
-    let gegnerSchaden = 0;
-    for (const t of tanks) {
-      const verlust = (this.vorher.get(t.id) ?? bestand(t)) - bestand(t);
-      if (verlust <= 0) continue;
-      this.von(t.id).eingesteckt += verlust;
-      if (schuetze && t.team !== schuetze.team) gegnerSchaden += verlust;
-    }
-    if (schuetze && gegnerSchaden > 0) {
-      const s = this.von(schuetze.id);
-      s.ausgeteilt += gegnerSchaden;
+  damage(cause: Cause, target: Tank, loss: number): void {
+    const opfer = this.von(target.id);
+    opfer.eingesteckt += loss;
+    if (target.hp <= 0 && opfer.ausgeschieden < 0) opfer.ausgeschieden = this.ausgeschiedene++;
+    const schuetzeId =
+      'shooter' in cause ? cause.shooter : (this.letzterTreffer.get(cause.wreck) ?? -1);
+    const schuetze = this.match.world.tank(schuetzeId);
+    if ('shooter' in cause && schuetzeId !== target.id) this.letzterTreffer.set(target.id, schuetzeId);
+    if (!schuetze || schuetze.team === target.team) return;
+    const s = this.von(schuetze.id);
+    s.ausgeteilt += loss;
+    if ('shooter' in cause && this.getroffen.get(schuetze.id) === false) {
       s.treffer++;
+      this.getroffen.set(schuetze.id, true);
     }
+  }
+
+  /**
+   * Teams vom besten zum schlechtesten Platz. Teams mit Überlebenden zuerst (mehr Leben plus Rüstung
+   * ist besser), danach die Teams in umgekehrter Reihenfolge ihres Ausscheidens.
+   */
+  platzierung(): number[] {
+    const tanks = this.match.world.tanks;
+    const teams = [...new Set(tanks.map((t) => t.team))];
+    const wert = (team: number): number => {
+      const mitglieder = tanks.filter((t) => t.team === team);
+      const rest = mitglieder.reduce((n, t) => n + Math.max(0, t.hp) + (t.hp > 0 ? t.armor : 0), 0);
+      if (rest > 0) return 1_000_000 + rest;
+      return Math.max(...mitglieder.map((t) => this.von(t.id).ausgeschieden));
+    };
+    return teams.sort((a, b) => wert(b) - wert(a) || a - b);
   }
 }

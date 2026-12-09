@@ -14,7 +14,6 @@ function spiele(seed: number, a: BotLevel, b: BotLevel): { m: Match; s: Statisti
   const bots = [new BotPlayer(0, a), new BotPlayer(1, b)];
   for (let i = 0; i < 200000 && m.phase !== 'over'; i++) {
     m.step(bots.map((bot) => bot.input(m)).filter((x) => x !== null));
-    s.beobachte(m);
   }
   return { m, s };
 }
@@ -46,7 +45,6 @@ describe('Statistik', { timeout: 60000 }, () => {
     // niemand schießt: der Zug verfällt, dann ist der Nächste dran
     for (let i = 0; i < 5000 && m.current === erster; i++) {
       m.step([]);
-      s.beobachte(m);
     }
     expect(m.current).not.toBe(erster);
     expect(s.von(erster).schuesse).toBe(0);

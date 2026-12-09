@@ -57,7 +57,13 @@ export interface Tank {
   exploded: boolean;
 }
 
-export function createTank(id: number, team: number, col: number, terrain: Terrain): Tank {
+export function createTank(
+  id: number,
+  team: number,
+  col: number,
+  terrain: Terrain,
+  hp = 200,
+): Tank {
   const t: Tank = {
     id,
     team,
@@ -70,10 +76,10 @@ export function createTank(id: number, team: number, col: number, terrain: Terra
     angle: 0,
     power: 70,
     weapon: 0,
-    hp: 200,
+    hp,
     armor: 0,
     maxArmor: 80,
-    maxHp: 200,
+    maxHp: hp,
     exploded: false,
   };
   updateTilt(t, terrain);

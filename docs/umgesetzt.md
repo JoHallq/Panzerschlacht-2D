@@ -138,7 +138,7 @@ Ursprünglicher Auftrag:
 
 ## Etappe 2: Modi und Map
 
-### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅ umgesetzt, wartet aufs Spielen
+### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅ erledigt
 - **Bot:** `AIM_SKILL` in `src/bot/bot.ts` ersetzt `AIM_ERROR`: je Stufe Winkelfehler, Kraftfehler und `honest` (Chance in Prozent, ernsthaft zu zielen). Sonst sucht `nearMiss` mit wachsendem Fehler (bis 30 Versuche) einen Schuss, der laut `evaluateShot` niemanden trifft und höchstens 300 px vom Gegner landet; findet sie keinen, zielt der Bot ernsthaft. `withAimError(world, tankId, plan, level, rng)` hat jetzt die Welt als Argument. Schwer und Unmöglich ziehen genau dieselben Zufallszahlen wie vorher.
 - Werte: Leicht ±8°, Kraft ±8, ernsthaft 20 %. Mittel ±4°, Kraft ±2, ernsthaft 80 %. Schwer ±1,5°, Unmöglich 0.
 - Messung mit `tests/bot-messung.test.ts` (übersprungen, zum Messen `.skip` entfernen; etwa 2 Minuten). Ohne Wind, erster Schuss auf 30 Maps / 6 Schüsse in Folge gegen einen Panzer in einer Grube auf 8 Maps in 1340, 870 und 520 px Abstand. Vorher: Leicht 37 / 42 %, Mittel 50 / 48 %, Schwer 60 / 72 %. Nachher: Leicht 7 / 7 %, Mittel 17 / 32 %, Schwer 60 / 75 %, Unmöglich 100 / 100 %.

@@ -196,8 +196,8 @@ Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen
 
 Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei den Schritten unter „Entschieden“ und im Design-Dokument.
 
-### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 (umgesetzt, wartet aufs Spielen)
-- Umsetzung und Messwerte: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt 2.0. Fertig, wenn der Nutzer es gespielt hat; dann hier ✅ setzen.
+### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅
+- Umsetzung und Messwerte: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt 2.0.
 
 ### 2.1 Mehrere Panzer und Teams
 - Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.

@@ -53,9 +53,26 @@ export interface TankSetup {
   team: number;
   /** Startspalte in Pixeln. */
   col: number;
+  /** Höchste Leben, Standard 200 (Game Creator: ×1 bis ×4). */
+  hp?: number;
+}
+
+/**
+ * Wer eine Explosion verursacht hat: ein Geschoss von shooter oder die Explosion des zerstörten
+ * Panzers wreck. Nur für Beobachter (Statistik), geht nicht in die Prüfsumme.
+ */
+export type Cause = { shooter: number } | { wreck: number };
+
+/** Beobachtet, was in der Welt passiert. Nur für die Anzeige, nicht Teil des Zustands. */
+export interface WorldObserver {
+  shot?(tankId: number): void;
+  /** Der Panzer target hat durch die Explosion loss Leben plus Rüstung verloren. */
+  damage?(cause: Cause, target: Tank, loss: number): void;
 }
 
 export class World {
+  /** Beobachter, z. B. die Statistik. Wird nicht gespeichert und geht nicht in die Prüfsumme. */
+  observer: WorldObserver | null = null;
   tick = 0;
   /** Wind von -WIND_MAX (nach links) bis WIND_MAX (nach rechts). Ab 1.7 neu pro Runde. */
   wind = 0;
@@ -81,7 +98,7 @@ export class World {
 
   static create(seed: number, setups: TankSetup[]): World {
     const terrain = Terrain.generate(seed);
-    const tanks = setups.map((s, i) => createTank(i, s.team, s.col, terrain));
+    const tanks = setups.map((s, i) => createTank(i, s.team, s.col, terrain, s.hp));
     // eigener Zufallsstrom für das Spiel, getrennt vom Gelände-Generator
     const w = new World(seed, terrain, tanks, new Rng((seed ^ 0x5bd1e995) >>> 0));
     w.newWind();
@@ -97,9 +114,13 @@ export class World {
     this.wind = this.rng.int(-max, max);
   }
 
-  /** Feuert einen Schuss des Panzers ab. Solange noch ein Geschoss fliegt, geht das nicht. */
-  shoot(t: Tank): boolean {
-    if (t.hp <= 0 || this.projectiles.length > 0 || !isSupported(t, this.terrain)) return false;
+  /**
+   * Feuert einen Schuss des Panzers ab. Solange noch ein Geschoss fliegt, geht das nicht,
+   * außer mit together: Dann feuern im Zugsystem „gleichzeitig“ mehrere Panzer zugleich.
+   */
+  shoot(t: Tank, together = false): boolean {
+    if (t.hp <= 0 || !isSupported(t, this.terrain)) return false;
+    if (this.projectiles.length > 0 && !together) return false;
     const shots = fire(t, weapon(t.weapon));
     this.projectiles.push(...shots);
     this.shotsFired++;
@@ -107,12 +128,21 @@ export class World {
       t.id,
       shots.map((p) => p.trail),
     );
+    this.observer?.shot?.(t.id);
     return true;
   }
 
   /** Explosion bei (x, y) in Pixeln: Schaden, Geländewirkung, Anzeige. */
-  explodeAt(blast: Blast, x: number, y: number): void {
-    explode(blast, x, y, this.terrain, this.tanks);
+  explodeAt(blast: Blast, x: number, y: number, cause: Cause): void {
+    const obs = this.observer;
+    explode(
+      blast,
+      x,
+      y,
+      this.terrain,
+      this.tanks,
+      obs?.damage ? (t, loss) => obs.damage!(cause, t, loss) : undefined,
+    );
     this.explosions.push({ x, y, r: blast.radius, tick: this.tick });
   }
 
@@ -152,6 +182,7 @@ export class World {
           },
           r.x,
           r.y,
+          { shooter: p.owner },
         );
       }
     }
