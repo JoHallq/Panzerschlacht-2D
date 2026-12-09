@@ -157,6 +157,8 @@ tests/
 
 **Logische Spielfeldgröße:** etwa 1600 × 900 Einheiten. Das Canvas skaliert auf den Bildschirm. Ein Panzer ist damit etwa 29 × 11 groß.
 
+**Einheiten in `sim/`** (festgelegt in Schritt 1.2, siehe `src/sim/fixed.ts`): Positionen in 1/256 Pixel (`FP_ONE`). Winkel als ganze Zahl in Zehntelgrad von 0 bis 3599, 0 = rechts, 900 = oben. Sinus und Kosinus mit `sinA`/`cosA` im Maßstab 65536. Wurzeln mit `isqrt`. Zufall nur über `Rng` aus `rng.ts`, Prüfsumme über `Hasher` aus `hash.ts`. ESLint verbietet `Math.random`, `Math.sin`, `Date` usw. in `sim/`.
+
 ## 3. Etappe 1: Kern (erstes Spielbares)
 
 Ziel: 1 gegen 1 gegen einen Bot, 5 Waffen, Wind, Fahren. Alles deterministisch, online spielbar über GitHub Pages.
@@ -169,7 +171,7 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 - GitHub-Actions-Workflow, der bei jedem Push auf `main` baut und auf GitHub Pages veröffentlicht. `base` in der Vite-Konfiguration auf `/Panzerschlacht-2D/` setzen.
 - Fertig, wenn `npm test` und `npm run build` grün sind und die leere Seite unter https://johallq.github.io/Panzerschlacht-2D/ erscheint. Pages muss eventuell einmal in den Repo-Einstellungen auf „GitHub Actions“ gestellt werden, das macht der Nutzer.
 
-### 1.2 Festkomma, Zufall, Prüfsumme
+### 1.2 Festkomma, Zufall, Prüfsumme ✅ erledigt
 - `fixed.ts`, `rng.ts` (z. B. mulberry32 auf ganzen Zahlen) und ein Hash über ein Zahlen-Array.
 - Fertig, wenn Tests zeigen, dass gleicher Seed die gleiche Folge liefert und dass Sinus aus der Tabelle auf 1/1000 genau stimmt.
 
