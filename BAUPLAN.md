@@ -253,6 +253,7 @@ Ursprünglicher Auftrag:
 - `withAimError` legt den Zielfehler der Stufe auf den Winkel. `BotPlayer` liefert pro Tick die Eingabe: `THINK_TICKS` denken, `AIM_TICKS` Ziel zeigen, dann schießen. Der Zufall kommt aus `World.hash()`, also deterministisch.
 - Gemessene Trefferquote erster Schuss (30 Maps): Leicht 26 %, Mittel 36 %, Schwer 68 %, Unmöglich 100 %.
 - Demo: Rot ist der Bot (Standard Mittel), B wechselt die Stufe. Der Test „Bot gegen Bot“ in `tests/bot.test.ts` spielt schon ein ganzes Match zweimal und vergleicht die Prüfsumme.
+- Nachträge: Im Übungsmatch (`src/main.ts`) ist der Wind aus (`windMax: 0`, Wunsch des Nutzers). Prallt ein Geschoss an der Randwand ab, meldet `stepProjectile` das (`wall` im Ergebnis), `World.wallFlashes` hält es 45 Ticks, `zeichneWandblitz` lässt die Wand dort violett aufleuchten.
 - Später: Das Planen läuft im Hauptthread und kann kurz ruckeln. Bei mehr Bots oder Waffen in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
 
 Ursprünglicher Auftrag:

@@ -1,12 +1,12 @@
 import { TEXTE } from './i18n/de';
 import { BOT_LEVELS, BotPlayer } from './bot/bot';
 import { FP_ONE } from './sim/fixed';
-import { SUB_ONE } from './sim/projectile';
+import { SUB_ONE, wallTop } from './sim/projectile';
 import { FUEL_MAX, type Tank } from './sim/tank';
 import { WORLD_H, WORLD_W } from './sim/terrain';
 import { Match } from './sim/turn';
 import { WEAPONS } from './sim/weapons';
-import { EXPLOSION_TICKS, type Input } from './sim/world';
+import { EXPLOSION_TICKS, WALL_FLASH_TICKS, type Input } from './sim/world';
 import {
   imZielkreis,
   normWinkel,
@@ -22,7 +22,13 @@ import {
   zeichneTreibstoff,
   zeichneZug,
 } from './render/hud';
-import { zeichneExplosion, zeichneGeschoss, zeichneLeben, zeichneSpur } from './render/shot';
+import {
+  zeichneExplosion,
+  zeichneGeschoss,
+  zeichneLeben,
+  zeichneSpur,
+  zeichneWandblitz,
+} from './render/shot';
 import { Stage } from './render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
@@ -38,10 +44,15 @@ const gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
 
 const STARTSPALTEN = [Math.round(WORLD_W * 0.08), Math.round(WORLD_W * 0.92)];
 function neuesMatch(seed: number): Match {
-  const m = Match.create(seed, [
-    { team: 0, col: STARTSPALTEN[0]! },
-    { team: 1, col: STARTSPALTEN[1]! },
-  ]);
+  // Übungsmatch gegen den Bot: ohne Wind (Wunsch des Nutzers); Wind gibt es später per Game Creator
+  const m = Match.create(
+    seed,
+    [
+      { team: 0, col: STARTSPALTEN[0]! },
+      { team: 1, col: STARTSPALTEN[1]! },
+    ],
+    { windMax: 0 },
+  );
   // Rohre zeigen von Anfang an so, wie der Zielkreis voreingestellt ist
   for (const t of m.world.tanks) t.angle = Math.round(startZiel(t.id).winkel * 10);
   return m;
@@ -181,6 +192,15 @@ function zeichnen(jetzt: number): void {
   }
   for (const p of welt.projectiles) {
     if (p.wait === 0) zeichneGeschoss(c, p.x / SUB_ONE, p.y / SUB_ONE);
+  }
+  for (const f of welt.wallFlashes) {
+    zeichneWandblitz(
+      c,
+      f.side < 0 ? 3 : WORLD_W - 3,
+      f.y,
+      wallTop(welt.terrain, f.side),
+      (welt.tick - f.tick) / WALL_FLASH_TICKS,
+    );
   }
   for (const e of welt.explosions) {
     zeichneExplosion(c, e.x, e.y, e.r, (welt.tick - e.tick) / EXPLOSION_TICKS);

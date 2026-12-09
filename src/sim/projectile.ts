@@ -80,8 +80,15 @@ export interface Explosion {
 }
 
 /** Ergebnis eines Flug-Ticks: weiterfliegen, verschwinden oder an (x, y) explodieren. */
+/**
+ * Ergebnis eines Flug-Ticks: weiterfliegen, verschwinden oder an (x, y) explodieren.
+ * wall: Das Geschoss ist in diesem Tick an der Randwand der Seite side (-1 links, 1 rechts)
+ * in Höhe y abgeprallt (für das Aufleuchten der Wand).
+ */
 export type FlightResult =
-  { kind: 'fly' } | { kind: 'gone' } | { kind: 'hit'; x: number; y: number };
+  | { kind: 'fly'; wall?: { side: number; y: number } }
+  | { kind: 'gone' }
+  | { kind: 'hit'; x: number; y: number };
 
 /** Mündung des Rohrs in Festkomma, aus Fuß, Neigung und Zielwinkel. */
 export function muzzle(t: Tank): { x: number; y: number } {
@@ -196,6 +203,7 @@ export function stepProjectile(
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) / SUB_ONE));
   const vx = p.vx;
   const vy = p.vy;
+  let wall: { side: number; y: number } | undefined;
   for (let i = 0; i < steps; i++) {
     // gleichmäßig aufteilen, ohne Rest zu verlieren
     const dx = Math.floor((vx * (i + 1)) / steps) - Math.floor((vx * i) / steps);
@@ -214,6 +222,7 @@ export function stepProjectile(
           const edge = side < 0 ? 0 : terrain.width * SUB_ONE - 1;
           p.x = 2 * edge - p.x;
           p.vx = -p.vx;
+          wall = { side, y };
           break;
         }
         // draußen über die Wand geflogen und dahinter heruntergefallen
@@ -244,7 +253,7 @@ export function stepProjectile(
   p.age++;
   if (p.age % TRAIL_EVERY === 0) p.trail.push(subToPx(p.x), subToPx(p.y));
   if (p.age >= MAX_FLIGHT) return { kind: 'gone' };
-  return { kind: 'fly' };
+  return wall ? { kind: 'fly', wall } : { kind: 'fly' };
 }
 
 /** Schaden des Geschosses beim Aufschlag an Spalte x: mit damageFar steigt er mit der Flugweite. */

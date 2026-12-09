@@ -129,6 +129,22 @@ describe('Schuss und Flugbahn', () => {
     expect(xs[xs.length - 1]!).toBeGreaterThan(0);
   });
 
+  it('meldet den Abpraller an der Wand, damit sie aufleuchten kann', () => {
+    const w = welt([150]);
+    w.step([{ tankId: 0, move: 0, angle: 1700, power: 80, confirm: true }]);
+    let blitz: { side: number; y: number } | undefined;
+    for (let i = 0; i < 2000 && !w.isQuiet() && !blitz; i++) {
+      w.step();
+      blitz = w.wallFlashes[0];
+    }
+    expect(blitz?.side).toBe(-1);
+    expect(blitz!.y).toBeGreaterThanOrEqual(BODEN - WALL_ABOVE);
+    expect(blitz!.y).toBeLessThan(BODEN);
+    // nach kurzer Zeit ist das Leuchten vorbei
+    for (let i = 0; i < 60; i++) w.step();
+    expect(w.wallFlashes.length).toBe(0);
+  });
+
   it(`fliegt über die Wand hinaus, wenn er höher als ${WALL_ABOVE} px über dem Gelände ist`, () => {
     const w = welt([150]);
     const vorher = w.terrain.version;

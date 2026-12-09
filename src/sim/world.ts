@@ -31,6 +31,8 @@ import { WEAPONS, weapon } from './weapons';
 export const TICKS_PER_SECOND = 60;
 /** So lange bleibt eine Explosion in der Liste (für die Anzeige), in Ticks. */
 export const EXPLOSION_TICKS = 40;
+/** So lange leuchtet die Randwand nach einem Abpraller, in Ticks. */
+export const WALL_FLASH_TICKS = 45;
 
 /** Eingabe eines Spielers für einen Tick. Andere Eingaben gibt es nicht. */
 export interface Input {
@@ -62,6 +64,8 @@ export class World {
   shotsFired = 0;
   /** Letzte Explosionen, für die Anzeige; verschwinden nach EXPLOSION_TICKS. */
   explosions: Explosion[] = [];
+  /** Abpraller an der Randwand, für das kurze Aufleuchten; verschwinden nach WALL_FLASH_TICKS. */
+  wallFlashes: { side: number; y: number; tick: number }[] = [];
   /**
    * Spuren des letzten Schusses je Panzer, eine pro Geschoss, in Pixeln (x0, y0, x1, y1, …).
    * Sie bleiben stehen, bis derselbe Panzer erneut schießt. Nur für die Anzeige, nicht in der Prüfsumme.
@@ -132,8 +136,10 @@ export class World {
     const flying: Projectile[] = [];
     for (const p of this.projectiles) {
       const r = stepProjectile(p, this.terrain, this.tanks, this.wind);
-      if (r.kind === 'fly') flying.push(p);
-      else if (r.kind === 'hit') {
+      if (r.kind === 'fly') {
+        flying.push(p);
+        if (r.wall) this.wallFlashes.push({ ...r.wall, tick: this.tick });
+      } else if (r.kind === 'hit') {
         p.trail.push(r.x, r.y);
         this.explodeAt(
           { radius: p.radius, damage: impactDamage(p, r.x), terrain: p.terrain },
@@ -144,6 +150,7 @@ export class World {
     }
     this.projectiles = flying;
     this.explosions = this.explosions.filter((e) => this.tick - e.tick < EXPLOSION_TICKS);
+    this.wallFlashes = this.wallFlashes.filter((f) => this.tick - f.tick < WALL_FLASH_TICKS);
 
     this.terrain.settle();
     for (const t of this.tanks) {

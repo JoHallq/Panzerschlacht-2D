@@ -109,3 +109,39 @@ export function zeichneLeben(
   c.fillRect(x - b / 2, y, b * a, h);
   c.restore();
 }
+
+/**
+ * Randwand leuchtet kurz auf, wo ein Geschoss abgeprallt ist: ein senkrechtes Stück am Rand,
+ * oben nicht über die Wandkante hinaus. anteil läuft von 0 (Abprall) bis 1 (vorbei).
+ */
+export function zeichneWandblitz(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  oberkante: number,
+  anteil: number,
+): void {
+  const a = 1 - Math.max(0, Math.min(1, anteil));
+  if (a <= 0) return;
+  const halb = 60;
+  const y0 = Math.max(oberkante, y - halb);
+  const y1 = y + halb;
+  if (y1 <= y0) return;
+  c.save();
+  const verlauf = c.createLinearGradient(0, y0, 0, y1);
+  verlauf.addColorStop(0, 'rgba(180, 92, 255, 0)');
+  verlauf.addColorStop(Math.min(1, Math.max(0, (y - y0) / (y1 - y0))), `rgba(180, 92, 255, ${a})`);
+  verlauf.addColorStop(1, 'rgba(180, 92, 255, 0)');
+  c.strokeStyle = verlauf;
+  c.lineWidth = 5;
+  c.lineCap = 'butt';
+  const strich = (): void => {
+    c.beginPath();
+    c.moveTo(x, y0);
+    c.lineTo(x, y1);
+    c.stroke();
+  };
+  leuchten(c, NEON.violett, 10, strich);
+  strich();
+  c.restore();
+}
