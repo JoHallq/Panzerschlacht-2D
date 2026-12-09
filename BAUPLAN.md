@@ -288,13 +288,91 @@ Ursprünglicher Auftrag:
 - HUD: Leben, Schild-Leiste (vorerst leer), Treibstoff, Wind, Timer, Winkel, Kraft.
 - Fertig, wenn der Nutzer die Pages-Seite öffnen und ohne Erklärung ein Match spielen kann.
 
-### 1.12 Abnahme mit dem Nutzer
+### 1.12 Abnahme mit dem Nutzer ✅ erledigt
+- Am 9.12. abgenommen („Gefällt mir so“), ohne Änderungen an Kraft, Schwerkraft, Treibstoff oder Radien. Etappe 1 ist damit fertig.
+
+Ursprünglicher Auftrag:
 - Link schicken und Feedback einholen. Werte wie Kraft, Schwerkraft, Treibstoff und Radius justieren.
 - Neue Entscheidungen ins Design-Dokument eintragen.
 
 ## 4. Etappe 2: Modi und Map
 
-Grob, wird vor dem Start genauer geplant.
+Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen, Map-Objekten, Kisten und Items. Weiterhin nur gegen Bots, Multiplayer kommt in Etappe 3. Alles bleibt deterministisch: Jeder Schritt, der die Simulation ändert, hält `tests/determinism.test.ts` grün und erweitert ihn, wenn neuer Zustand dazukommt (dann auch `src/sim/save.ts` und `SAVE_VERSION`).
+
+Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unter „Vorher klären“. Bis der Nutzer antwortet, gilt der Vorschlag.
+
+### 2.1 Mehrere Panzer und Teams
+- Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.
+- Farben: du blau, dein Team hellblau, Gegner rot. Namen über den Panzern (Du, Bot 1, …).
+- Zugsystem *einzeln* mit mehreren Panzern. Sieg, wenn nur noch ein Team steht (gibt es schon).
+- Bot wählt sein Ziel unter allen Gegnern; Schaden am eigenen Team zählt in der Bewertung negativ.
+- Statistik und Ergebnis für mehr als zwei Panzer: Platzierung nach Team, Tabelle je Panzer.
+- Vorher klären: Reihenfolge bei *einzeln* mit Teams. Vorschlag: Teams wechseln sich ab (A1, B1, A2, B2, …), innerhalb eines Teams reihum; ist ein Team kleiner, kommen seine Panzer öfter dran.
+- Fertig, wenn ein Match mit 4 Bots (alle gegen alle) und eines mit 2 gegen 2 bis zum Ende laufen und deterministisch sind.
+
+### 2.2 Zugsystem „gleichzeitig“
+- Alle Panzer eines Teams (bei alle gegen alle: alle) fahren und zielen zur selben Zeit. Jeder bestätigt für sich. Sind alle bestätigt oder ist die Zeit um, werden alle Schüsse zugleich abgefeuert und aufgelöst.
+- Die Regel „kein Schuss, solange ein Geschoss fliegt“ gilt dann pro Zug, nicht pro Panzer.
+- Fertig, wenn Teams gleichzeitig spielen (Standard bei Teams) und der Determinismus-Test auch dafür grün ist.
+
+### 2.3 Game Creator, erste Fassung
+- Neuer Knopf „Eigenes Match“ auf Home. Felder, die es schon gibt: Modus (alle gegen alle, Teams), Zugsystem, Zugzeit 20 bis 40 s, Runden, Leben (×1 bis ×4), Bots (Anzahl, Stufe, Team), Map (zufällig oder Seed), Wind an/aus und Höchststärke. Weitere Felder kommen mit ihren Schritten dazu.
+- Einstellungen im Browser merken. „Spielen gegen Bot“ bleibt das schnelle 1-gegen-1 ohne Wind.
+- Vorher klären: Was entscheidet, wenn das Rundenlimit erreicht ist? Vorschlag: das Team mit den meisten Rest-Leben (plus Rüstung) gewinnt.
+- Fertig, wenn sich jede Kombination einstellen und spielen lässt.
+
+### 2.4 Waffen, Paket 1: vorhandene Bausteine
+- Alle Stufen der Familien, die mit den Bausteinen aus 1.8 auskommen: Knallerbse, Dreierpack, Hüpfer, Beule, Erbsenpistole, Rinnsal, Dauerfeuer, Adlerauge (Stufe I).
+- Jede Stufe bekommt einen Test, der ihren Ablauf prüft.
+
+### 2.5 Waffen, Paket 2: Aufteilen und Rollen
+- Neue Bausteine: Aufteilen am Ende oder kurz vor dem Boden (auch mehrfach), Rollen am Boden, Rutschen, Funken am Einschlag.
+- Familien: Ananas (ohne Ananasregen), Bruchpilot, Stachelbeere (ohne Kakteenhagel), Kullerkeks, Rückwärtsrolle, Bananenschale, Glühwürmchen, Hüpfburg.
+
+### 2.6 Waffen, Paket 3: Graben, Untergrund, Leuchtsignal
+- Neue Bausteine: Graben (mehrere Explosionen an einer Stelle), Explosionen im Boden, Flug durch den Boden mit umgekehrter Schwerkraft, Leuchtsignal (Angriff von oben oder unten), Anhalten über dem Gegner.
+- Familien: Maulwurf, Erdloch, Wühlmaus, Luftpost, Amboss, dazu Ananasregen, Kakteenhagel, Maulwurfsauge, Spürnase.
+
+### 2.7 Waffen, Paket 4: Sonderfälle
+- Neue Bausteine: Flammen, die mehrmals brennen, waagerechte Wirkung, Explosionen im Kreis, Beben mit Ebnen, Schlange, Pendeln am Boden, Gestankwolke.
+- Familien: Funke, Horizont, Gänseblümchen, Rüttelplatte, Blindschleiche, Reißverschluss, Schmied.
+- Fertig, wenn alle 28 Familien mit 87 Stufen spielbar und getestet sind.
+
+### 2.8 Einmal-Waffen und Waffen-Einstellungen
+- Zu Beginn zieht jeder 12 Waffen, nach 6 Runden kommen 12 dazu. Jede gezogene Waffe feuert genau einmal.
+- Einstellungen im Game Creator: Eigener Pool, Ganzer Pool, Alle Waffen (nur gegen Bots).
+- Die Waffenleiste unten wird für 12 und mehr Waffen umgebaut (Raster mit Anzahl).
+- Vorher klären: Was ist der „eigene Pool“, solange es noch keine Forschung gibt (die kommt in Etappe 4)? Vorschlag: jeder besitzt alle Stufe-I-Waffen.
+
+### 2.9 Bumper
+- Lila Striche und Kreise, zufällig platziert, unzerstörbar, Geschosse prallen ab. Im Game Creator an/aus.
+
+### 2.10 x2- und x3-Felder
+- Jede Runde 40 % Chance auf ein Feld in der Luft zwischen zwei Gegnern, es bleibt 1 bis 3 Runden. Verstärkt nur das Projektil, das hindurchfliegt; Teile erben den Bonus.
+
+### 2.11 Kisten und Items
+- Kisten komplett zufällig, 50/50 liegend oder am Fallschirm (treibt im Wind). Inhalt 2 bis 3 Dinge: Waffen jeder Stufe, Schild-Leiste oder Items.
+- Items in der Leiste unten: Schild, Sprung, Reparatur, Radar.
+- Vorher klären: Was machen Sprung, Reparatur und Radar genau? Vorschlag: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 Leben zurück. Radar zeigt beim nächsten Schuss das erste Drittel der Flugbahn als Vorschau.
+
+### 2.12 Juggernaut und Punkte-Modus
+- Juggernaut nach dem Vorschlag im Design-Dokument.
+- Vorher klären: Regeln des Punkte-Modus. Vorschlag: Schaden zählt als Punkte, zerstörte Panzer kommen beim nächsten eigenen Zug mit vollen Leben an zufälliger Stelle zurück, nach der eingestellten Rundenzahl gewinnt, wer die meisten Punkte hat.
+
+### 2.13 Portale
+- Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.
+
+### 2.14 Bots werden schlauer
+- Bots fahren an bessere Stellen, rechnen Wind ein, zielen durch x2-Felder und holen Kisten. Persönlichkeiten: Scharfschütze, Baumeister, Raufbold.
+- Das Planen wird teurer: in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
+
+### 2.15 Maps
+- 8 bis 10 vorgefertigte Maps (z. B. Hügelland, Schlucht, Plateau, Doppelberg, Senke) als Generator-Parameter plus der Zufalls-Generator. Map-Code zum Teilen (Seed plus Parameter).
+
+### 2.16 Abnahme mit dem Nutzer
+- Link schicken, Feedback einholen, Werte justieren, Entscheidungen ins Design-Dokument.
+
+Ursprüngliche Grobliste:
 
 1. **Game Creator**, mit Feldern für:
    - Modus: Alle gegen alle, Teams, Juggernaut, Punkte.
