@@ -8,7 +8,7 @@ function sperrung(c: CanvasRenderingContext2D, px: number): void {
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
 }
 
-/** Anzeige oben links: „RUNDE 01“ und „WIND“ mit Pfeil, in Cyan mit Leuchten. */
+/** Anzeige oben links: „RUNDE 01“ und „WIND“ mit Pfeil (bei Wind 0 ohne), in Cyan mit Leuchten. */
 export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind: number): void {
   const rundeText = `${TEXTE.runde} ${String(runde).padStart(2, '0')}`;
   const windText = `${TEXTE.wind} ${Math.abs(wind)}`;
@@ -57,9 +57,12 @@ export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind:
     c.stroke();
   };
   leuchten(c, NEON.cyan, 6, textZeichnen);
-  leuchten(c, NEON.cyan, 5, pfeil);
   textZeichnen();
-  pfeil();
+  // bei Windstille kein Pfeil, sonst sieht es nach Wind aus
+  if (wind !== 0) {
+    leuchten(c, NEON.cyan, 5, pfeil);
+    pfeil();
+  }
   c.restore();
 }
 
