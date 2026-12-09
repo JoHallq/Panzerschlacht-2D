@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tank Shock Design</title>
+<title>Panzerschlacht 2D Design</title>
 <meta name="claude:search" content="Game-Design-Dokument für ein Browser-Artillery-Spiel mit Panzern, Bots, Karriere und vielen Waffen. Vergleicht den geplanten Funktionsumfang mit dem Genre-Vorbild, listet fehlende Features, eigene Ideen, Waffenkonzept, Bildschirmfluss und offene Entscheidungen. Erinnert an Worms oder Scorched Earth.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -86,7 +86,7 @@ footer{border-top:1px solid var(--line)}
 <body>
 <header class="band hero">
  <div class="wrap">
-  <h1>Tank Shock: Design&shy;entwurf</h1>
+  <h1>Panzerschlacht 2D: Design&shy;entwurf</h1>
   <p class="lead">Ein rundenbasiertes Panzer-Artilleriespiel im Browser. Singleplayer gegen Bots, eine Karriere und Online-Multiplayer direkt von Browser zu Browser, bei dem jeder Mitspieler alles nachrechnet, damit Cheater auffliegen. Unten stehen der Abgleich mit dem Vorbild, was noch fehlt, neue Ideen und die Fragen, die wir vor dem ersten Code klären.</p>
  </div>
  <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Spielszene: blauer Panzer schießt in hohem Bogen durch ein x2-Feld auf einen roten Panzer, dazwischen lila Bumper und eine Kiste am Fallschirm">
@@ -151,7 +151,7 @@ footer{border-top:1px solid var(--line)}
  <div class="two" style="margin-top:22px">
   <div class="panel">
    <h3>GitHub-Zugriff: ja</h3>
-   <p>Die GitHub-CLI auf deinem Rechner ist als <code>JoHallq</code> angemeldet und hat das Recht <code>repo</code>. Ich kann also ein Repository anlegen und dorthin pushen. Ich lege es erst an, wenn du Name und Sichtbarkeit bestätigt hast (siehe offene Fragen).</p>
+   <p>Die GitHub-CLI auf deinem Rechner ist als <code>JoHallq</code> angemeldet und hat das Recht <code>repo</code>. Ich kann also ein Repository anlegen und dorthin pushen. Angelegt als öffentliches Repository <a href="https://github.com/JoHallq/Panzerschlacht-2D">Panzerschlacht-2D</a>.</p>
    <p class="note">Mit GitHub Pages ist das Spiel nach jedem Push direkt im Browser spielbar, kostenlos und ohne Server.</p>
   </div>
   <div class="panel">
@@ -248,7 +248,7 @@ footer{border-top:1px solid var(--line)}
 </main>
 
 <footer class="band"><div class="wrap note">
- Quellen zum Vorbild: <a href="https://shellshocklive.gamepedia.com/Items?diff=9703">Wiki: Items</a> · <a href="https://shellshocklive.gamepedia.com/Modes?oldid=9669">Wiki: Modi</a> · <a href="https://shellshocklive.gamepedia.com/File:Patch_1.0_Attack_Drones.png">Wiki: Patch 1.0 (Bumper, Portale, Schwarze Löcher, Drohnen)</a> · <a href="https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/ShellShockLive">TV Tropes</a>. Tank Shock wird ein eigenes Spiel im selben Genre, mit eigener Grafik, eigenen Namen und eigenen Waffen.
+ Quellen zum Vorbild: <a href="https://shellshocklive.gamepedia.com/Items?diff=9703">Wiki: Items</a> · <a href="https://shellshocklive.gamepedia.com/Modes?oldid=9669">Wiki: Modi</a> · <a href="https://shellshocklive.gamepedia.com/File:Patch_1.0_Attack_Drones.png">Wiki: Patch 1.0 (Bumper, Portale, Schwarze Löcher, Drohnen)</a> · <a href="https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/ShellShockLive">TV Tropes</a>. Panzerschlacht 2D wird ein eigenes Spiel im selben Genre, mit eigener Grafik, eigenen Namen und eigenen Waffen.
 </div></footer>
 
 <script>
@@ -377,8 +377,6 @@ const bots=[
 $('botT').innerHTML=bots.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('');
 
 const Q=[
- ['name','Wie heißt das Spiel und das Repository?',['Tank Shock','Anderer Name'],'Tank Shock, Repository „tank-shock“'],
- ['vis','Repository öffentlich oder privat?',['Öffentlich','Privat'],'Öffentlich: GitHub Pages ist dann ohne Kosten spielbar'],
  ['look','Grafikstil?',['Flach mit Vektor-Look','Pixel-Art','Comic mit Konturen'],'Flach mit Vektor-Look, wie die Szene oben'],
  ['ctl','Steuerung?',['Maus und Tastatur','Zusätzlich Touch fürs Handy'],'Maus und Tastatur zuerst, Touch in Phase 4'],
  ['lang','Sprache im Spiel?',['Deutsch','Englisch','Beides'],'Beides, mit Deutsch als Start'],

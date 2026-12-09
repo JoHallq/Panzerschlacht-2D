@@ -1,4 +1,4 @@
-# Tank Shock
+# Panzerschlacht 2D
 
 Ein rundenbasiertes Panzer-Artilleriespiel für den Browser: zielen, Wind einrechnen, Gelände wegsprengen.
 
