@@ -230,6 +230,16 @@ export class Terrain {
     return t;
   }
 
+  /** Spaltenbereich, in dem noch Erde rutscht (für Speichern und Laden). */
+  getSettleRange(): [number, number] {
+    return [this.settleLo, this.settleHi];
+  }
+
+  setSettleRange(lo: number, hi: number): void {
+    this.settleLo = lo;
+    this.settleHi = hi;
+  }
+
   addToHash(h: Hasher): void {
     h.int(this.width).int(this.height).int(this.settleLo).int(this.settleHi).bytes(this.mask);
   }

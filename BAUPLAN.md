@@ -261,7 +261,16 @@ Ursprünglicher Auftrag:
 - Vorerst kein Fahren und keine Persönlichkeit.
 - Fertig, wenn der Bot auf „Schwer“ meistens trifft und auf „Leicht“ oft daneben schießt.
 
-### 1.10 Determinismus-Test
+### 1.10 Determinismus-Test ✅ erledigt
+- Umgesetzt in `src/sim/save.ts`: `saveMatch(m)` gibt ein JSON-fähiges Objekt (`MatchSave`) zurück, `loadMatch(s)` baut World und Match daraus wieder auf. Gespeichert wird alles aus der Prüfsumme (Tick, Rng-Zustand, Wind, Schusszähler, Panzer, Geschosse, Gelände mit `version` und Rutschbereich, Zugzustand mit `hadTurn`, Zugzeit, `windMax`), dazu die Anzeige-Listen (Explosionen, Wand-Aufleuchten, Schussspuren). Ein Geschoss merkt sich per `trailIndex`, welche Schussspur seine ist, damit die Spur nach dem Laden weiterwächst.
+- Die Maske ist lauflängenkodiert (`encodeRuns`/`decodeRuns`), ein neues Match ist so etwa 6 KB JSON statt 1,4 MB, nach einem ganzen Match mit Kratern etwa 14 KB. `SAVE_VERSION = 1`, andere Versionen lehnt `loadMatch` ab.
+- Zugänge dafür: `Terrain.getSettleRange`/`setSettleRange`, `Match.state()` und ein dritter Konstruktor-Parameter `restore`, der den Zugzustand übernimmt, ohne Zufall zu ziehen.
+- Test `tests/determinism.test.ts`: Nimmt ein Bot-gegen-Bot-Match mit Wind auf (Eingaben je Tick, Prüfsumme jede Sekunde) und spielt die Eingaben erneut ab: einmal durchgehend, einmal mit Speichern, JSON und Laden an besonderen Stellen (Planen mitten im Zug, Geschoss im Flug, Erde rutscht, Panzer fällt, Auflösen ruht, zweite Runde), einmal alle 500 Ticks. Erneutes Speichern nach dem Laden ergibt genau denselben Spielstand. Läuft in etwa 4 s bei jedem Build mit.
+- Probe: Absichtlich eingebaute Fehler beim Laden (Rng-Zustand verschoben, Rutschbereich, Schusszähler oder `windMax` vergessen) lässt der Test jeweils scheitern.
+- Nebenbei: `Hasher.bytes` rechnet mit lokaler Variable, gleiche Werte, etwa doppelt so schnell. Eine Prüfsumme kostet trotzdem etwa 2 ms (1,44 Mio. Masken-Bytes): nicht in jedem Tick berechnen.
+- Die Bot-Spieler selbst (`BotPlayer`) werden nicht gespeichert. Für Multiplayer zählen nur Eingaben; ein Bot nach dem Laden fängt seinen Zug neu zu planen an.
+
+Ursprünglicher Auftrag:
 - Test: Gleicher Seed und gleiche Eingaben ergeben über ein ganzes Bot-gegen-Bot-Match dieselbe Prüfsumme, auch nach Serialisieren und Laden.
 - Fertig, wenn der Test grün ist. Das ist die Grundlage für den Multiplayer.
 

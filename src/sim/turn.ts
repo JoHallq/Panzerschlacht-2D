@@ -26,6 +26,17 @@ export interface MatchOptions {
   windMax?: number;
 }
 
+/** Zugzustand eines Matches zum Speichern; die Welt wird getrennt gespeichert. */
+export interface MatchState {
+  phase: Phase;
+  current: number;
+  round: number;
+  timer: number;
+  quietTicks: number;
+  winner: number;
+  hadTurn: number[];
+}
+
 export class Match {
   phase: Phase = 'plan';
   /** Panzer am Zug (id). */
@@ -43,13 +54,28 @@ export class Match {
   readonly turnTicks: number;
   readonly windMax: number;
 
+  /**
+   * Neues Match auf der Welt: Wind und Startspieler kommen aus dem Spiel-Zufall.
+   * Mit restore wird stattdessen ein gespeicherter Zugzustand übernommen (ohne Zufall zu ziehen).
+   */
   constructor(
     readonly world: World,
     options: MatchOptions = {},
+    restore?: MatchState,
   ) {
     const seconds = Math.min(40, Math.max(20, options.turnSeconds ?? 30));
     this.turnTicks = seconds * TICKS_PER_SECOND;
     this.windMax = options.windMax ?? WIND_MAX;
+    if (restore) {
+      this.phase = restore.phase;
+      this.current = restore.current;
+      this.round = restore.round;
+      this.timer = restore.timer;
+      this.quietTicks = restore.quietTicks;
+      this.winner = restore.winner;
+      this.hadTurn = new Set(restore.hadTurn);
+      return;
+    }
     this.world.newWind(this.windMax);
     // Wer anfängt, entscheidet der Spiel-Zufall
     const alive = this.alive();
@@ -149,6 +175,19 @@ export class Match {
   /** Verbleibende Planungszeit in ganzen Sekunden (aufgerundet), für die Anzeige. */
   secondsLeft(): number {
     return Math.ceil(this.timer / TICKS_PER_SECOND);
+  }
+
+  /** Zugzustand zum Speichern (ohne Welt). */
+  state(): MatchState {
+    return {
+      phase: this.phase,
+      current: this.current,
+      round: this.round,
+      timer: this.timer,
+      quietTicks: this.quietTicks,
+      winner: this.winner,
+      hadTurn: [...this.hadTurn].sort((a, b) => a - b),
+    };
   }
 
   hash(): number {

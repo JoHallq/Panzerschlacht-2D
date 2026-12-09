@@ -42,7 +42,10 @@ export class Hasher {
   /** Rohe Bytes, z. B. die Gelände-Maske. */
   bytes(data: Uint8Array): this {
     this.int(data.length);
-    for (let i = 0; i < data.length; i++) this.byte(data[i]!);
+    // wie byte(), aber mit lokaler Variable: die Maske hat über eine Million Bytes
+    let h = this.h;
+    for (let i = 0; i < data.length; i++) h = Math.imul(h ^ data[i]!, 0x01000193);
+    this.h = h;
     return this;
   }
 

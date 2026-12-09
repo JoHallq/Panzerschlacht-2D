@@ -167,6 +167,7 @@ footer{border-top:1px solid var(--line)}
    <h3>Technik-Vorschlag</h3>
    <p><b>TypeScript + Vite + Canvas 2D</b>, ohne große Game-Engine. Das zerstörbare Gelände ist eine Pixel-Maske, Physik und Explosionen schreiben wir selbst. So behalten wir die volle Kontrolle über jede Waffe.</p>
    <p><b>Deterministische Simulation</b> mit festem Zufalls-Seed. Damit lassen sich Maps aus dem Editor als kurzer Code teilen. Außerdem rechnet im Multiplayer jeder Browser exakt dasselbe Ergebnis aus.</p>
+   <p><b>Spielstand:</b> Ein laufendes Match lässt sich jederzeit als kleiner JSON-Spielstand (etwa 6 bis 15 KB) speichern und wieder laden. Danach rechnet es mit denselben Eingaben exakt gleich weiter, mit derselben Prüfsumme. Das ist die Grundlage für Wiedereinstieg nach Verbindungsabbruch, Nachzügler im Multiplayer und Replays. Ein automatischer Test prüft das bei jedem Build über ein ganzes Bot-gegen-Bot-Match.</p>
   </div>
  </div>
  <div class="panel" style="margin-top:22px">
