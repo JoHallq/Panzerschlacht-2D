@@ -18,6 +18,7 @@ Schritt-für-Schritt-Plan zum Bauen des Spiels. Gedacht für eine neue Session, 
 - Der Nutzer schreibt Deutsch. Antworten, Spieltexte und Commit-Nachrichten sind auf Deutsch.
 - Nach jedem fertigen Schritt: committen und pushen. Davor Tests und Build laufen lassen.
 - Kurz zeigen, was spielbar ist. Danach nicht weiterbauen, ohne dass der Nutzer gesehen hat, was neu ist.
+- Optisch prüfen: `npm run build`, dann `npx vite preview --port 4173` im Hintergrund und Edge headless (`C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe --headless=new --screenshot=… --window-size=1600,900`) mit eigenem `--user-data-dir` im Scratchpad. Für Klicks und Tasten Edge mit `--remote-debugging-port` starten und per DevTools-Protokoll steuern (Node hat `WebSocket` eingebaut). Danach den Browser mit `Browser.close` schließen, sonst bleiben Edge-Prozesse hängen, und den Vorschau-Server beenden.
 
 ## 1. Entscheidungen auf einen Blick
 
@@ -298,6 +299,7 @@ Spaßmodi wie Panzer-Fußball und Portal-Abpraller. Schwarze Löcher, Drohnen. W
 
 ## 9. Fallstricke
 
+- **Vitest-Wackler:** Lokal scheitern Testläufe manchmal schubweise mit `TypeError: Cannot read properties of undefined (reading 'config')` an `describe`, ein paar Minuten lang. Ursache unbekannt (nicht der Datei-Cache, nicht die Laufwerks-Schreibweise). Einfach erneut laufen lassen; in der CI trat es nie auf.
 - **Determinismus** bricht leise. Dazu reicht ein `Math.random` oder eine Kommazahl in `sim/`. Der Test aus 1.10 läuft deshalb bei jedem Build mit.
 - **Viele Projektile**, z. B. die Sintflut mit 48: Die Simulation muss das ohne Ruckeln schaffen. Treffer am Gelände über die Maske prüfen, nicht über Polygone.
 - **Polygon-Gelände neu berechnen** ist teuer. Nur nach einer Geländeänderung neu zerlegen, nicht in jedem Frame.
