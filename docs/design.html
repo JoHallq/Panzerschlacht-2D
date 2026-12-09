@@ -56,7 +56,14 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 .scr{border-radius:14px;padding:14px;background:var(--soft);border-top:6px solid var(--shell)}
 .scr.mp{border-top-color:#8a7a6b;opacity:.85}
 .scr ul{margin:6px 0 0;padding-left:18px;font-size:15px}
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:12px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:12px}
+.lv{margin:8px 0 0;padding-left:20px}
+.lv li{margin-bottom:5px}
+.lv .dmg{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;background:var(--soft);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.lv small{margin-top:1px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px;margin:10px 0 14px}
+.stats div{background:var(--soft);border-radius:12px;padding:12px}
+.stats b{display:block;font-size:26px;line-height:1.1}
 .wp{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
 .wp svg{width:56px;height:56px;border-radius:10px;background:var(--soft)}
 .wp small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
@@ -200,14 +207,28 @@ footer{border-top:1px solid var(--line)}
    <div class="scroll"><table class="stack"><thead><tr><th>Objekt</th><th>Wirkung</th><th>Platzierung</th></tr></thead><tbody id="obj"></tbody></table></div>
   </div>
  </div>
+ <div class="panel" style="margin-top:22px">
+  <h3>Panzerwerte</h3>
+  <p><b>Beschlossen:</b> So skalieren die Panzer.</p>
+  <div class="stats">
+   <div><b>200 HP</b>Standard. Der Host stellt 50 bis 300 ein.</div>
+   <div><b>+40 % Rüstung</b>Höchstens. 1 % pro Punkt im Ast Panzerung, wirkt wie Extra-Leben.</div>
+   <div><b>20 % Krit</b>Höchste Chance über den Ast Feuerkraft. Ein Krit macht 1,5- bis 2-fachen Schaden.</div>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Leben</th><th>Volle Rüstung</th><th>Effektiv</th></tr></thead><tbody><tr><td>100 HP</td><td>+40</td><td>140</td></tr><tr><td>200 HP</td><td>+80</td><td>280</td></tr><tr><td>300 HP</td><td>+120</td><td>420</td></tr></tbody></table></div>
+  <p class="note" style="margin-top:8px">Ist der Skilltree im Match abgeschaltet, gibt es weder Rüstung noch Krits.</p>
+ </div>
 </div></section>
 
 <section class="band" id="waffen"><div class="wrap">
- <h2>Waffen: eigene Ideen, jede in drei Stufen</h2>
- <p><span class="tag t-later">Entscheidung offen</span> Du suchst dir die Waffen noch aus. Bis dahin sind das nur Entwürfe.</p>
- <p>Ein eigenes Arsenal mit eigenen Namen und eigenem Verhalten statt einer Kopie. Jede Waffe hat Stufe I bis III. Neue Waffen kauft man in der Forschung mit Münzen; die nächste Stufe gibt es entweder per Kauf oder automatisch, wenn die Waffe durch Benutzen genug XP gesammelt hat. Im Match nimmt man ein Loadout von 8 Plätzen mit; die Option „alle Waffen“ hebt die Grenze auf.</p>
+ <h2>Waffen: <span id="wcount"></span></h2>
+ <p><span class="tag t-ok">Beschlossen</span> Deine Liste ist das Arsenal. Die Zahlen sind Startwerte, beim Testen gleichen wir sie an.</p>
+ <p>Jede Familie hat 2 bis 4 Stufen, jede Stufe einen eigenen Namen und ist eine eigene Waffe fürs Loadout. Die Familie kauft man in der Forschung mit Münzen. Die nächste Stufe gibt es per Kauf oder automatisch, wenn die vorige Stufe durch Benutzen genug XP gesammelt hat. Im Match nimmt man ein Loadout von 8 Plätzen mit; die Option „alle Waffen“ hebt die Grenze auf.</p>
+ <p class="note">„Leuchtsignal“ heißt: Man schießt eine Markierung, danach kommt der Angriff vom Himmel oder aus dem Boden. „Durch Schilde“ bezieht sich auf das Item Schild.</p>
  <div class="wgrid" id="weapons"></div>
- <p class="note" style="margin-top:10px">16 Startwaffen als Vorschlag. Ziel für Version 1 sind etwa 30, später gern mehr.</p>
+ <h3 style="margin-top:26px">Unsere Extras, noch offen</h3>
+ <p><span class="tag t-later">Entscheidung offen</span> Ideen aus dem ersten Entwurf, die deine Liste nicht abdeckt. Kommen nur dazu, wenn du willst.</p>
+ <div class="wgrid" id="wextra"></div>
 </div></section>
 
 <section class="band" id="ideen" style="background:var(--soft)"><div class="wrap">
@@ -282,11 +303,11 @@ const cmp=[
  ['Treibstoff-Limit','miss','Begrenzt das Fahren','Ja, plus Waffen, die Treibstoff geben'],
  ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Beides als Option: alle gleichzeitig oder reihum, jeweils mit Timer'],
  ['Zielhilfe','miss','Kurze Flugbahn-Vorschau','Vorschau einstellbar: aus, kurz, lang (Training)'],
- ['Viele Waffen','ok','Sehr großes Arsenal','Eigenes Arsenal, 30 zum Start'],
- ['Waffen-Stufen und Loadout','miss','Waffen werden verbessert, begrenzte Plätze','Stufe I bis III, 8 Plätze; als Einstellung auch zufälliges Loadout'],
+ ['Viele Waffen','ok','Sehr großes Arsenal','Deine Liste: 27 Waffenfamilien mit 84 Stufen'],
+ ['Waffen-Stufen und Loadout','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen (bis Stufe IV), jede mit eigenem Namen; 8 Plätze; als Einstellung auch zufälliges Loadout'],
  ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild, Sprung, Reparatur, Radar'],
  ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Neue Waffen kaufen; Stufen per Münzen oder XP; Münzen nur aus dem Spiel, kein Echtgeld'],
- ['Skilltree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','Wie im Vorbild: Skillpunkt pro Level. Äste: Panzerung (mehr Leben), Ketten (mehr Treibstoff, steiler fahren), Glück (bessere Kisten), Feuerkraft (etwas mehr Schaden). Im Game Creator und in der Lobby abschaltbar für faire Matches'],
+ ['Skilltree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','Wie im Vorbild: Skillpunkt pro Level. Äste: Panzerung (Rüstung bis +40 %), Ketten (mehr Treibstoff, steiler fahren), Glück (bessere Kisten), Feuerkraft (Krit-Chance bis 20 %). Im Game Creator und in der Lobby abschaltbar für faire Matches'],
  ['Panzer anpassen','miss','Panzer-Designs','Garage: Farben, Rumpf, Rohr, Spur'],
  ['Multiplayer','ok','Online-Lobbys, aber Cheater ein bekanntes Problem','Peer-to-Peer, alle rechnen nach und vergleichen, siehe Multiplayer'],
  ['Sound, Musik, Effekte','miss','Ja','Ab Phase 4'],
@@ -303,9 +324,9 @@ $('figs').innerHTML=[[cnt('ok')+cnt('new'),'Punkte schon in deinem Plan'],[cnt('
 
 const flow=[
  ['Home','Start, Profil-Level, Münzen',['Weiter zu allen Bereichen','Profil und Fortschritt']],
- ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugsystem: gleichzeitig oder reihum','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: alle, eigenes Loadout oder zufällig','Skilltree-Boni an/aus','Zug-Timer, Leben, Runden']],
+ ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugsystem: gleichzeitig oder reihum','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: alle, eigenes Loadout oder zufällig','Skilltree-Boni an/aus','Zug-Timer, Runden','Leben: 50 bis 300, Standard 200']],
  ['Karriere','Weltkarte mit Missionen',['Gebiete mit Boss am Ende','Mond- und Nacht-Gebiete','Belohnt Münzen und Forschung']],
- ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis III: kaufen oder per XP aufsteigen','Waffen sammeln XP, wenn man sie benutzt','Skilltree: 1 Skillpunkt pro Level, Äste Panzerung, Ketten, Glück, Feuerkraft','Items und Panzer-Teile']],
+ ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis IV: kaufen oder per XP aufsteigen','Waffen sammeln XP, wenn man sie benutzt','Skilltree: 1 Skillpunkt pro Level, Äste Panzerung, Ketten, Glück, Feuerkraft','Items und Panzer-Teile']],
  ['Garage','Panzer gestalten',['Farbe, Rumpf, Rohr, Spur','Loadout zusammenstellen']],
  ['Match','Das Spiel selbst',['HUD: Leben, Treibstoff, Wind, Timer','Winkel, Kraft, Waffenleiste','Pause und Aufgeben']],
  ['Ergebnis','Nach dem Match',['Platzierung, Schaden, Trickshots','XP und Münzen, Trickshot-Bonus','Nochmal spielen']],
@@ -336,27 +357,84 @@ const ico={
  burst:'<circle cx="28" cy="28" r="8" fill="#ffc21a"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M28 6 V14M28 42 V50M6 28 H14M42 28 H50M12 12 L18 18M38 38 L44 44M44 12 L38 18M12 44 L18 38"/></g>',
  heal:'<rect x="10" y="10" width="36" height="36" rx="8" fill="#ffc21a"/><path d="M28 18 V38 M18 28 H38" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
  boom:'<path d="M10 40 Q28 4 46 40" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="2 5"/><path d="M46 40 Q30 50 14 44" fill="none" stroke="#ffc21a" stroke-width="3"/>',
- mine:'<path d="M0 46 H56" stroke="currentColor" stroke-width="3"/><path d="M16 46 Q28 28 40 46 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2"/><circle cx="28" cy="34" r="2" fill="currentColor"/>'
+ mine:'<path d="M0 46 H56" stroke="currentColor" stroke-width="3"/><path d="M16 46 Q28 28 40 46 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2"/><circle cx="28" cy="34" r="2" fill="currentColor"/>',
+ flame:'<path d="M28 6 C36 18 44 24 42 36 C40 46 32 50 28 50 C22 50 14 46 14 36 C14 28 20 24 22 16 C26 22 28 26 28 6 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ roll:'<path d="M0 48 H56" stroke="currentColor" stroke-width="3"/><circle cx="34" cy="36" r="11" fill="#ffc21a" stroke="currentColor" stroke-width="2"/><path d="M6 40 H18 M10 32 H20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+ scope:'<circle cx="28" cy="28" r="18" fill="none" stroke="currentColor" stroke-width="3"/><path d="M28 4 V18 M28 38 V52 M4 28 H18 M38 28 H52" stroke="currentColor" stroke-width="3"/><circle cx="28" cy="28" r="4" fill="#ffc21a"/>',
+ flower:'<g fill="#ffc21a" stroke="currentColor" stroke-width="1.5">'+[0,45,90,135,180,225,270,315].map(a=>`<circle cx="${(28+16*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(28+16*Math.sin(a*Math.PI/180)).toFixed(1)}" r="5"/>`).join('')+'</g><circle cx="28" cy="28" r="5" fill="currentColor"/>',
+ snake:'<path d="M6 40 C14 24 20 24 24 36 S34 48 38 32 S46 18 50 24" fill="none" stroke="#ffc21a" stroke-width="6" stroke-linecap="round"/><path d="M6 40 C14 24 20 24 24 36 S34 48 38 32 S46 18 50 24" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+ zip:'<path d="M0 48 H56" stroke="currentColor" stroke-width="3"/><path d="M6 44 L16 30 L26 44 L36 30 L46 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="46" cy="40" r="6" fill="#ffc21a"/>',
+ anvil:'<path d="M28 4 V16" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/><path d="M12 18 H46 L40 26 H34 V34 H42 V40 H16 V34 H24 V26 H16 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M0 50 H56" stroke="currentColor" stroke-width="3"/>'
 };
 const W=[
- ['Hammer','Direkt','arc','Solider Standardschuss.','I: klein · II: mehr Radius · III: zwei Schüsse'],
- ['Fächer','Direkt','fan','Drei Geschosse fächern sich auf.','I: 3 · II: 5 · III: 7 Geschosse'],
- ['Mutterkorn','Cluster','burst','Teilt sich am höchsten Punkt in kleine Bomben.','I: 4 · II: 6 · III: 9 Splitter'],
- ['Flummi','Abpraller','bounce','Hüpft mehrmals und explodiert am Ende.','I: 2 · II: 4 · III: 6 Sprünge, jeder explodiert'],
- ['Maulwurf','Bohrer','drill','Bohrt durch Erde, explodiert darunter.','I: kurz · II: lang · III: Unterbodentreffer x1,5'],
- ['Laserlanze','Strahl','beam','Gerade Linie ohne Schwerkraft, kurze Reichweite.','I: kurz · II: mittel · III: prallt an Bumpern mehrfach ab'],
- ['Erdwall','Bauen','wall','Wirft einen Erdhügel als Deckung auf.','I: klein · II: groß · III: härtere Erde'],
- ['Sternschnuppen','Luftschlag','rain','Markierung, danach regnet es von oben.','I: 4 · II: 7 · III: 10 Einschläge'],
- ['Kettenblitz','Spezial','bolt','Springt vom Ziel auf den nächsten Panzer.','I: 1 · II: 2 · III: 3 Sprünge'],
- ['Bumerang','Spezial','boom','Fliegt raus und dreht gegen den Wind zurück.','I: 1 · II: 2 Treffer · III: Rückweg doppelt'],
- ['Tretmine','Falle','mine','Liegt still, explodiert, wenn jemand drüberfährt.','I: 1 · II: 2 · III: 3 Minen'],
- ['Feuerwalze','Fläche','burst','Hinterlässt eine Feuerlache, die 2 Runden brennt.','I: klein · II: breit · III: 3 Runden'],
- ['Steuerrakete','Gelenkt','arc','Lässt sich im Flug mit Pfeiltasten lenken.','I: wenig Sprit · II: mehr · III: Boost'],
- ['Rammbock','Rückstoß','beam','Wenig Schaden, schiebt Panzer weit weg.','I: weit · II: weiter · III: Wand-Bonus'],
- ['Sprungschuss','Mobilität','boom','Teleportiert dich an den Einschlagsort.','I: kein Schaden · II: kleiner Knall · III: großer Knall'],
- ['Reparaturdrohne','Support','heal','Heilt dich oder ein Teammitglied.','I: 15 · II: 25 · III: 35 Leben']
+ ['Knallerbse','Direkt','arc','Einfaches Projektil, das beim Aufprall explodiert. Die Reihe wird mit jeder Stufe größer.',[
+  ['Knallerbse','10','Kleiner Radius, eher zum Einsammeln von Kisten'],['Kanonenkugel','20','Etwas größere Explosion'],['Brummbrocken','30','Größere Explosion'],['Dicker Brummer','40','Größte Explosion der Reihe']]],
+ ['Dreierpack','Streuung','fan','Mehrere Projektile in horizontaler Streuung; Schaden hängt von der Distanz ab.',[
+  ['Dreierpack','8–20 × 3','Bei 45° treffen alle denselben Punkt'],['Handvoll','8–20 × 5','5 Projektile'],['Elferrat','4–10 × 11','11 Projektile, große Streuung'],['Kugelregen','2–6 × 25','25 Projektile, sehr große Streuung; leicht zu treffen']]],
+ ['Hüpfer','Abpraller','bounce','Prallt mehrmals harmlos ab und explodiert danach.',[
+  ['Hüpfer','30','1× abprallen, Explosion beim nächsten Bodenkontakt'],['Dreisprung','45','3× abprallen'],['Gummiknall','60','5× abprallen'],['Flummi-Finale','75','7× abprallen; schwer berechenbar außer in Löchern']]],
+ ['Maulwurf','Graben','drill','Springt mehrfach hoch und explodiert jedes Mal an derselben Stelle: gräbt ein Loch.',[
+  ['Maulwurf','12 × 5','5 Explosionen'],['Großmaulwurf','18 × 4','Größer, 4 Explosionen'],['Baggersee','6 × 4 × 12','12 Maulwurf-Projektile, die nach jedem Sprung woanders landen']]],
+ ['Ananas','Granate','burst','Prallt ab und explodiert; höhere Stufen setzen Splitter-Granaten frei.',[
+  ['Ananas','50','4× abprallen, Explosion beim 5. Bodenkontakt'],['Ananas-Trio','25 + 3 × 25','Setzt bei Explosion 3 kleine Granaten frei'],['Obstsalat','20 + 5 × 20','5 Splitter-Granaten'],['Ananasregen','14 × 8 + 50','Leuchtsignal: 14 kleine und 1 große Granate fallen vom Himmel']]],
+ ['Rinnsal','Wasser','fan','Viele kleine Wasserprojektile mit Streuung.',[
+  ['Rinnsal','2–4 × 20','Ideal etwa 45°'],['Bächlein','2–6 × 20','Stärkere Projektile'],['Strömung','3–8 × 20','Große, weit streuende Projektile; ideal 50–55°'],['Sintflut','1–3 × 48','Fast gerade, ansteigende Welle; hohe Kraft, flacher Winkel']]],
+ ['Funke','Feuer','flame','Flammen mit Streuung, die mehrere Runden lang brennen.',[
+  ['Funke','1 × 3 × 12','12 Flammen, große Streuung, brennen 3×'],['Lagerfeuer','4 × 15','15 Flammen, brennen 2×'],['Fegefeuer','6 × 15','Stark streuend; am besten nah, etwa 45°']]],
+ ['Kullerkeks','Roller','roll','Rollt nach dem Aufprall in Flugrichtung weiter und explodiert bei Panzerkontakt.',[
+  ['Kullerkeks','20','Rollt weiter'],['Dampfwalze','40','Größer, doppelter Schaden, rollt kürzer'],['Schneeball','bis 48','Wächst beim Rollen: je weiter, desto mehr Schaden']]],
+ ['Rückwärtsrolle','Roller','roll','Wie Kullerkeks, rollt aber rückwärts.',[
+  ['Rückwärtsrolle','20','Rollt gegen die Flugrichtung'],['Schwere Rückwärtsrolle','40','Größer'],['Rückwärts-Schneeball','5–48','Wächst beim Rollen']]],
+ ['Bruchpilot','Splitter','burst','Bricht beim Aufprall in Teile, die seitlich wegfliegen.',[
+  ['Bruchpilot','20 × 2','2 Teile'],['Doppelbruch','18 × 4','4 Teile'],['Scherbenhaufen','15 × 9','9 Teile'],['Kettenreaktion','18 × (2 → 4 → 8)','Teile brechen erneut']]],
+ ['Glühwürmchen','Funken','burst','Funkenregen am Einschlag mit zufälliger Trefferzahl.',[
+  ['Glühwürmchen','5 × 15','Kleiner Funkenregen'],['Wunderkerze','7 × 17','Größerer Radius, trifft auch mehrere Panzer'],['Knisterknall','9 × 19','Größte Funken']]],
+ ['Adlerauge','Präzision','scope','Präziser Schuss mit winzigem Radius; je weiter das Ziel horizontal, desto mehr Schaden. Durchdringt Schilde.',[
+  ['Adlerauge','40–100','Distanzabhängig'],['Maulwurfsauge','48–120','Auch unterirdisch abfeuerbar'],['Spürnase','40–100','10 harmlose Suchprojektile; der echte Schuss folgt dem, das einen Gegner trifft']]],
+ ['Stachelbeere','Splitter','rain','Zerfällt kurz vor dem Aufprall in viele Stacheln.',[
+  ['Stachelbeere','ca. 10 × 12','Viele Stacheln'],['Kakteenhagel','ca. 10 × 24','Leuchtsignal: 4 Kakteen fallen vom Himmel und zerfallen in je 6 Stacheln']]],
+ ['Beule','Gelände','wall','Erzeugt statt eines Kraters einen Erdhügel und schadet Gegnern darin.',[
+  ['Beule','20','Hügel'],['Riesenbeule','30','Größerer Hügel']]],
+ ['Erdloch','Gelände','mine','Explosionen im Boden rund um den Einschlag.',[
+  ['Erdloch','30 × 4','Horizontale Explosionen unter dem Einschlag, Boden sackt ein'],['Bodenfalle','10 × 12','Mehrere zufällige Explosionen um den Einschlag'],['Kraterfeld','10 × 15','Stärker und weiter gestreut']]],
+ ['Dauerfeuer','Salve','fan','Viele Kugeln mit starker Streuung.',[
+  ['Dauerfeuer','2–5 × 10','Viele Kugeln'],['Schrotladung','2–6 × 14','Großer Hagel auf einmal, am besten kurze Distanz'],['Salvenspucker','3–7 × 18','3 Salven à 6'],['Kugelmühle','2–4 × 40','Dichter Kegel; gräbt tiefe Gruben']]],
+ ['Wühlmaus','Untergrund','drill','Fliegt durch die Luft und dann unterirdisch weiter, die Schwerkraft kehrt sich um. Durchdringt Schilde.',[
+  ['Wühlmaus','30','Einzelner Wühler'],['Torpedoschwarm','11 × 9','Bündel aus 9 Wühlmäusen'],['Untergrundbewegung','offen','Leuchtsignal: 9 Wühlmäuse steigen von unten auf'],['Riesenwühler','60','Doppelter Schaden, großer Radius']]],
+ ['Horizont','Horizontal','beam','Wirkt waagerecht vom Einschlag aus.',[
+  ['Horizont','10 × 10','5 Explosionen je Seite; höchstens etwa 40 auf ein Ziel'],['Kehrbesen','30 × 2','2 Projektile nach links und rechts, durch Gelände, unbegrenzte Reichweite']]],
+ ['Luftpost','Luftschlag','rain','Leuchtsignal: Bomben fallen von oben.',[
+  ['Luftpost','20 × 3','3 Bomben eng gebündelt'],['Hubschrauberpost','20 × 9','9 Bomben über breite Fläche, kleinerer Radius'],['Bombenpost','30 × 3','Stärkere Bomben'],['Donnergrollen','25 × 3','Nacheinander Mitte, links, rechts; starke Geländezerstörung']]],
+ ['Gänseblümchen','Kreis','flower','Explosionen im Kreis; unter den Gegner gezielt trifft es mehrfach.',[
+  ['Gänseblümchen','15 × 8','8 Explosionen im Kreis'],['Blumenstrauß','10 × 8, dann 12 × 8','Kleiner Kreis, danach ein größerer zweiter']]],
+ ['Rüttelplatte','Beben','bolt','Trifft alle Gegner auf der Karte und verschiebt das Gelände. Durch Schilde, kein Selbstschaden.',[
+  ['Rüttelplatte','10 je Gegner','Leichtes Beben'],['Großes Rütteln','15 je Gegner','Stärkeres Beben']]],
+ ['Bananenschale','Rutscher','boom','Teilt sich kurz vor dem Boden in Frucht und Schale; die Schale rutscht weiter. Durch Schilde.',[
+  ['Bananenschale','45 + 15','Frucht und Schale'],['Bananensplit','2 × 25 + 2 × 10','Zwei Früchte, zwei Schalen; höchstens 70'],['Bananenstaude','15 × 5','5 Bananen, am besten steil schießen']]],
+ ['Blindschleiche','Schlange','snake','Schlängelt nach dem Aufprall zufällig und explodiert immer wieder.',[
+  ['Blindschleiche','15 × 10','Klein'],['Würgeschlange','25 × 10','Größer, länger, geht öfter senkrecht nach unten'],['Königskobra','35 × 10','Größte, schlängelt am längsten']]],
+ ['Reißverschluss','Energie','zip','Energiekugel pendelt am Boden hin und her und trifft bei jedem Kontakt. Durch Schilde.',[
+  ['Reißverschluss','4 × 8','Eine Kugel'],['Doppelzipp','2 × 16','Zwei Kugeln, je halber Schaden'],['Zipperlein-Quartett','2 × 16 + 1 × 8','Vier Kugeln, lange Laufzeit, stark gegen Gruppen']]],
+ ['Hüpfburg','Abpraller','bounce','Springt mehrfach und explodiert bei jedem Aufprall.',[
+  ['Hüpfburg','10 × 9','Höchstens 90'],['Doppelhüpfburg','bis 140','2 Hüpfburgen, je 7 Sprünge'],['Hüpfburg-Festival','bis 180','3 Hüpfburgen, je 6 Sprünge']]],
+ ['Erbsenpistole','Gerade','beam','Gerade Schüsse ohne Schwerkraft.',[
+  ['Erbsenpistole','10 × 3','3 Schüsse'],['Spatzenschreck','8 × 5','5 schnellere Schüsse'],['Wüstenfalke','18 × 3','3 starke Schüsse']]],
+ ['Amboss','Spezial','anvil','Stoppt in der Luft senkrecht über einem Gegner und fällt auf ihn.',[
+  ['Amboss','25','Fällt auf den Gegner'],['Bodenstoß','35','Beschreibung fehlt noch']]]
 ];
-$('weapons').innerHTML=W.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div><small>${w[4]}</small></div></div>`).join('');
+const X=[
+ ['Kettenblitz','Spezial','bolt','Springt vom Ziel auf den nächsten Panzer.'],
+ ['Bumerang','Spezial','boom','Fliegt raus und dreht gegen den Wind zurück.'],
+ ['Tretmine','Falle','mine','Liegt still, explodiert, wenn jemand drüberfährt.'],
+ ['Steuerrakete','Gelenkt','arc','Lässt sich im Flug mit den Pfeiltasten lenken.'],
+ ['Rammbock','Rückstoß','beam','Wenig Schaden, schiebt Panzer weit weg.'],
+ ['Sprungschuss','Mobilität','boom','Teleportiert dich an den Einschlagsort.'],
+ ['Reparaturdrohne','Support','heal','Heilt dich oder ein Teammitglied.']
+];
+const lvN=W.reduce((a,w)=>a+w[4].length,0);
+$('wcount').textContent=W.length+' Familien, '+lvN+' Stufen';
+$('weapons').innerHTML=W.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div><ol class="lv">${w[4].map(l=>`<li><b>${l[0]}</b> <span class="dmg">${l[1]}</span><small>${l[2]}</small></li>`).join('')}</ol></div></div>`).join('');
+$('wextra').innerHTML=X.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div></div></div>`).join('');
 
 const ideas=[
  ['Karriere als Weltkarte',1,'Gebiete wie Wüste, Eis, Vulkan, Mond und Nacht, jeweils mit Boss-Panzer, der Sonderregeln hat, zum Beispiel einen Schild, der erst geknackt werden muss.'],
