@@ -47,6 +47,8 @@ export interface Tank {
   power: number;
   hp: number;
   maxHp: number;
+  /** Ist der zerstörte Panzer schon explodiert? Danach ist er aus dem Spiel. */
+  exploded: boolean;
 }
 
 export function createTank(id: number, team: number, col: number, terrain: Terrain): Tank {
@@ -63,6 +65,7 @@ export function createTank(id: number, team: number, col: number, terrain: Terra
     power: 70,
     hp: 200,
     maxHp: 200,
+    exploded: false,
   };
   updateTilt(t, terrain);
   return t;
@@ -206,5 +209,5 @@ export function unbury(t: Tank, terrain: Terrain): boolean {
 
 export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
-  h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp);
+  h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
 }

@@ -213,7 +213,14 @@ Ursprünglicher Auftrag:
 - Eigenschaden ist an. Unsichtbare Abprallwand links und rechts.
 - Fertig, wenn man den Gegner treffen kann und der Krater zum Radius passt.
 
-### 1.7 Zugablauf
+### 1.7 Zugablauf ✅ erledigt
+- Umgesetzt in `src/sim/turn.ts` (`Match`: Phasen `plan`, `resolve`, `over`). `Match.step(inputs)` nimmt in der Planungsphase nur Eingaben des Panzers am Zug an. `Match.hash()` enthält die Prüfsumme der Welt plus den Zugzustand.
+- Start per Zufall, Zugzeit 20 bis 40 s (Standard 30), Zeitablauf = Schuss verfällt. Nach dem Auflösen 40 Ticks Ruhe (`RESOLVE_PAUSE`). Zerstörte Panzer explodieren, sobald alles ruht (`WRECK_EXPLOSION`: 30 Schaden, Radius 24), danach wird erneut gewartet. Steht nur noch ein Team, ist Schluss; sterben alle, ist es unentschieden (`winner = -1`).
+- Neuer Wind pro Runde, Treibstoff zu Beginn des eigenen Zugs voll. Enter tankt nicht mehr auf.
+- Demo in `src/main.ts`: Blau gegen Rot abwechselnd an einem Rechner, bis der Bot (1.9) Rot übernimmt. Anzeige „BLAU IST DRAN“ mit Sekunden, am Ende „BLAU GEWINNT“ und Enter für ein neues Match. Texte stehen in `src/i18n/de.ts`.
+- Das Rohr ist jetzt ein schmales Rechteck in Panzerfarbe (Wunsch des Nutzers).
+
+Ursprünglicher Auftrag:
 - Zustandsautomat: Planen (Timer 20 bis 40 s) → Auflösen (bis Ruhe herrscht) → Nächster. Vorerst nur der Modus *einzeln*.
 - Pro Runde einen neuen Wind.
 - Sieg und Niederlage. Ein zerstörter Panzer explodiert (30 Schaden plus Krater).

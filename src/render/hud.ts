@@ -1,3 +1,4 @@
+import { TEXTE } from '../i18n/de';
 import { NEON, leuchten } from './neon';
 
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -9,8 +10,8 @@ function sperrung(c: CanvasRenderingContext2D, px: number): void {
 
 /** Anzeige oben links: „RUNDE 01“ und „WIND“ mit Pfeil, in Cyan mit Leuchten. */
 export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind: number): void {
-  const rundeText = `RUNDE ${String(runde).padStart(2, '0')}`;
-  const windText = `WIND ${Math.abs(wind)}`;
+  const rundeText = `${TEXTE.runde} ${String(runde).padStart(2, '0')}`;
+  const windText = `${TEXTE.wind} ${Math.abs(wind)}`;
   const x = 32;
   c.save();
   c.textBaseline = 'alphabetic';
@@ -74,7 +75,7 @@ export function zeichneTreibstoff(c: CanvasRenderingContext2D, anteil: number): 
   sperrung(c, 2);
   c.fillStyle = NEON.cyan;
   c.globalAlpha = 0.8;
-  c.fillText('TREIBSTOFF', x, y - 4);
+  c.fillText(TEXTE.treibstoff, x, y - 4);
   c.globalAlpha = 1;
   c.strokeStyle = NEON.cyan;
   c.lineWidth = 1.2;
@@ -84,5 +85,63 @@ export function zeichneTreibstoff(c: CanvasRenderingContext2D, anteil: number): 
     leuchten(c, NEON.cyan, 5, fuellen, 1);
     fuellen();
   }
+  c.restore();
+}
+
+/** Oben in der Mitte: wer am Zug ist, und die restlichen Sekunden (ohne Zahl, solange aufgelöst wird). */
+export function zeichneZug(
+  c: CanvasRenderingContext2D,
+  breite: number,
+  text: string,
+  farbe: string,
+  sekunden?: number,
+): void {
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  c.font = `800 20px ${SCHRIFT}`;
+  sperrung(c, 3);
+  c.fillStyle = farbe;
+  const mitte = breite / 2;
+  const zeichne = (): void => {
+    c.fillText(text, mitte, 46);
+    if (sekunden !== undefined) {
+      c.font = `800 30px ${SCHRIFT}`;
+      c.fillStyle = sekunden <= 5 ? NEON.pink : NEON.cyan;
+      c.fillText(String(sekunden), mitte, 84);
+      c.font = `800 20px ${SCHRIFT}`;
+      c.fillStyle = farbe;
+    }
+  };
+  leuchten(c, farbe, 6, zeichne, 1);
+  zeichne();
+  c.restore();
+}
+
+/** Ergebnis über dem Spielfeld: abgedunkelt, große Zeile und ein Hinweis darunter. */
+export function zeichneErgebnis(
+  c: CanvasRenderingContext2D,
+  breite: number,
+  hoehe: number,
+  text: string,
+  farbe: string,
+  hinweis: string,
+): void {
+  c.save();
+  c.fillStyle = 'rgba(2, 3, 10, 0.55)';
+  c.fillRect(0, 0, breite, hoehe);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = farbe;
+  c.font = `800 64px ${SCHRIFT}`;
+  sperrung(c, 8);
+  const gross = (): void => c.fillText(text, breite / 2, hoehe / 2 - 20);
+  leuchten(c, farbe, 14, gross);
+  gross();
+  c.font = `700 20px ${SCHRIFT}`;
+  sperrung(c, 2);
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = 0.85;
+  c.fillText(hinweis, breite / 2, hoehe / 2 + 40);
   c.restore();
 }

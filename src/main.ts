@@ -1,8 +1,10 @@
+import { TEXTE } from './i18n/de';
 import { FP_ONE } from './sim/fixed';
 import { SUB_ONE } from './sim/projectile';
-import { FUEL_MAX, refuel, type Tank } from './sim/tank';
+import { FUEL_MAX, type Tank } from './sim/tank';
 import { WORLD_H, WORLD_W } from './sim/terrain';
-import { EXPLOSION_TICKS, World, type Input } from './sim/world';
+import { Match } from './sim/turn';
+import { EXPLOSION_TICKS, type Input } from './sim/world';
 import {
   imZielkreis,
   normWinkel,
@@ -11,13 +13,13 @@ import {
   type Zielwerte,
 } from './render/aim';
 import { Hintergrund } from './render/background';
-import { zeichneAnzeige, zeichneTreibstoff } from './render/hud';
+import { zeichneAnzeige, zeichneErgebnis, zeichneTreibstoff, zeichneZug } from './render/hud';
 import { zeichneExplosion, zeichneGeschoss, zeichneLeben, zeichneSpur } from './render/shot';
 import { Stage } from './render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
 
-// Demo für Schritt 1.6: fahren mit A/D, zielen, schießen mit Leertaste. Der Zugablauf kommt in 1.7.
+// Demo für Schritt 1.7: 1 gegen 1 an einem Rechner, abwechselnd. Der Bot kommt in 1.9.
 const canvas = document.querySelector<HTMLCanvasElement>('#spiel');
 if (!canvas) throw new Error('Canvas #spiel fehlt');
 
@@ -26,18 +28,36 @@ const hintergrund = new Hintergrund(WORLD_W, WORLD_H);
 const gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
 
 const STARTSPALTEN = [Math.round(WORLD_W * 0.08), Math.round(WORLD_W * 0.92)];
-function neueWelt(seed: number): World {
-  return World.create(seed, [
+function neuesMatch(seed: number): Match {
+  const m = Match.create(seed, [
     { team: 0, col: STARTSPALTEN[0]! },
     { team: 1, col: STARTSPALTEN[1]! },
   ]);
+  // Rohre zeigen von Anfang an so, wie der Zielkreis voreingestellt ist
+  for (const t of m.world.tanks) t.angle = Math.round(startZiel(t.id).winkel * 10);
+  return m;
 }
-let welt = neueWelt(12345);
+function startZiel(id: number): Zielwerte {
+  return id === 0 ? { winkel: 52, kraft: 70 } : { winkel: 128, kraft: 70 };
+}
+let match = neuesMatch(12345);
 
-const ICH = 0;
-const ziel: Zielwerte = { winkel: 52, kraft: 70 };
-const zielRot: Zielwerte = { winkel: 128, kraft: 70 };
+/** Zielwerte je Panzer: jeder behält seine Einstellung bis zum nächsten eigenen Zug. */
+const ziele = new Map<number, Zielwerte>();
+function zielVon(id: number): Zielwerte {
+  let z = ziele.get(id);
+  if (!z) {
+    z = startZiel(id);
+    ziele.set(id, z);
+  }
+  return z;
+}
 const blicke = new Map<number, 1 | -1>();
+
+/** Seite für die Farbe: Team 0 ist blau, Team 1 rot. */
+function seiteVon(t: Tank): PanzerAnsicht['seite'] {
+  return t.team === 0 ? 'self' : 'enemy';
+}
 
 /** Darstellung eines Panzers aus dem Simulationszustand. */
 function ansicht(t: Tank): PanzerAnsicht {
@@ -53,24 +73,30 @@ function ansicht(t: Tank): PanzerAnsicht {
     // Simulation: positiv = steigt nach rechts; Anzeige: positiv = im Uhrzeigersinn
     neigung: (-t.tilt / 10) * (Math.PI / 180),
     rohrWinkel: (winkel * Math.PI) / 180,
-    seite: t.id === ICH ? 'self' : 'enemy',
+    seite: seiteVon(t),
     blick,
   };
 }
 
+/** Darf gerade gezielt werden? Dann gehört die Eingabe dem Panzer am Zug. */
+function amZielen(): boolean {
+  return match.phase === 'plan';
+}
+
 // Tastatur: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, Leertaste schießen,
-// Enter tanken, R neue Map.
+// Enter neues Match nach dem Ende, R neue Map.
 const gedrueckt = new Set<string>();
 /** Schuss für den nächsten Tick vorgemerkt. */
 let feuern = false;
 
 function eingaben(): Input[] {
+  if (!amZielen()) return [];
   const move = (gedrueckt.has('d') ? 1 : 0) - (gedrueckt.has('a') ? 1 : 0);
   const confirm = feuern;
   feuern = false;
+  const z = zielVon(match.current);
   return [
-    { tankId: ICH, move, angle: Math.round(ziel.winkel * 10), power: ziel.kraft, confirm },
-    { tankId: 1, move: 0, angle: Math.round(zielRot.winkel * 10), power: zielRot.kraft },
+    { tankId: match.current, move, angle: Math.round(z.winkel * 10), power: z.kraft, confirm },
   ];
 }
 
@@ -83,29 +109,28 @@ function zeichnen(jetzt: number): void {
   rest += Math.min(250, jetzt - letzteZeit);
   letzteZeit = jetzt;
   while (rest >= TICK_MS) {
-    welt.step(eingaben());
+    match.step(eingaben());
     rest -= TICK_MS;
   }
 
-  const ich = welt.tank(ICH)!;
-  const ichAnsicht = ansicht(ich);
+  const welt = match.world;
+  const dran = match.currentTank();
+  const dranAnsicht = ansicht(dran);
   stage.beginne();
   const c = stage.ctx;
   hintergrund.draw(c, stage.pxScale);
   gelaendeBild.draw(c, welt.terrain, stage.pxScale);
-  const eigenesGeschoss = welt.projectiles.find((p) => p.owner === ICH);
-  const spur = welt.trails.get(ICH);
+
+  // Spur des letzten eigenen Schusses vom Panzer am Zug (bleibt, bis er erneut schießt)
+  const geschoss = welt.projectiles.find((p) => p.owner === dran.id);
+  const spur = welt.trails.get(dran.id);
   if (spur) {
-    zeichneSpur(
-      c,
-      spur,
-      eigenesGeschoss && { x: eigenesGeschoss.x / SUB_ONE, y: eigenesGeschoss.y / SUB_ONE },
-    );
+    zeichneSpur(c, spur, geschoss && { x: geschoss.x / SUB_ONE, y: geschoss.y / SUB_ONE });
   }
   for (const t of welt.tanks) {
-    const a = t.id === ICH ? ichAnsicht : ansicht(t);
+    if (t.exploded) continue;
+    const a = t.id === dran.id ? dranAnsicht : ansicht(t);
     c.save();
-    // zerstörte Panzer bleiben blass stehen, bis 1.7 sie explodieren lässt
     if (t.hp <= 0) c.globalAlpha = 0.3;
     zeichnePanzer(c, a);
     c.restore();
@@ -115,9 +140,29 @@ function zeichnen(jetzt: number): void {
   for (const e of welt.explosions) {
     zeichneExplosion(c, e.x, e.y, e.r, (welt.tick - e.tick) / EXPLOSION_TICKS);
   }
-  if (ich.hp > 0) zeichneZielanzeige(c, ichAnsicht, ziel);
-  zeichneAnzeige(c, 1, welt.wind);
-  zeichneTreibstoff(c, ich.fuel / FUEL_MAX);
+  if (amZielen()) zeichneZielanzeige(c, dranAnsicht, zielVon(dran.id));
+
+  zeichneAnzeige(c, match.round, welt.wind);
+  zeichneTreibstoff(c, dran.fuel / FUEL_MAX);
+  if (match.phase === 'over') {
+    const sieger = match.winner;
+    zeichneErgebnis(
+      c,
+      WORLD_W,
+      WORLD_H,
+      sieger < 0 ? TEXTE.unentschieden : TEXTE.gewinnt(TEXTE.teams[sieger] ?? ''),
+      sieger === 1 ? PANZER_FARBEN.enemy : PANZER_FARBEN.self,
+      TEXTE.neuesMatch,
+    );
+  } else {
+    zeichneZug(
+      c,
+      WORLD_W,
+      TEXTE.istDran(TEXTE.teams[dran.team] ?? ''),
+      PANZER_FARBEN[seiteVon(dran)],
+      match.phase === 'plan' ? match.secondsLeft() : undefined,
+    );
+  }
   stage.beende();
   requestAnimationFrame(zeichnen);
 }
@@ -125,13 +170,14 @@ function zeichnen(jetzt: number): void {
 // Maus: im Zielkreis ziehen = zielen.
 let zielenAktiv = false;
 function zielenMitMaus(e: MouseEvent): void {
+  if (!amZielen()) return;
   const w = stage.zuWelt(e.clientX, e.clientY);
-  Object.assign(ziel, zielAusPunkt(ansicht(welt.tank(ICH)!), w.x, w.y));
+  Object.assign(zielVon(match.current), zielAusPunkt(ansicht(match.currentTank()), w.x, w.y));
 }
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   const w = stage.zuWelt(e.clientX, e.clientY);
-  if (e.button === 0 && imZielkreis(ansicht(welt.tank(ICH)!), w.x, w.y)) {
+  if (e.button === 0 && amZielen() && imZielkreis(ansicht(match.currentTank()), w.x, w.y)) {
     zielenAktiv = true;
     zielenMitMaus(e);
   }
@@ -143,34 +189,42 @@ window.addEventListener('mouseup', () => {
   zielenAktiv = false;
 });
 
+function neuesSpiel(): void {
+  match = neuesMatch(Math.floor(Math.random() * 0x7fffffff));
+  ziele.clear();
+  blicke.clear();
+  feuern = false;
+}
+
 window.addEventListener('keydown', (e) => {
   const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const schritt = e.shiftKey ? 0.1 : 1;
+  const z = zielVon(match.current);
   switch (taste) {
     case 'a':
     case 'd':
       gedrueckt.add(taste);
       break;
     case 'ArrowLeft':
-      ziel.winkel = normWinkel(ziel.winkel + schritt);
+      z.winkel = normWinkel(z.winkel + schritt);
       break;
     case 'ArrowRight':
-      ziel.winkel = normWinkel(ziel.winkel - schritt);
+      z.winkel = normWinkel(z.winkel - schritt);
       break;
     case 'ArrowUp':
-      ziel.kraft = Math.min(100, ziel.kraft + 1);
+      z.kraft = Math.min(100, z.kraft + 1);
       break;
     case 'ArrowDown':
-      ziel.kraft = Math.max(0, ziel.kraft - 1);
+      z.kraft = Math.max(0, z.kraft - 1);
       break;
     case ' ':
-      if (!e.repeat) feuern = true;
+      if (!e.repeat && amZielen()) feuern = true;
       break;
     case 'Enter':
-      for (const t of welt.tanks) refuel(t);
+      if (match.phase === 'over') neuesSpiel();
       break;
     case 'r':
-      welt = neueWelt(Math.floor(Math.random() * 0x7fffffff));
+      neuesSpiel();
       break;
     default:
       return;

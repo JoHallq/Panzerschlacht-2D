@@ -12,6 +12,7 @@ import {
   stepProjectile,
   type Explosion,
   type Projectile,
+  type ShotSpec,
 } from './projectile';
 import { Rng } from './rng';
 import {
@@ -97,6 +98,12 @@ export class World {
     return true;
   }
 
+  /** Explosion bei (x, y) in Pixeln: Krater, Schaden, Anzeige. */
+  explodeAt(spec: ShotSpec, x: number, y: number): void {
+    explode(spec, x, y, this.terrain, this.tanks);
+    this.explosions.push({ x, y, r: spec.radius, tick: this.tick });
+  }
+
   /**
    * Ein Tick: Eingaben anwenden, Geschosse fliegen lassen, Erde nachrutschen lassen,
    * verschüttete Panzer hochsetzen, Panzer fallen lassen.
@@ -117,8 +124,7 @@ export class World {
       if (r.kind === 'fly') flying.push(p);
       else if (r.kind === 'hit') {
         p.trail.push(r.x, r.y);
-        explode(p.spec, r.x, r.y, this.terrain, this.tanks);
-        this.explosions.push({ x: r.x, y: r.y, r: p.spec.radius, tick: this.tick });
+        this.explodeAt(p.spec, r.x, r.y);
       }
     }
     this.projectiles = flying;

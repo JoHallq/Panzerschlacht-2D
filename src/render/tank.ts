@@ -22,6 +22,7 @@ const KONTUR = '#15131f';
 /** Der Rumpf in der Vorlage ist 41 breit, gewünscht sind etwa 29. */
 const MASSSTAB = 0.7;
 const ROHR_LAENGE = 15;
+const ROHR_DICKE = 3.6;
 /** Drehpunkt des Rohrs relativ zur Kettenmitte, in Vorlagen-Einheiten. */
 // in der Turmmitte: so springt beim Umdrehen des Turms (über 90°) weder Rohr noch Zielkreis
 const ROHR_X = 0;
@@ -65,13 +66,17 @@ export function zeichnePanzer(c: CanvasRenderingContext2D, t: PanzerAnsicht): vo
   const py = ROHR_Y * MASSSTAB;
   const wx = t.x + px * cos - py * sin;
   const wy = t.y + px * sin + py * cos;
+  // Rohr: schmales Rechteck in Panzerfarbe mit Kontur, vom Drehpunkt bis zur Mündung
   c.save();
+  c.translate(wx, wy);
+  c.rotate(-t.rohrWinkel);
+  c.fillStyle = farbe;
   c.strokeStyle = KONTUR;
-  c.lineWidth = 2.5;
-  c.lineCap = 'round';
+  c.lineWidth = 1.2;
+  c.lineJoin = 'miter';
   c.beginPath();
-  c.moveTo(wx, wy);
-  c.lineTo(wx + Math.cos(t.rohrWinkel) * ROHR_LAENGE, wy - Math.sin(t.rohrWinkel) * ROHR_LAENGE);
+  c.rect(0, -ROHR_DICKE / 2, ROHR_LAENGE, ROHR_DICKE);
+  c.fill();
   c.stroke();
   c.restore();
 
