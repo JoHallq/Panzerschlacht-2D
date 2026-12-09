@@ -69,7 +69,9 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - 50/50 liegend am Boden (hinfahren oder treffen) oder am Fallschirm (treffen; der Wind treibt sie ab).
 - Inhalt: 2 bis 3 Dinge, nämlich Waffen jeder Stufe (auch nicht freigeschaltete, je 1 Schuss), Schild-Leiste oder Items.
 
-**Items:** Schild, Sprung, Reparatur, Radar.
+**Items:** Schild (bis zum nächsten eigenen Zug unverwundbar), Sprung (an eine Stelle im Zielkreis, verbraucht den Zug nicht), Reparatur (50 % der max. Leben), Radar (zeigt einmal die ganze Flugbahn).
+
+**Gelände bei Panzertreffern:** Trifft eine Waffe, die nicht in erster Linie eine Sprengwaffe ist, direkt einen Panzer, wird kein Gelände abgetragen, damit er nicht eingegraben wird (z. B. Knallerbse nein, Ananas ja).
 
 **Waffen**
 - 28 Familien mit 87 Stufen, alle Werte im Design-Dokument.
@@ -84,6 +86,7 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - *Panzer-XP*: 1:1 zum eigenen Gesamtschaden.
 - *Waffen-XP*: 1:1 zum Schaden mit dieser Waffe. Faustregel: etwa 5 bis 10 gute Treffer bis Stufe II, 20 bis 25 bis III, 30 bis 40 bis IV.
 - *Münzen*: 1 Münze pro Runde, in der man Schaden macht. Eine Waffe kostet etwa 100 Münzen. Welche Waffen es zu kaufen gibt, legt der Nutzer noch fest.
+- *Grundbestand* (entschieden 9.12.): Alle geplanten Waffen, 28 Familien mit allen 87 Stufen, hat jeder Spieler von Anfang an. Progression bekommen neue Waffen-Ideen, die der Nutzer noch ausarbeitet.
 - *Level*: Der erste Aufstieg kostet 100 XP, alle 3 Level kommen 100 XP dazu. Jedes Level gibt 1 Prestige-Punkt, insgesamt 75.
 
 **Tech-Tree**
@@ -92,9 +95,9 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - Einen Knoten kann man erst kaufen, wenn der davor voll ist.
 - Im Game Creator und in der Lobby abschaltbar.
 
-**Modi:** Alle gegen alle, Teams, Juggernaut (Vorschlag im Dokument), Punkte. Spaßmodi kommen ganz am Ende.
+**Modi:** Alle gegen alle, Teams, Juggernaut (Vorschlag im Dokument), Punkte (niemand geht kaputt, jeder Treffer bringt seinen Schaden als Punkte). Rundenlimit an/aus; ist es erreicht, gewinnen die meisten Rest-Leben. Spaßmodi kommen ganz am Ende.
 
-**Bots:** 4 Stufen mit Zielfehler: Leicht ±8°, Mittel ±4°, Schwer ±1,5°, Unmöglich fast 0. Dazu Persönlichkeiten (Scharfschütze, Baumeister, Raufbold).
+**Bots:** 4 Stufen mit Zielfehler: Leicht ±8°, Mittel ±4°, Schwer ±1,5°, Unmöglich fast 0. Dazu Persönlichkeiten (Scharfschütze, Baumeister, Raufbold). Leicht trifft noch viel zu oft und wird in Schritt 2.0 deutlich schwächer.
 
 **Multiplayer**
 - Peer-to-Peer per WebRTC, nur Eingaben werden übertragen (Lockstep).
@@ -299,7 +302,12 @@ Ursprünglicher Auftrag:
 
 Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen, Map-Objekten, Kisten und Items. Weiterhin nur gegen Bots, Multiplayer kommt in Etappe 3. Alles bleibt deterministisch: Jeder Schritt, der die Simulation ändert, hält `tests/determinism.test.ts` grün und erweitert ihn, wenn neuer Zustand dazukommt (dann auch `src/sim/save.ts` und `SAVE_VERSION`).
 
-Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unter „Vorher klären“. Bis der Nutzer antwortet, gilt der Vorschlag.
+Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei den Schritten unter „Entschieden“ und im Design-Dokument.
+
+### 2.0 Nachbesserungen aus der Abnahme von Etappe 1
+- **Bot „Leicht“ ist viel zu gut.** Der Nutzer saß nach einem Treffer in einem Loch fest und wurde dann Zug für Zug getroffen. Leicht muss deutlich öfter danebenschießen. Vorschlag (im Design-Dokument): höchstens etwa jeder zehnte Schuss trifft, Fehler auch bei der Kraft, und er wird von Zug zu Zug nicht genauer. Mittel entsprechend etwas schwächer, damit die Abstufung bleibt. Messen wie in 1.9 (Trefferquote über viele Maps, auch gegen einen Panzer in einer Grube) und im Test festhalten (`tests/bot.test.ts`).
+- **Treffer am Panzer graben ihn nicht ein.** Trifft ein Geschoss direkt einen Panzer und ist die Waffe nicht in erster Linie eine Sprengwaffe, wird kein Gelände abgetragen (Schaden gibt es trotzdem). Beispiel des Nutzers: Knallerbse nein, Ananas ja. Umsetzung: neuer Wert in `WeaponDef` (z. B. `blastOnTank`), ausgewertet in `World.step`/`explodeAt`, wenn der Aufschlag ein Panzertreffer ist (`stepProjectile` muss das melden). Für die fünf vorhandenen Waffen festlegen und dem Nutzer zeigen; Vorschlag: Knallerbse, Dreierpack und Erbsenpistole graben nicht, der Hüpfer sprengt, die Beule baut wie bisher auf. Der Krater bei einem Aufschlag im Boden bleibt unverändert.
+- Fertig, wenn beides umgesetzt, getestet und vom Nutzer gespielt ist.
 
 ### 2.1 Mehrere Panzer und Teams
 - Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.
@@ -307,7 +315,7 @@ Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unte
 - Zugsystem *einzeln* mit mehreren Panzern. Sieg, wenn nur noch ein Team steht (gibt es schon).
 - Bot wählt sein Ziel unter allen Gegnern; Schaden am eigenen Team zählt in der Bewertung negativ.
 - Statistik und Ergebnis für mehr als zwei Panzer: Platzierung nach Team, Tabelle je Panzer.
-- Vorher klären: Reihenfolge bei *einzeln* mit Teams. Vorschlag: Teams wechseln sich ab (A1, B1, A2, B2, …), innerhalb eines Teams reihum; ist ein Team kleiner, kommen seine Panzer öfter dran.
+- Entschieden: Bei *einzeln* mit Teams wechseln sich die Teams ab (A1, B1, A2, B2, …), innerhalb eines Teams reihum; ist ein Team kleiner, kommen seine Panzer öfter dran.
 - Fertig, wenn ein Match mit 4 Bots (alle gegen alle) und eines mit 2 gegen 2 bis zum Ende laufen und deterministisch sind.
 
 ### 2.2 Zugsystem „gleichzeitig“
@@ -318,7 +326,7 @@ Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unte
 ### 2.3 Game Creator, erste Fassung
 - Neuer Knopf „Eigenes Match“ auf Home. Felder, die es schon gibt: Modus (alle gegen alle, Teams), Zugsystem, Zugzeit 20 bis 40 s, Runden, Leben (×1 bis ×4), Bots (Anzahl, Stufe, Team), Map (zufällig oder Seed), Wind an/aus und Höchststärke. Weitere Felder kommen mit ihren Schritten dazu.
 - Einstellungen im Browser merken. „Spielen gegen Bot“ bleibt das schnelle 1-gegen-1 ohne Wind.
-- Vorher klären: Was entscheidet, wenn das Rundenlimit erreicht ist? Vorschlag: das Team mit den meisten Rest-Leben (plus Rüstung) gewinnt.
+- Entschieden: Das Rundenlimit ist im Game Creator an- und abschaltbar, die Rundenzahl einstellbar. Ist es erreicht, gewinnt das Team mit den meisten Rest-Leben (plus Rüstung). Ohne Limit wird gespielt, bis nur noch ein Team steht.
 - Fertig, wenn sich jede Kombination einstellen und spielen lässt.
 
 ### 2.4 Waffen, Paket 1: vorhandene Bausteine
@@ -342,7 +350,7 @@ Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unte
 - Zu Beginn zieht jeder 12 Waffen, nach 6 Runden kommen 12 dazu. Jede gezogene Waffe feuert genau einmal.
 - Einstellungen im Game Creator: Eigener Pool, Ganzer Pool, Alle Waffen (nur gegen Bots).
 - Die Waffenleiste unten wird für 12 und mehr Waffen umgebaut (Raster mit Anzahl).
-- Vorher klären: Was ist der „eigene Pool“, solange es noch keine Forschung gibt (die kommt in Etappe 4)? Vorschlag: jeder besitzt alle Stufe-I-Waffen.
+- Entschieden: Alle geplanten Waffen (28 Familien, alle 87 Stufen) sind der Grundbestand jedes Spielers. Progression bekommen später neue Waffen-Ideen, die der Nutzer noch ausarbeitet. Bis es die gibt, sind „Eigener Pool“ und „Ganzer Pool“ gleich; trotzdem beide Einstellungen anlegen.
 
 ### 2.9 Bumper
 - Lila Striche und Kreise, zufällig platziert, unzerstörbar, Geschosse prallen ab. Im Game Creator an/aus.
@@ -353,11 +361,11 @@ Fragen, die vor einem Schritt geklärt sein müssen, stehen bei dem Schritt unte
 ### 2.11 Kisten und Items
 - Kisten komplett zufällig, 50/50 liegend oder am Fallschirm (treibt im Wind). Inhalt 2 bis 3 Dinge: Waffen jeder Stufe, Schild-Leiste oder Items.
 - Items in der Leiste unten: Schild, Sprung, Reparatur, Radar.
-- Vorher klären: Was machen Sprung, Reparatur und Radar genau? Vorschlag: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 Leben zurück. Radar zeigt beim nächsten Schuss das erste Drittel der Flugbahn als Vorschau.
+- Entschieden: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 % der maximalen Leben zurück. Radar zeigt beim nächsten Schuss die ganze Flugbahn als Vorschau, nur dieses eine Mal.
 
 ### 2.12 Juggernaut und Punkte-Modus
 - Juggernaut nach dem Vorschlag im Design-Dokument.
-- Vorher klären: Regeln des Punkte-Modus. Vorschlag: Schaden zählt als Punkte, zerstörte Panzer kommen beim nächsten eigenen Zug mit vollen Leben an zufälliger Stelle zurück, nach der eingestellten Rundenzahl gewinnt, wer die meisten Punkte hat.
+- Entschieden: Im Punkte-Modus geht niemand kaputt. Jeder Treffer bringt so viele Punkte, wie er Schaden gemacht hätte; die Leben sinken nicht. Gespielt wird mit Rundenlimit, danach gewinnt, wer die meisten Punkte hat.
 
 ### 2.13 Portale
 - Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.
@@ -425,6 +433,8 @@ Spaßmodi wie Panzer-Fußball und Portal-Abpraller. Schwarze Löcher, Drohnen. W
 ## 9. Fallstricke
 
 - **Vitest-Wackler:** Lokal scheitern Testläufe manchmal schubweise mit `TypeError: Cannot read properties of undefined (reading 'config')` an `describe`, ein paar Minuten lang. Ursache unbekannt (nicht der Datei-Cache, nicht die Laufwerks-Schreibweise). Einfach erneut laufen lassen; in der CI trat es nie auf. Am 9.12. trat er in Git Bash dauerhaft auf, über PowerShell liefen dieselben Tests sofort grün: Tests dann über PowerShell starten.
+- **node/npm in PowerShell:** Fehlen sie im PATH, vorne `$env:Path = "C:\Program Files\nodejs;" + $env:Path` setzen. Wird PowerShell aus einem anderen Skript heraus gestartet, ist `npx.ps1` gesperrt (Ausführungsrichtlinie): dann `npx.cmd` und `npm.cmd` aufrufen.
+- **Prüfsumme kostet etwa 2 ms** (1,44 Mio. Masken-Bytes). Nicht in jedem Tick berechnen, auch nicht in Tests; der Determinismus-Test vergleicht jede Sekunde.
 - **Determinismus** bricht leise. Dazu reicht ein `Math.random` oder eine Kommazahl in `sim/`. Der Test aus 1.10 läuft deshalb bei jedem Build mit.
 - **Viele Projektile**, z. B. die Sintflut mit 48: Die Simulation muss das ohne Ruckeln schaffen. Treffer am Gelände über die Maske prüfen, nicht über Polygone.
 - **Polygon-Gelände neu berechnen** ist teuer. Nur nach einer Geländeänderung neu zerlegen, nicht in jedem Frame.
