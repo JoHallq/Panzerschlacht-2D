@@ -15,6 +15,7 @@ import {
 } from '../src/sim/tank';
 import { DIRT, ROCK, ROCK_H, Terrain } from '../src/sim/terrain';
 import { World } from '../src/sim/world';
+import { Rng } from '../src/sim/rng';
 
 const B = 800;
 const H = 400;
@@ -219,5 +220,35 @@ describe('World', () => {
     expect(isSupported(t, w.terrain)).toBe(true);
     expect(t.y % FP_ONE).toBe(0);
     expect(t.y).toBeGreaterThan(toFp(0));
+  });
+});
+
+describe('Panzer werden nie verschüttet', () => {
+  function flach(): World {
+    const terrain = gelaende(() => 300);
+    const tanks = [createTank(0, 0, 400, terrain)];
+    return new World(1, terrain, tanks, new Rng(1));
+  }
+
+  it('Erde, die auf einem Panzer landet, setzt ihn nach oben', () => {
+    const w = flach();
+    const t = w.tanks[0]!;
+    // Erdklumpen in der Luft über dem Panzer: er fällt herunter und landet auf ihm
+    w.terrain.fill(400, 150, 25);
+    for (let i = 0; i < 600 && !w.isQuiet(); i++) w.step();
+    expect(w.isQuiet()).toBe(true);
+    expect(tankFoot(t)).toBe(w.terrain.surfaceY(400));
+    expect(tankFoot(t)).toBeLessThan(300);
+    expect(w.terrain.isSolid(tankCol(t), tankFoot(t) - 1)).toBe(false);
+    expect(t.hp).toBe(t.maxHp);
+  });
+
+  it('aufgeschüttete Erde direkt am Panzer hebt ihn sofort hoch', () => {
+    const w = flach();
+    const t = w.tanks[0]!;
+    w.terrain.fill(400, 300, 20);
+    w.step();
+    expect(tankFoot(t)).toBe(280);
+    expect(isSupported(t, w.terrain)).toBe(true);
   });
 });

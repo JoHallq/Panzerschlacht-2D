@@ -188,6 +188,22 @@ export function applyGravity(t: Tank, terrain: Terrain): boolean {
   return true;
 }
 
+/**
+ * Liegt Erde auf dem Fuß des Panzers (Nachrutschen, aufgeschüttete Erde), wird er sofort auf die
+ * neue Oberfläche gesetzt. Verschüttet wird nie. Gibt true zurück, wenn er hochgesetzt wurde.
+ */
+export function unbury(t: Tank, terrain: Terrain): boolean {
+  const col = tankCol(t);
+  let foot = tankFoot(t);
+  if (!terrain.isSolid(col, foot - 1)) return false;
+  // Erde direkt über dem Fuß hängt ohne Höhlen bis zum Boden zusammen: nach oben bis zur Oberkante
+  while (foot > 0 && terrain.isSolid(col, foot - 1)) foot--;
+  t.y = toFp(foot);
+  t.vy = 0;
+  updateTilt(t, terrain);
+  return true;
+}
+
 export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp);

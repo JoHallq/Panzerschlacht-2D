@@ -190,7 +190,7 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 
 ### 1.5 Panzer und Fahren ✅ erledigt
 - Umgesetzt in `src/sim/tank.ts` und `src/sim/world.ts` (`World.step(inputs)`, `World.hash()`, `World.isQuiet()`). Gefahren wird nur mit **A/D**, weil die Pfeiltasten zielen. Treibstoff: 150 px auf ebener Strecke (`FUEL_MAX`), 45 px/s. In der Demo füllt Enter den Treibstoff auf, bis der Zugablauf (1.7) das übernimmt.
-- **Noch umzusetzen (Entscheidung des Nutzers):** Landet Erde auf einem Panzer (Nachrutschen, Beule, später Waffen), wird er sofort auf die neue Oberfläche nach oben gesetzt („nach oben teleportiert“), er wird nie verschüttet. Im Moment steckt er noch in der Erde fest. Einbauen in `World.step` nach `terrain.settle()` (Panzer, über deren Fuß Erde liegt, auf `surfaceY` setzen) und mit einem Test absichern. Am besten gleich zu Beginn von 1.6.
+- Verschüttet wird nie: Landet Erde auf dem Fuß eines Panzers, setzt `unbury` (`src/sim/tank.ts`) ihn in `World.step` nach `terrain.settle()` sofort auf die neue Oberfläche. Mit Test.
 - Stand aus 1.3/1.4: `Terrain.surfaceY(x)` liefert die oberste Oberfläche und läuft von oben. Weil Erde nachrutscht, gibt es keine Höhlen; während des Rutschens kann aber kurz Erde über einem Panzer liegen. Für viele Abfragen pro Tick eventuell einen Höhen-Cache je Spalte ergänzen. Der Zugablauf (1.7) muss warten, bis `terrain.isSettled()` gilt. `Terrain.surfaceSlope(x, halfWidth)` liefert die Hangneigung in Zehntelgrad (positiv = steigt nach rechts).
 - Die Demo in `src/main.ts` (Klick: Krater, Rechtsklick: Erde, R: neue Map) wird hier durch echte Panzer aus der Simulation ersetzt. Gezeichnet wird über `PanzerAnsicht` aus `src/render/tank.ts`.
 - Panzer stehen auf dem Gelände und neigen sich mit dem Hang.
@@ -199,7 +199,14 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 - Fallen, wenn kein Boden mehr darunter ist, ohne Schaden.
 - Fertig, wenn ein Panzer über Hügel fährt, an steilen Hängen stoppt und nach einem Krater unter ihm herunterfällt.
 
-### 1.6 Schießen und Flugbahn
+### 1.6 Schießen und Flugbahn ✅ erledigt
+- Umgesetzt in `src/sim/projectile.ts`, `World.shoot` und `World.step` (`confirm` in der Eingabe feuert), Zeichnen in `src/render/shot.ts`. Leertaste schießt. Solange ein Geschoss fliegt, geht kein zweiter Schuss.
+- Geschosse rechnen in 1/4096 Pixel (`SUB_ONE`), damit schwacher Wind ganzzahlig wirkt. Kraft 100 = 12,6 px pro Tick, Schwerkraft etwa 0,1 px pro Tick², Wind ±20 (`WIND_MAX`), Randwand 140 px über dem Gelände am Rand (`WALL_ABOVE`).
+- Vorläufiger Standardschuss `DEFAULT_SHOT`: Radius 30, Schaden 35. Ab 1.8 kommen die Werte aus den Waffendaten.
+- `World.trails` hält die Spur des letzten Schusses je Panzer, bis er erneut schießt. `World.explosions` ist nur für die Anzeige. Wind wird vorerst einmal pro Map gewürfelt (`World.newWind`), ab 1.7 pro Runde.
+- Kleine Lebensleiste über jedem Panzer, zerstörte Panzer bleiben blass stehen, bis 1.7 sie explodieren lässt.
+
+Ursprünglicher Auftrag:
 - Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Gezielt wird mit dem Zielkreis aus `src/render/aim.ts` (Kegel: Richtung = Winkel, Länge = Kraft). Zielen geht rundum (0° bis 360°), auch nach unten. Es gibt keine Flugbahn-Vorschau.
 - **Die Spur des letzten eigenen Schusses bleibt immer sichtbar**, bis man erneut schießt (Wunsch des Nutzers). Dafür die Flugbahn beim Simulieren aufzeichnen und dezent zeichnen.
 - Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand.
@@ -299,7 +306,7 @@ Spaßmodi wie Panzer-Fußball und Portal-Abpraller. Schwarze Löcher, Drohnen. W
 
 ## 9. Fallstricke
 
-- **Vitest-Wackler:** Lokal scheitern Testläufe manchmal schubweise mit `TypeError: Cannot read properties of undefined (reading 'config')` an `describe`, ein paar Minuten lang. Ursache unbekannt (nicht der Datei-Cache, nicht die Laufwerks-Schreibweise). Einfach erneut laufen lassen; in der CI trat es nie auf.
+- **Vitest-Wackler:** Lokal scheitern Testläufe manchmal schubweise mit `TypeError: Cannot read properties of undefined (reading 'config')` an `describe`, ein paar Minuten lang. Ursache unbekannt (nicht der Datei-Cache, nicht die Laufwerks-Schreibweise). Einfach erneut laufen lassen; in der CI trat es nie auf. Am 9.12. trat er in Git Bash dauerhaft auf, über PowerShell liefen dieselben Tests sofort grün: Tests dann über PowerShell starten.
 - **Determinismus** bricht leise. Dazu reicht ein `Math.random` oder eine Kommazahl in `sim/`. Der Test aus 1.10 läuft deshalb bei jedem Build mit.
 - **Viele Projektile**, z. B. die Sintflut mit 48: Die Simulation muss das ohne Ruckeln schaffen. Treffer am Gelände über die Maske prüfen, nicht über Polygone.
 - **Polygon-Gelände neu berechnen** ist teuer. Nur nach einer Geländeänderung neu zerlegen, nicht in jedem Frame.
