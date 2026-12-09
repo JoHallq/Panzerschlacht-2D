@@ -1,0 +1,18 @@
+[
+  { "speicherLeeren": true },
+  { "bild": "1-home" },
+  { "klick": [869, 501] },
+  { "maus": [800, 360] },
+  { "warte": 200 },
+  { "bild": "2-stufe-schwer", "massstab": 1, "ausschnitt": [400, 300, 800, 240] },
+  { "taste": "Enter" },
+  { "warte": 1500 },
+  { "bild": "3-match" },
+  { "taste": "Escape" },
+  { "warte": 300 },
+  { "bild": "4-pause" },
+  { "klick": [800, 421] },
+  { "warte": 500 },
+  { "maus": [10, 10] },
+  { "bild": "5-ergebnis" }
+]

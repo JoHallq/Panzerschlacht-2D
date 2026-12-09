@@ -8,6 +8,20 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   prettier,
   {
+    // Hilfsskripte laufen in Node
+    files: ['tools/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        Buffer: 'readonly',
+        console: 'readonly',
+        setTimeout: 'readonly',
+        fetch: 'readonly',
+        WebSocket: 'readonly',
+      },
+    },
+  },
+  {
     // Die Simulation muss deterministisch bleiben (siehe BAUPLAN.md, Abschnitt 2).
     files: ['src/sim/**/*.ts'],
     rules: {

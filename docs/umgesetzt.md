@@ -1,0 +1,137 @@
+# Panzerschlacht 2D: Wie die Schritte umgesetzt sind
+
+Archiv zum Bauplan. Für jeden erledigten Schritt: Dateien, Konstanten, Messwerte, Nachträge und der ursprüngliche Auftrag.
+Nicht ganz lesen: gezielt mit Grep nach der Schrittnummer (z. B. `### 1.6`) oder nach einem Dateinamen suchen.
+
+## Etappe 1: Kern (erstes Spielbares), fertig und abgenommen am 9.12.
+
+Ziel war: 1 gegen 1 gegen einen Bot, 5 Waffen, Wind, Fahren. Alles deterministisch, online spielbar über GitHub Pages.
+
+### 1.1 Projektgerüst ✅ erledigt
+- Vite mit TypeScript (`npm create vite@latest`, Vorlage `vanilla-ts`) direkt im Repo. `README.md`, `docs/` und `.gitignore` bleiben erhalten.
+- Vitest, ESLint und Prettier einrichten, Skripte `dev`, `build`, `test`.
+- GitHub-Actions-Workflow, der bei jedem Push auf `main` baut und auf GitHub Pages veröffentlicht. `base` in der Vite-Konfiguration auf `/Panzerschlacht-2D/` setzen.
+- Fertig, wenn `npm test` und `npm run build` grün sind und die leere Seite unter https://johallq.github.io/Panzerschlacht-2D/ erscheint. Pages muss eventuell einmal in den Repo-Einstellungen auf „GitHub Actions“ gestellt werden, das macht der Nutzer.
+
+### 1.2 Festkomma, Zufall, Prüfsumme ✅ erledigt
+- `fixed.ts`, `rng.ts` (z. B. mulberry32 auf ganzen Zahlen) und ein Hash über ein Zahlen-Array.
+- Fertig, wenn Tests zeigen, dass gleicher Seed die gleiche Folge liefert und dass Sinus aus der Tabelle auf 1/1000 genau stimmt.
+
+### 1.3 Gelände ✅ erledigt
+- Höhenprofil aus dem Seed erzeugen (mehrere Sinus-Schichten), daraus die Pixel-Maske.
+- Funktionen `carve(x, y, r)` (Krater) und `fill(x, y, r)` (Hügel, für die Beule). Dazu eine Abfrage „ist hier Boden?“.
+- Einen unzerstörbaren Boden ganz unten anlegen.
+- Fertig, wenn ein Test einen Krater sprengt und Überhänge stehen bleiben. (Später geändert: Erde rutscht nach, Höhlen gibt es nicht.)
+
+### 1.4 Rendering im Grafikstil ✅ erledigt
+- Gelände aus der Maske in Low-Poly-Polygone umwandeln (Umriss vereinfachen, dann in Dreiecke zerlegen). Grob und matt einfärben. Nach jeder Änderung neu berechnen und als Bild zwischenspeichern.
+- Himmel, Raster und Panzer als flache Polygone. Leuchten nur für Flugbahn, Geschoss und Anzeige.
+- `docs/stil.html` dient als Vorlage, die Funktion `neon()` enthält alle Farben.
+- Fertig, wenn die Map mit zwei Panzern so aussieht wie die Neon-Karte in `docs/stil.html`.
+
+### 1.5 Panzer und Fahren ✅ erledigt
+- Umgesetzt in `src/sim/tank.ts` und `src/sim/world.ts` (`World.step(inputs)`, `World.hash()`, `World.isQuiet()`). Gefahren wird nur mit **A/D**, weil die Pfeiltasten zielen. Treibstoff: 150 px auf ebener Strecke (`FUEL_MAX`), 45 px/s. In der Demo füllt Enter den Treibstoff auf, bis der Zugablauf (1.7) das übernimmt.
+- Verschüttet wird nie: Landet Erde auf dem Fuß eines Panzers, setzt `unbury` (`src/sim/tank.ts`) ihn in `World.step` nach `terrain.settle()` sofort auf die neue Oberfläche. Mit Test.
+- Stand aus 1.3/1.4: `Terrain.surfaceY(x)` liefert die oberste Oberfläche und läuft von oben. Weil Erde nachrutscht, gibt es keine Höhlen; während des Rutschens kann aber kurz Erde über einem Panzer liegen. Für viele Abfragen pro Tick eventuell einen Höhen-Cache je Spalte ergänzen. Der Zugablauf (1.7) muss warten, bis `terrain.isSettled()` gilt. `Terrain.surfaceSlope(x, halfWidth)` liefert die Hangneigung in Zehntelgrad (positiv = steigt nach rechts).
+- Die Demo in `src/main.ts` (Klick: Krater, Rechtsklick: Erde, R: neue Map) wird hier durch echte Panzer aus der Simulation ersetzt. Gezeichnet wird über `PanzerAnsicht` aus `src/render/tank.ts`.
+- Panzer stehen auf dem Gelände und neigen sich mit dem Hang.
+- Fahren mit A/D. Steigung über 40° ist gesperrt, der Wert ist für den späteren Tech-Tree einstellbar.
+- Treibstoff pro Zug mit Regeneration jede Runde. Den genauen Wert beim Testen festlegen.
+- Fallen, wenn kein Boden mehr darunter ist, ohne Schaden.
+- Fertig, wenn ein Panzer über Hügel fährt, an steilen Hängen stoppt und nach einem Krater unter ihm herunterfällt.
+
+### 1.6 Schießen und Flugbahn ✅ erledigt
+- Umgesetzt in `src/sim/projectile.ts`, `World.shoot` und `World.step` (`confirm` in der Eingabe feuert), Zeichnen in `src/render/shot.ts`. Leertaste schießt. Solange ein Geschoss fliegt, geht kein zweiter Schuss.
+- Geschosse rechnen in 1/4096 Pixel (`SUB_ONE`), damit schwacher Wind ganzzahlig wirkt. Kraft 100 = 12,6 px pro Tick, Schwerkraft etwa 0,1 px pro Tick², Wind ±20 (`WIND_MAX`), Randwand 140 px über dem Gelände am Rand (`WALL_ABOVE`).
+- Vorläufiger Standardschuss `DEFAULT_SHOT`: Radius 30, Schaden 35. Ab 1.8 kommen die Werte aus den Waffendaten.
+- `World.trails` hält die Spur des letzten Schusses je Panzer, bis er erneut schießt. `World.explosions` ist nur für die Anzeige. Wind wird vorerst einmal pro Map gewürfelt (`World.newWind`), ab 1.7 pro Runde.
+- Kleine Lebensleiste über jedem Panzer, zerstörte Panzer bleiben blass stehen, bis 1.7 sie explodieren lässt.
+
+Ursprünglicher Auftrag:
+- Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Gezielt wird mit dem Zielkreis aus `src/render/aim.ts` (Kegel: Richtung = Winkel, Länge = Kraft). Zielen geht rundum (0° bis 360°), auch nach unten. Es gibt keine Flugbahn-Vorschau.
+- **Die Spur des letzten eigenen Schusses bleibt immer sichtbar**, bis man erneut schießt (Wunsch des Nutzers). Dafür die Flugbahn beim Simulieren aufzeichnen und dezent zeichnen.
+- Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand. (Später geändert: voller Schaden, sobald die Explosion die Trefferfläche erreicht, sonst keiner.)
+- Eigenschaden ist an. Unsichtbare Abprallwand links und rechts.
+- Fertig, wenn man den Gegner treffen kann und der Krater zum Radius passt.
+
+### 1.7 Zugablauf ✅ erledigt
+- Umgesetzt in `src/sim/turn.ts` (`Match`: Phasen `plan`, `resolve`, `over`). `Match.step(inputs)` nimmt in der Planungsphase nur Eingaben des Panzers am Zug an. `Match.hash()` enthält die Prüfsumme der Welt plus den Zugzustand.
+- Start per Zufall, Zugzeit 20 bis 40 s (Standard 30), Zeitablauf = Schuss verfällt. Nach dem Auflösen 40 Ticks Ruhe (`RESOLVE_PAUSE`). Zerstörte Panzer explodieren, sobald alles ruht (`WRECK_EXPLOSION`: 30 Schaden, Radius 24), danach wird erneut gewartet. Steht nur noch ein Team, ist Schluss; sterben alle, ist es unentschieden (`winner = -1`).
+- Neuer Wind pro Runde, Treibstoff zu Beginn des eigenen Zugs voll. Enter tankt nicht mehr auf.
+- Demo in `src/main.ts`: Blau gegen Rot abwechselnd an einem Rechner, bis der Bot (1.9) Rot übernimmt. Anzeige „BLAU IST DRAN“ mit Sekunden, am Ende „BLAU GEWINNT“ und Enter für ein neues Match. Texte stehen in `src/i18n/de.ts`.
+- Das Rohr ist jetzt ein schmales Rechteck in Panzerfarbe (Wunsch des Nutzers).
+
+Ursprünglicher Auftrag:
+- Zustandsautomat: Planen (Timer 20 bis 40 s) → Auflösen (bis Ruhe herrscht) → Nächster. Vorerst nur der Modus *einzeln*.
+- Pro Runde einen neuen Wind.
+- Sieg und Niederlage. Ein zerstörter Panzer explodiert (30 Schaden plus Krater).
+- Fertig, wenn ein ganzes 1-gegen-1-Match von Start bis Sieg durchläuft.
+
+### 1.8 Fünf Waffen als Daten ✅ erledigt
+- Daten in `src/sim/weapons/index.ts` (`WEAPONS`, `WeaponDef`). Bausteine in `src/sim/projectile.ts`: `count` und `spread` (Fächer), `interval` (Salve), `speed` (fest statt aus der Kraft), `gravity`, `windproof`, `bounces`, `terrain` (`destroy`, `none`, `build`), `damageFar` (Schaden steigt mit der Flugweite). Neue Waffen brauchen nur einen Eintrag, solange die Bausteine reichen.
+- `fire` liefert alle Geschosse eines Schusses, `World.trails` hält je Panzer eine Spur pro Geschoss. Die Waffe kommt über `Input.weaponId` und steht in `Tank.weapon`. Der vorläufige `DEFAULT_SHOT` ist weg, die Tests nutzen die Knallerbse.
+- HUD: Leiste unten (`src/render/panel.ts`) mit Leben x/y, Rüstung x/y, Items (vorbereitet, Anzahl 0), Waffen (Tasten 1 bis 5 oder Klick) und großem rotem Feuer-Knopf. Im Zielkreis bleibt die Stellung des letzten Schusses als grauer Kegel stehen (Wunsch des Nutzers).
+- Nachträge nach 1.8: Schwerkraft halbiert (`GRAVITY` 203, doppelte Flugweite) und Wind mit (`WIND_ACCEL` 1). `Tank.armor`/`maxArmor` (Rüstung = Schild-Leiste, 40 % der Leben), `takeDamage` zieht erst Rüstung ab. `World.shotsFired` zählt Schüsse: Der Zugablauf endet auch, wenn ein Schuss noch im selben Tick aufschlägt (vorher konnte man nach unten endlos schießen).
+- Festgelegte Werte stehen im Design-Dokument (Abschnitt Waffen). Mit 200 HP und 10 bis 30 Schaden pro Treffer dauert ein Match lange; das beim Abnehmen (1.12) mit dem Nutzer justieren.
+
+Ursprünglicher Auftrag:
+- Waffen-Datenmodell und Bausteine aus Abschnitt 2 bauen.
+- Erste fünf Waffen, ausgewählt, damit möglichst viele Bausteine vorkommen:
+
+  | Waffe | Prüft |
+  |---|---|
+  | Knallerbse | einfacher Schuss |
+  | Dreierpack | mehrere Projektile, Streuung |
+  | Hüpfer | Abprallen |
+  | Beule | Gelände aufbauen |
+  | Erbsenpistole | ohne Schwerkraft, windfest |
+
+- Waffenleiste im HUD. Vorerst darf man unbegrenzt schießen, das Ziehen von Einmal-Waffen kommt in Etappe 2.
+- Fertig, wenn alle fünf Waffen so funktionieren, wie das Design-Dokument sie beschreibt.
+
+### 1.9 Bot ✅ erledigt
+- Umgesetzt in `src/bot/bot.ts`. `evaluateShot` fliegt einen Schuss mit `stepProjectile` über dem heutigen Gelände, ohne die Welt zu ändern, und schätzt den Schaden (eigener Schaden zählt doppelt negativ). `planShot` sucht grob mit der Knallerbse-Flugbahn, bewertet die besten 4 Kandidaten mit allen Waffen (gerade Schüsse bekommen eine eigene Winkelsuche) und verfeinert dann. Etwa 130 bis 280 ms pro Zug.
+- `withAimError` legt den Zielfehler der Stufe auf den Winkel. `BotPlayer` liefert pro Tick die Eingabe: `THINK_TICKS` denken, `AIM_TICKS` Ziel zeigen, dann schießen. Der Zufall kommt aus `World.hash()`, also deterministisch.
+- Gemessene Trefferquote erster Schuss (30 Maps): Leicht 26 %, Mittel 36 %, Schwer 68 %, Unmöglich 100 %.
+- Demo: Rot ist der Bot (Standard Mittel), B wechselt die Stufe. Der Test „Bot gegen Bot“ in `tests/bot.test.ts` spielt schon ein ganzes Match zweimal und vergleicht die Prüfsumme.
+- Nachträge: Im Übungsmatch (`src/main.ts`) ist der Wind aus (`windMax: 0`, Wunsch des Nutzers). Prallt ein Geschoss an der Randwand ab, meldet `stepProjectile` das (`wall` im Ergebnis), `World.wallFlashes` hält es 45 Ticks, `zeichneWandblitz` lässt die Wand dort violett aufleuchten.
+- Später: Das Planen läuft im Hauptthread und kann kurz ruckeln. Bei mehr Bots oder Waffen in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
+
+Ursprünglicher Auftrag:
+- Der Bot probiert über die Simulation viele Winkel-Kraft-Paare durch und nimmt das beste. Danach kommt Streuung je nach Stufe dazu (±8°, ±4°, ±1,5°, ~0).
+- Vorerst kein Fahren und keine Persönlichkeit.
+- Fertig, wenn der Bot auf „Schwer“ meistens trifft und auf „Leicht“ oft daneben schießt.
+
+### 1.10 Determinismus-Test ✅ erledigt
+- Umgesetzt in `src/sim/save.ts`: `saveMatch(m)` gibt ein JSON-fähiges Objekt (`MatchSave`) zurück, `loadMatch(s)` baut World und Match daraus wieder auf. Gespeichert wird alles aus der Prüfsumme (Tick, Rng-Zustand, Wind, Schusszähler, Panzer, Geschosse, Gelände mit `version` und Rutschbereich, Zugzustand mit `hadTurn`, Zugzeit, `windMax`), dazu die Anzeige-Listen (Explosionen, Wand-Aufleuchten, Schussspuren). Ein Geschoss merkt sich per `trailIndex`, welche Schussspur seine ist, damit die Spur nach dem Laden weiterwächst.
+- Die Maske ist lauflängenkodiert (`encodeRuns`/`decodeRuns`), ein neues Match ist so etwa 6 KB JSON statt 1,4 MB, nach einem ganzen Match mit Kratern etwa 14 KB. `SAVE_VERSION = 1`, andere Versionen lehnt `loadMatch` ab.
+- Zugänge dafür: `Terrain.getSettleRange`/`setSettleRange`, `Match.state()` und ein dritter Konstruktor-Parameter `restore`, der den Zugzustand übernimmt, ohne Zufall zu ziehen.
+- Test `tests/determinism.test.ts`: Nimmt ein Bot-gegen-Bot-Match mit Wind auf (Eingaben je Tick, Prüfsumme jede Sekunde) und spielt die Eingaben erneut ab: einmal durchgehend, einmal mit Speichern, JSON und Laden an besonderen Stellen (Planen mitten im Zug, Geschoss im Flug, Erde rutscht, Panzer fällt, Auflösen ruht, zweite Runde), einmal alle 500 Ticks. Erneutes Speichern nach dem Laden ergibt genau denselben Spielstand. Läuft in etwa 4 s bei jedem Build mit.
+- Probe: Absichtlich eingebaute Fehler beim Laden (Rng-Zustand verschoben, Rutschbereich, Schusszähler oder `windMax` vergessen) lässt der Test jeweils scheitern.
+- Nebenbei: `Hasher.bytes` rechnet mit lokaler Variable, gleiche Werte, etwa doppelt so schnell. Eine Prüfsumme kostet trotzdem etwa 2 ms (1,44 Mio. Masken-Bytes): nicht in jedem Tick berechnen.
+- Die Bot-Spieler selbst (`BotPlayer`) werden nicht gespeichert. Für Multiplayer zählen nur Eingaben; ein Bot nach dem Laden fängt seinen Zug neu zu planen an.
+
+Ursprünglicher Auftrag:
+- Test: Gleicher Seed und gleiche Eingaben ergeben über ein ganzes Bot-gegen-Bot-Match dieselbe Prüfsumme, auch nach Serialisieren und Laden.
+- Fertig, wenn der Test grün ist. Das ist die Grundlage für den Multiplayer.
+
+### 1.11 Minimal-Oberfläche ✅ erledigt
+- Umgesetzt in `src/main.ts` als Zustand `bildschirm`: `home` → `match` ⇄ `pause` → `ergebnis` → `match` (Nochmal) oder `home` (Menü). Die Simulation läuft nur im Match und im Ergebnis (dort nur, damit Explosionen ausklingen). Der Home-Bildschirm zeigt die Map des nächsten Matches, „Spielen“ spielt genau diese Map.
+- Zeichnen und Layouts in `src/render/menu.ts`: `homeLayout`, `pauseLayout`, `ergebnisLayout`, `PAUSE_KNOPF`, Trefferprüfung mit `knopfTreffer`. Knöpfe mit abgeschrägten Ecken wie der Feuer-Knopf, der Knopf unter der Maus leuchtet.
+- Tasten: Home Enter/Leertaste spielen, ←/→ Bot-Stufe. Match Esc Pause. Pause Esc/Enter weiter. Ergebnis Enter nochmal, Esc Menü. Fensterwechsel pausiert. B und R gibt es nicht mehr, die Hinweiszeile im HTML ist weg (Steuerung steht auf Home und in der Pause).
+- Bot-Stufe im `localStorage` unter `panzerschlacht.botStufe`, Standard Mittel.
+- `src/app/statistik.ts`: `Statistik` beobachtet das Match nach jedem Tick (Schüsse, Treffer, Schaden ausgeteilt und eingesteckt). Nicht Teil der Simulation und nicht in der Prüfsumme.
+- Tests: `tests/statistik.test.ts` (Statistik passt über ein Bot-gegen-Bot-Match zur Simulation, verfallener Zug zählt nicht), `tests/menu.test.ts` (Knöpfe im Bild, ohne Überlappung, Pause-Knopf nicht auf der Leiste).
+- Optisch geprüft mit Edge headless: Home, Stufenwahl, Match, Pause, Aufgeben, echtes Match-Ende gegen „Unmöglich“ (Niederlage nach 6 Runden, Statistik stimmt), Stufe nach Neuladen gemerkt.
+
+Ursprünglicher Auftrag:
+- Home mit „Spielen gegen Bot“ und Auswahl der Bot-Stufe. Danach das Match, danach ein Ergebnis-Bildschirm mit „Nochmal“.
+- HUD: Leben, Schild-Leiste (vorerst leer), Treibstoff, Wind, Timer, Winkel, Kraft.
+- Fertig, wenn der Nutzer die Pages-Seite öffnen und ohne Erklärung ein Match spielen kann.
+
+### 1.12 Abnahme mit dem Nutzer ✅ erledigt
+- Am 9.12. abgenommen („Gefällt mir so“), ohne Änderungen an Kraft, Schwerkraft, Treibstoff oder Radien. Etappe 1 ist damit fertig.
+
+Ursprünglicher Auftrag:
+- Link schicken und Feedback einholen. Werte wie Kraft, Schwerkraft, Treibstoff und Radius justieren.
+- Neue Entscheidungen ins Design-Dokument eintragen.
