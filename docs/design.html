@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tank Shock Design</title>
+<meta name="claude:search" content="Game-Design-Dokument für ein Browser-Artillery-Spiel mit Panzern, Bots, Karriere und vielen Waffen. Vergleicht den geplanten Funktionsumfang mit dem Genre-Vorbild, listet fehlende Features, eigene Ideen, Waffenkonzept, Bildschirmfluss und offene Entscheidungen. Erinnert an Worms oder Scorched Earth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: ein Spiel-Pitch, laut im Kopf, ruhig und gründlich im Inhalt
+   IDEA   das Briefing-Heft eines Artillerie-Spiels: Abendhimmel, Hügel, Flugbahn
+   PICTURE die Spielszene: zwei Panzer, gestrichelte Flugbahn durch ein x2-Feld, Bumper, Kiste am Fallschirm, Wind
+   COLOUR weiß / Nacht-Braun, Himmel-Orange als Band, Granaten-Gelb als Akzent, Team-Blau und Team-Rot für Status
+   TYPE   Russo One + Rubik
+   LAYOUT Titelband über voller Szene; darunter Kennzahlen, dann Abschnitte in Breite; am Handy gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16120e);--ink:light-dark(#1d1712,#f4eee6);--mute:light-dark(#6b5f55,#b5a99c);--line:light-dark(#ebe3da,#3a322b);--soft:light-dark(#fff4e6,#221b15);--shell:#ffc21a;--red:light-dark(#d63a26,#ff6a55);--blue:light-dark(#2369c9,#5ea4ff);--ok:light-dark(#2369c9,#5ea4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Russo One",Rubik,sans-serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.4vw,56px)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:linear-gradient(#ff9a3c,#ff6f4a 70%,#f2546a);color:#24100a;padding-bottom:0}
+.hero .lead{font-size:18px;max-width:62ch;margin-top:14px}
+.scene{display:block;width:100%;height:clamp(230px,34vw,420px);margin-top:22px}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px}
+.nav a:hover,.nav a:focus-visible{background:var(--soft)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:4px}
+.fg{background:var(--soft);border-radius:14px;padding:14px 16px}
+.fg b{display:block;font:400 clamp(30px,4vw,42px)/1 "Russo One",sans-serif}
+.fg span{color:var(--mute);font-size:15px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px)}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:700;border-bottom:2px solid var(--ink);padding:8px 10px}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.tag{display:inline-block;white-space:nowrap;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;color:#fff}
+.t-ok{background:var(--blue)}.t-miss{background:#d9661c}.t-later{background:transparent;color:var(--mute);border:1.5px solid var(--line)}.t-new{background:var(--shell);color:#24100a}.t-half{background:#8a7a6b}
+.filter{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+button{font:500 15px Rubik,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--shell);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5em,1fr));gap:12px}
+.scr{border-radius:14px;padding:14px;background:var(--soft);border-top:6px solid var(--shell)}
+.scr.mp{border-top-color:#8a7a6b;opacity:.85}
+.scr ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:12px}
+.wp{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:start}
+.wp svg{width:56px;height:56px;border-radius:10px;background:var(--soft)}
+.wp small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.cat{font-size:13px;color:var(--mute)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(17em,1fr));gap:12px}
+.idea{background:var(--bg);border-radius:14px;padding:16px;border:1.5px solid var(--shell)}
+.idea.later{background:transparent;border-color:var(--line);color:var(--mute)}
+.dec{display:grid;gap:14px}
+.q{border:1px solid var(--line);border-radius:14px;padding:16px}
+.q p{margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.rec{font-size:13px;color:var(--mute);margin-top:8px}
+.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;counter-reset:ph}
+.ph{padding:14px 14px 14px 0;border-top:6px solid var(--line)}
+.ph:first-child{border-top-color:var(--shell)}
+.ph h3{font-size:17px}
+.ph ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.note{font-size:13px;color:var(--mute)}
+.gh{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.gh code{background:var(--soft);padding:2px 6px;border-radius:6px}
+#copied{font-size:14px;color:var(--mute)}
+footer{border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap">
+  <h1>Tank Shock: Design&shy;entwurf</h1>
+  <p class="lead">Ein rundenbasiertes Panzer-Artilleriespiel im Browser. Singleplayer gegen Bots, eine Karriere und Online-Multiplayer direkt von Browser zu Browser, bei dem jeder Mitspieler alles nachrechnet, damit Cheater auffliegen. Unten stehen der Abgleich mit dem Vorbild, was noch fehlt, neue Ideen und die Fragen, die wir vor dem ersten Code klären.</p>
+ </div>
+ <svg class="scene" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Spielszene: blauer Panzer schießt in hohem Bogen durch ein x2-Feld auf einen roten Panzer, dazwischen lila Bumper und eine Kiste am Fallschirm">
+  <defs>
+   <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9455f"/><stop offset="1" stop-color="#b8344f"/></linearGradient>
+   <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a2a"/><stop offset="1" stop-color="#1e1416"/></linearGradient>
+   <symbol id="tank" viewBox="0 0 60 34">
+    <rect x="4" y="22" width="52" height="11" rx="5.5" fill="#1b1b1f"/>
+    <g fill="#3a3a42"><circle cx="12" cy="27.5" r="3"/><circle cx="23" cy="27.5" r="3"/><circle cx="34" cy="27.5" r="3"/><circle cx="45" cy="27.5" r="3"/></g>
+    <path d="M6 22 L12 13 H48 L54 22 Z" fill="currentColor"/>
+    <path d="M12 13 H48 L50 16 H10 Z" fill="#fff" opacity=".35"/>
+    <path d="M20 13 Q30 2 40 13 Z" fill="currentColor"/>
+   </symbol>
+  </defs>
+  <circle cx="930" cy="120" r="70" fill="#ffd56a" opacity=".9"/>
+  <path d="M0 260 C150 200 260 230 380 215 S620 170 760 205 S1000 190 1200 215 V420 H0Z" fill="url(#far)" opacity=".7"/>
+  <path d="M0 300 C120 280 180 290 240 296 S360 300 420 290 S560 250 640 262 S760 300 860 288 S940 262 1000 268 S1120 280 1200 270 V420 H0Z" fill="url(#near)"/>
+  <path d="M0 300 C120 280 180 290 240 296 S360 300 420 290 S560 250 640 262 S760 300 860 288 S940 262 1000 268 S1120 280 1200 270" fill="none" stroke="#ff9a7a" stroke-width="3" opacity=".6"/>
+  <ellipse cx="700" cy="281" rx="34" ry="8" fill="#140d0e"/>
+  <!-- barrier -->
+  <line x1="380" y1="250" x2="470" y2="196" stroke="#7a2bd6" stroke-width="9" stroke-linecap="round"/>
+  <line x1="380" y1="250" x2="470" y2="196" stroke="#c89bff" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="1110" cy="190" r="26" fill="none" stroke="#7a2bd6" stroke-width="8"/>
+  <circle cx="1110" cy="190" r="26" fill="none" stroke="#c89bff" stroke-width="2.5"/>
+  <text x="480" y="228"font-family="Rubik" font-size="18" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:#5a1fa8;stroke-width:5px">Bumper</text>
+  <!-- trajectory -->
+  <path d="M215 262 Q600 -60 965 250" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round" opacity=".55"/>
+  <path d="M215 262 Q505 20 744 120" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <!-- x2 -->
+  <circle cx="595" cy="101" r="44" fill="#ffc21a" opacity=".28"/>
+  <circle cx="595" cy="101" r="44" fill="none" stroke="#ffc21a" stroke-width="5" stroke-dasharray="14 8"/>
+  <text x="595" y="114" text-anchor="middle" font-family="Russo One" font-size="36" fill="#24100a">x2</text>
+  <!-- shell -->
+  <circle cx="752" cy="124" r="10" fill="#ffc21a" stroke="#24100a" stroke-width="3"/>
+  <!-- crate -->
+  <path d="M790 40 Q830 0 870 40 Z" fill="#fff"/><path d="M790 40 Q810 22 830 40 Z" fill="#f1e8de"/>
+  <g stroke="#fff" stroke-width="1.5"><line x1="792" y1="40" x2="818" y2="78"/><line x1="868" y1="40" x2="842" y2="78"/></g>
+  <rect x="814" y="76" width="32" height="28" rx="3" fill="#ffc21a" stroke="#24100a" stroke-width="3"/>
+  <path d="M814 90 H846 M830 76 V104" stroke="#24100a" stroke-width="2.5"/>
+  <text x="858" y="98" font-family="Rubik" font-size="18" font-weight="700" fill="#24100a">Kiste</text>
+  <!-- wind -->
+  <g transform="translate(40 40)"><rect width="168" height="44" rx="10" fill="#24100a" opacity=".85"/><text x="16" y="29" font-family="Rubik" font-weight="700" font-size="18" fill="#fff">Wind 12</text><path d="M110 22 H150 M138 12 L152 22 L138 32" stroke="#ffc21a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <!-- tanks -->
+  <line x1="205" y1="268" x2="232" y2="248" stroke="#1b1b1f" stroke-width="6" stroke-linecap="round"/>
+  <use href="#tank" x="172" y="262" width="66" height="37" color="#2f7fe0"/>
+  <line x1="988" y1="244" x2="958" y2="232" stroke="#1b1b1f" stroke-width="6" stroke-linecap="round"/>
+  <use href="#tank" x="955" y="233" width="66" height="37" color="#e8432e"/>
+  <g font-family="Rubik" font-weight="700" font-size="16"><rect x="170" y="310" width="72" height="8" rx="4" fill="#000" opacity=".4"/><rect x="170" y="310" width="62" height="8" rx="4" fill="#5ea4ff"/><rect x="952" y="282" width="72" height="8" rx="4" fill="#000" opacity=".4"/><rect x="952" y="282" width="30" height="8" rx="4" fill="#ff6a55"/></g>
+  <text x="172" y="346" font-family="Rubik" font-size="16" fill="#fff">Du · 58° · Kraft 74</text>
+  <text x="952" y="318" font-family="Rubik" font-size="16" fill="#fff">Bot (Schwer)</text>
+ </svg>
+</header>
+
+<nav class="nav" aria-label="Abschnitte">
+ <a href="#stand">Stand</a><a href="#abgleich">Abgleich</a><a href="#screens">Screens</a><a href="#spiel">Spielregeln</a><a href="#waffen">Waffen</a><a href="#ideen">Eigene Ideen</a><a href="#multi">Multiplayer</a><a href="#bots">Bots</a><a href="#fragen">Offene Fragen</a><a href="#plan">Fahrplan</a>
+</nav>
+
+<main>
+<section class="band" id="stand"><div class="wrap">
+ <h2>Wo wir stehen</h2>
+ <div class="figs" id="figs"></div>
+ <div class="two" style="margin-top:22px">
+  <div class="panel">
+   <h3>GitHub-Zugriff: ja</h3>
+   <p>Die GitHub-CLI auf deinem Rechner ist als <code>JoHallq</code> angemeldet und hat das Recht <code>repo</code>. Ich kann also ein Repository anlegen und dorthin pushen. Ich lege es erst an, wenn du Name und Sichtbarkeit bestätigt hast (siehe offene Fragen).</p>
+   <p class="note">Mit GitHub Pages ist das Spiel nach jedem Push direkt im Browser spielbar, kostenlos und ohne Server.</p>
+  </div>
+  <div class="panel">
+   <h3>Technik-Vorschlag</h3>
+   <p><b>TypeScript + Vite + Canvas 2D</b>, ohne große Game-Engine. Das zerstörbare Gelände ist eine Pixel-Maske, Physik und Explosionen schreiben wir selbst. So behalten wir die volle Kontrolle über jede Waffe.</p>
+   <p><b>Deterministische Simulation</b> mit festem Zufalls-Seed. Damit lassen sich Maps aus dem Editor als kurzer Code teilen. Außerdem rechnet im Multiplayer jeder Browser exakt dasselbe Ergebnis aus.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="abgleich" style="background:var(--soft)"><div class="wrap">
+ <h2>Dein Grundgerüst gegen das Vorbild</h2>
+ <p>Dein Plan deckt den Kern ab. Was fehlt, sind vor allem Regeln, die man im Video kaum sieht: das Zugsystem, Treibstoff, Items, Waffen-Stufen und weitere Map-Objekte. <b>Beschlossen:</b> All diese Punkte kommen mit ins Spiel.</p>
+ <div class="filter" id="filter" role="group" aria-label="Filter"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Bereich</th><th>Status</th><th>Im Vorbild</th><th>Vorschlag für uns</th></tr></thead><tbody id="cmp"></tbody></table></div>
+ <p class="note" style="margin-top:10px">Stand zum Vorbild aus Wiki-Seiten und Spielkenntnis. Einige Details, vor allem wo genau Kisten erscheinen, sind nicht offiziell dokumentiert. Dafür legen wir unten eigene Regeln fest.</p>
+</div></section>
+
+<section class="band" id="screens"><div class="wrap">
+ <h2>Bildschirme und wie sie zusammenhängen</h2>
+ <p>Vom Home-Screen geht alles einen Klick tief.</p>
+ <div class="flow" id="flow"></div>
+</div></section>
+
+<section class="band" id="spiel" style="background:var(--soft)"><div class="wrap">
+ <h2>Spielregeln, die wir festlegen</h2>
+ <div class="two">
+  <div>
+   <h3>Ein Zug</h3>
+   <p><b>Beschlossen:</b> Im Game Creator wählbar.</p>
+   <p><b>Gleichzeitig:</b> Alle zielen mit Zeitlimit (Standard 30 s). Danach fliegen die Schüsse in zufälliger Reihenfolge kurz nacheinander, damit man jeden Treffer sieht.</p>
+   <p><b>Reihum:</b> Ein Panzer nach dem anderen, jeder mit eigenem Timer. Man sieht jeden Schuss sofort und kann direkt darauf reagieren.</p>
+   <p>Pro Zug: fahren mit begrenztem Treibstoff, Winkel und Kraft einstellen, eine Waffe wählen. Eine kurze Vorschau zeigt nur den Anfang der Flugbahn, also bleibt das Treffen eine Kunst.</p>
+   <h3 style="margin-top:18px">Gelände</h3>
+   <p><b>Beschlossen:</b> So wie im Vorbild. Explosionen sprengen runde Krater ins Gelände. Die Erde darüber bleibt stehen, Überhänge und Brücken sind also möglich. Ist unter einem Panzer kein Boden mehr, fällt er nach unten. Manche Waffen bauen Erde auf, statt sie wegzusprengen.</p>
+   <p><b>Beschlossen:</b> Kein Fallschaden. Panzer kleben am Boden und folgen dem Gelände. Ist ein Hang zu steil, kommt man dort einfach nicht weiter.</p>
+  </div>
+  <div>
+   <h3>Map-Objekte und wo sie erscheinen</h3>
+   <div class="scroll"><table class="stack"><thead><tr><th>Objekt</th><th>Wirkung</th><th>Platzierung</th></tr></thead><tbody id="obj"></tbody></table></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="waffen"><div class="wrap">
+ <h2>Waffen: eigene Ideen, jede in drei Stufen</h2>
+ <p><span class="tag t-later">Entscheidung offen</span> Du suchst dir die Waffen noch aus. Bis dahin sind das nur Entwürfe.</p>
+ <p>Ein eigenes Arsenal mit eigenen Namen und eigenem Verhalten statt einer Kopie. Jede Waffe hat Stufe I bis III. Neue Waffen kauft man in der Forschung mit Münzen; die nächste Stufe gibt es entweder per Kauf oder automatisch, wenn die Waffe durch Benutzen genug XP gesammelt hat. Im Match nimmt man ein Loadout von 8 Plätzen mit; die Option „alle Waffen“ hebt die Grenze auf.</p>
+ <div class="wgrid" id="weapons"></div>
+ <p class="note" style="margin-top:10px">16 Startwaffen als Vorschlag. Ziel für Version 1 sind etwa 30, später gern mehr.</p>
+</div></section>
+
+<section class="band" id="ideen" style="background:var(--soft)"><div class="wrap">
+ <h2>Eigene Ideen: sechs sind beschlossen</h2>
+ <div class="ideas" id="ideas"></div>
+</div></section>
+
+<section class="band" id="multi"><div class="wrap">
+ <h2>Multiplayer: Peer-to-Peer, und jeder rechnet mit</h2>
+ <div class="two">
+  <div>
+   <p><b>Beschlossen:</b> Multiplayer gehört von Anfang an zum Plan.</p>
+   <h3>Gegen Cheater gebaut</h3>
+   <p><b>Beschlossen:</b> Peer-to-Peer. Die Browser verbinden sich direkt per WebRTC, es gibt keinen eigenen Spielserver und keine Serverkosten.</p>
+   <p>Jeder Browser schickt nur seine Eingaben: Winkel, Kraft, Waffe und Fahrweg. Alle Mitspieler rechnen damit dieselbe Simulation und vergleichen nach jeder Runde eine Prüfsumme des Spielstands. Weicht einer ab oder schickt Unmögliches (zu viel Treibstoff, nicht freigeschaltete Waffe, Kraft über 100), wird das Match mit Hinweis beendet. Schaden und Leben kann so niemand heimlich ändern.</p>
+   <h3 style="margin-top:18px">Was wir trotzdem brauchen</h3>
+   <p>Zum ersten Kennenlernen braucht WebRTC einen Vermittler. Dafür reicht ein kostenloser öffentlicher Vermittlungsdienst, über den sich die Browser per Match-Code finden; danach läuft alles direkt. Eine Lobby-Liste mit fremden Spielern braucht später einen kleinen eigenen Vermittler. In seltenen Netzwerken (strenge Firmen- oder Mobilfunknetze) klappt die Direktverbindung nicht; dafür bräuchte es ein Relais.</p>
+   <p class="note">Ehrlich gesagt: Münzen und Freischaltungen liegen bei Peer-to-Peer im eigenen Browser und lassen sich dort manipulieren. Im Match fällt das aber auf, weil die anderen nachprüfen.</p>
+  </div>
+  <div>
+   <div class="scroll"><table class="stack"><thead><tr><th>Funktion</th><th>Wann</th></tr></thead><tbody id="mpT"></tbody></table></div>
+   <p class="note" style="margin-top:10px">Alle Modi und Optionen aus dem Game Creator gelten auch online, inklusive Zugsystem gleichzeitig oder reihum.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="bots" style="background:var(--soft)"><div class="wrap">
+ <h2>Bots: gleiche Physik, unterschiedlich genau</h2>
+ <p><b>Beschlossen:</b> Bots mit eigener Persönlichkeit. Ein Bot probiert intern viele Schüsse durch und nimmt den besten. Die Schwierigkeit legt fest, wie viel Streuung er danach draufrechnet und wie schlau er Waffen, Kisten und Deckung nutzt. Dazu bekommt jeder Bot eine Persönlichkeit.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Stufe</th><th>Zielfehler</th><th>Waffenwahl</th><th>Bewegung</th><th>Nutzt Wind / x2 / Kisten</th></tr></thead><tbody id="botT"></tbody></table></div>
+</div></section>
+
+<section class="band" id="fragen"><div class="wrap">
+ <h2>Offene Fragen: tipp an, was dir passt</h2>
+ <p>Wenn du fertig bist, kopiere deine Antworten und füge sie im Chat ein. Die Empfehlung steht jeweils darunter.</p>
+ <div class="dec" id="dec"></div>
+ <div class="gh" style="margin-top:16px"><button id="copy" type="button">Antworten kopieren</button><span id="copied" aria-live="polite"></span></div>
+</div></section>
+
+<section class="band" id="plan" style="background:var(--soft)"><div class="wrap">
+ <h2>Fahrplan in fünf Etappen</h2>
+ <div class="road" id="road"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap note">
+ Quellen zum Vorbild: <a href="https://shellshocklive.gamepedia.com/Items?diff=9703">Wiki: Items</a> · <a href="https://shellshocklive.gamepedia.com/Modes?oldid=9669">Wiki: Modi</a> · <a href="https://shellshocklive.gamepedia.com/File:Patch_1.0_Attack_Drones.png">Wiki: Patch 1.0 (Bumper, Portale, Schwarze Löcher, Drohnen)</a> · <a href="https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/ShellShockLive">TV Tropes</a>. Tank Shock wird ein eigenes Spiel im selben Genre, mit eigener Grafik, eigenen Namen und eigenen Waffen.
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TAG={ok:['geplant','t-ok'],half:['teilweise','t-half'],miss:['neu dazu','t-miss'],new:['Plus von uns','t-new'],later:['ganz am Ende','t-later']};
+const cmp=[
+ ['Singleplayer gegen Bots','ok','Übungsmatches gegen Bots','Game Creator mit allen Optionen, siehe Screens'],
+ ['Karriere gegen Bots','new','Kein echter Story-Modus, Fortschritt nur über Level','Weltkarte mit Missionen, Sternen und Boss-Panzern'],
+ ['Modi: Alle gegen alle, Teams, Juggernaut','ok','Deathmatch (FFA, Teams), Juggernaut','Wie geplant'],
+ ['Punkte-Modus','miss','Schaden zählt als Punkte statt Überleben','Leicht nachzurüsten, gut für Karriere-Missionen'],
+ ['Spaßmodi (Panzer-Fußball, Portal-Abpraller)','later','Mehrere Sondermodi','Noch nicht umsetzen: kommt ganz ans Ende, nach Etappe 5'],
+ ['Wind','ok','Wind pro Runde','Stärke pro Runde neu; an/aus und max. Stärke im Game Creator und in der Multiplayer-Lobby'],
+ ['Alle Waffen oder nur gelevelte','ok','Lobby-Option','Wie geplant, plus Option „Zufalls-Loadout“'],
+ ['Vorgefertigte Maps','ok','Viele Gelände-Typen','8 bis 10 Maps zum Start'],
+ ['Zufallsgenerierte Maps','miss','Gelände wird oft generiert','Generator mit Seed, Maps teilbar per Code'],
+ ['Zerstörbares Gelände','half','Kernmechanik','Wie im Vorbild: Krater werden ausgesprengt, Überhänge bleiben stehen, Panzer fallen, wenn der Boden weg ist; kein Fallschaden'],
+ ['Bots mit Schwierigkeitsgraden','ok','Mehrere Stufen','4 Stufen plus Persönlichkeit'],
+ ['Barrieren (Bumper)','ok','Lila Striche und Kreise in der Luft, Schüsse prallen ab','Wie im Vorbild: lila Striche (auch schräg) und Kreise, zufällig platziert, Geschosse prallen ab'],
+ ['x2-Felder','ok','Bonus-Felder in der Luft, teils über mehrere Runden','x2 und x3, siehe Spielregeln'],
+ ['Portale, Schwarze Löcher, Drohnen','miss','Weitere Map-Objekte','Portale in Etappe 2, der Rest später'],
+ ['Versorgungskisten','ok','Fallen herab, geben zufällige Waffe','Komplett zufällig; 50/50 liegend am Boden oder fliegend am Fallschirm'],
+ ['Fahren','ok','Bewegung pro Zug','Treibstoff pro Zug; Panzer kleben am Boden, zu steile Hänge kommt man nicht hoch'],
+ ['Treibstoff-Limit','miss','Begrenzt das Fahren','Ja, plus Waffen, die Treibstoff geben'],
+ ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Beides als Option: alle gleichzeitig oder reihum, jeweils mit Timer'],
+ ['Zielhilfe','miss','Kurze Flugbahn-Vorschau','Vorschau einstellbar: aus, kurz, lang (Training)'],
+ ['Viele Waffen','ok','Sehr großes Arsenal','Eigenes Arsenal, 30 zum Start'],
+ ['Waffen-Stufen und Loadout','miss','Waffen werden verbessert, begrenzte Plätze','Stufe I bis III, 8 Plätze; als Einstellung auch zufälliges Loadout'],
+ ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild, Sprung, Reparatur, Radar'],
+ ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Neue Waffen kaufen; Stufen per Münzen oder XP; Münzen nur aus dem Spiel, kein Echtgeld'],
+ ['Skilltree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','Wie im Vorbild: Skillpunkt pro Level. Äste: Panzerung (mehr Leben), Ketten (mehr Treibstoff, steiler fahren), Glück (bessere Kisten), Feuerkraft (etwas mehr Schaden). Im Game Creator und in der Lobby abschaltbar für faire Matches'],
+ ['Panzer anpassen','miss','Panzer-Designs','Garage: Farben, Rumpf, Rohr, Spur'],
+ ['Multiplayer','ok','Online-Lobbys, aber Cheater ein bekanntes Problem','Peer-to-Peer, alle rechnen nach und vergleichen, siehe Multiplayer'],
+ ['Sound, Musik, Effekte','miss','Ja','Ab Phase 4'],
+ ['Tutorial','miss','Kurze Einführung','Erste Karriere-Mission ist das Tutorial'],
+ ['Einstellungen','miss','Audio, Grafik, Steuerung','Eigener Screen, Speicherstand im Browser']
+];
+let flt='all';
+const drawCmp=()=>{$('cmp').innerHTML=cmp.filter(r=>flt==='all'||r[1]===flt).map(r=>`<tr><td><b>${esc(r[0])}</b></td><td><span class="tag ${TAG[r[1]][1]}">${TAG[r[1]][0]}</span></td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')};
+const cnt=k=>cmp.filter(r=>r[1]===k).length;
+$('filter').innerHTML=[['all','Alle'],['ok','geplant'],['half','teilweise'],['miss','neu dazu'],['new','Plus von uns'],['later','ganz am Ende']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${k==='all'}">${l} (${k==='all'?cmp.length:cnt(k)})</button>`).join('');
+$('filter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;flt=b.dataset.f;for(const x of $('filter').children)x.setAttribute('aria-pressed',x===b);drawCmp()});
+drawCmp();
+$('figs').innerHTML=[[cnt('ok')+cnt('new'),'Punkte schon in deinem Plan'],[cnt('miss')+cnt('half'),'kamen durch den Abgleich dazu'],['6','eigene Ideen beschlossen'],['3.','Etappe: Multiplayer online']].map(([n,l])=>`<div class="fg"><b>${n}</b><span>${l}</span></div>`).join('');
+
+const flow=[
+ ['Home','Start, Profil-Level, Münzen',['Weiter zu allen Bereichen','Profil und Fortschritt']],
+ ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugsystem: gleichzeitig oder reihum','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: alle, eigenes Loadout oder zufällig','Skilltree-Boni an/aus','Zug-Timer, Leben, Runden']],
+ ['Karriere','Weltkarte mit Missionen',['Gebiete mit Boss am Ende','Mond- und Nacht-Gebiete','Belohnt Münzen und Forschung']],
+ ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis III: kaufen oder per XP aufsteigen','Waffen sammeln XP, wenn man sie benutzt','Skilltree: 1 Skillpunkt pro Level, Äste Panzerung, Ketten, Glück, Feuerkraft','Items und Panzer-Teile']],
+ ['Garage','Panzer gestalten',['Farbe, Rumpf, Rohr, Spur','Loadout zusammenstellen']],
+ ['Match','Das Spiel selbst',['HUD: Leben, Treibstoff, Wind, Timer','Winkel, Kraft, Waffenleiste','Pause und Aufgeben']],
+ ['Ergebnis','Nach dem Match',['Platzierung, Schaden, Trickshots','XP und Münzen, Trickshot-Bonus','Nochmal spielen']],
+ ['Einstellungen','Für alle Bereiche',['Lautstärke, Grafik, Steuerung','Sprache, Speicherstand zurücksetzen']],
+ ['Map-Editor','Eigene Maps bauen',['Nur Gelände malen','Objekte wie Bumper und x2 kommen im Match zufällig dazu','Als Code teilen']],
+ ['Multiplayer','Online spielen',['Schnelles Match','Lobby-Liste','Privates Match per Code','Freie Plätze mit Bots füllen']]
+];
+$('flow').innerHTML=flow.map(([t,s,l,mp])=>`<div class="scr${mp?' mp':''}"><h3>${t}</h3><div class="cat">${s}</div><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+
+const obj=[
+ ['Bumper','Lila Strich oder Kreis in der Luft, Geschosse prallen davon ab, unzerstörbar','Wie im Vorbild: zufällig verteilt; Striche in verschiedenen Längen und Winkeln, Kreise in verschiedenen Größen'],
+ ['x2 / x3-Feld','Ein Schuss durch das Feld macht doppelten bzw. dreifachen Schaden','Jede Runde 40 % Chance, in der Luft zwischen zwei Gegnern; bleibt 1 bis 3 Runden'],
+ ['Versorgungskiste','Treffen oder hinfahren gibt eine zufällige Waffe oder Item','Komplett zufällig: ob, wann und wo. 50/50 liegend am Boden (hinfahren oder treffen) oder fliegend am Fallschirm (treffen, der Wind treibt sie ab)'],
+ ['Portal-Paar','Geschoss tritt am anderen Portal aus','Phase 2, fest oder zufällig, immer paarweise'],
+ ['Schwerkraft-Loch','Zieht Geschosse an','Später, Sondermaps']
+];
+$('obj').innerHTML=obj.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const ico={
+ arc:'<path d="M8 46 Q28 0 48 40" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="48" cy="40" r="6" fill="#ffc21a"/>',
+ fan:'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 5"><path d="M8 46 Q24 4 40 36"/><path d="M8 46 Q28 2 50 38"/><path d="M8 46 Q20 10 30 34"/></g>',
+ bounce:'<path d="M6 20 Q14 48 22 48 Q30 18 38 48 Q44 30 50 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="46" r="5" fill="#ffc21a"/>',
+ drill:'<path d="M0 30 H56" stroke="currentColor" stroke-width="2" opacity=".5"/><path d="M28 6 V46" stroke="currentColor" stroke-width="3" stroke-dasharray="3 4"/><path d="M22 40 L28 52 L34 40 Z" fill="#ffc21a"/>',
+ beam:'<path d="M6 40 L52 14" stroke="#ffc21a" stroke-width="6" stroke-linecap="round"/><path d="M6 40 L52 14" stroke="currentColor" stroke-width="2"/>',
+ wall:'<path d="M6 48 Q28 12 50 48 Z" fill="#ffc21a"/><path d="M0 48 H56" stroke="currentColor" stroke-width="3"/>',
+ rain:'<g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6 L8 18"/><path d="M28 10 L24 22"/><path d="M44 4 L40 16"/><path d="M20 26 L16 38"/><path d="M38 28 L34 40"/></g><path d="M0 50 H56" stroke="#ffc21a" stroke-width="4"/>',
+ bolt:'<path d="M30 4 L16 30 H28 L22 52 L42 22 H30 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ burst:'<circle cx="28" cy="28" r="8" fill="#ffc21a"/><g stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M28 6 V14M28 42 V50M6 28 H14M42 28 H50M12 12 L18 18M38 38 L44 44M44 12 L38 18M12 44 L18 38"/></g>',
+ heal:'<rect x="10" y="10" width="36" height="36" rx="8" fill="#ffc21a"/><path d="M28 18 V38 M18 28 H38" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>',
+ boom:'<path d="M10 40 Q28 4 46 40" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="2 5"/><path d="M46 40 Q30 50 14 44" fill="none" stroke="#ffc21a" stroke-width="3"/>',
+ mine:'<path d="M0 46 H56" stroke="currentColor" stroke-width="3"/><path d="M16 46 Q28 28 40 46 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2"/><circle cx="28" cy="34" r="2" fill="currentColor"/>'
+};
+const W=[
+ ['Hammer','Direkt','arc','Solider Standardschuss.','I: klein · II: mehr Radius · III: zwei Schüsse'],
+ ['Fächer','Direkt','fan','Drei Geschosse fächern sich auf.','I: 3 · II: 5 · III: 7 Geschosse'],
+ ['Mutterkorn','Cluster','burst','Teilt sich am höchsten Punkt in kleine Bomben.','I: 4 · II: 6 · III: 9 Splitter'],
+ ['Flummi','Abpraller','bounce','Hüpft mehrmals und explodiert am Ende.','I: 2 · II: 4 · III: 6 Sprünge, jeder explodiert'],
+ ['Maulwurf','Bohrer','drill','Bohrt durch Erde, explodiert darunter.','I: kurz · II: lang · III: Unterbodentreffer x1,5'],
+ ['Laserlanze','Strahl','beam','Gerade Linie ohne Schwerkraft, kurze Reichweite.','I: kurz · II: mittel · III: prallt an Bumpern mehrfach ab'],
+ ['Erdwall','Bauen','wall','Wirft einen Erdhügel als Deckung auf.','I: klein · II: groß · III: härtere Erde'],
+ ['Sternschnuppen','Luftschlag','rain','Markierung, danach regnet es von oben.','I: 4 · II: 7 · III: 10 Einschläge'],
+ ['Kettenblitz','Spezial','bolt','Springt vom Ziel auf den nächsten Panzer.','I: 1 · II: 2 · III: 3 Sprünge'],
+ ['Bumerang','Spezial','boom','Fliegt raus und dreht gegen den Wind zurück.','I: 1 · II: 2 Treffer · III: Rückweg doppelt'],
+ ['Tretmine','Falle','mine','Liegt still, explodiert, wenn jemand drüberfährt.','I: 1 · II: 2 · III: 3 Minen'],
+ ['Feuerwalze','Fläche','burst','Hinterlässt eine Feuerlache, die 2 Runden brennt.','I: klein · II: breit · III: 3 Runden'],
+ ['Steuerrakete','Gelenkt','arc','Lässt sich im Flug mit Pfeiltasten lenken.','I: wenig Sprit · II: mehr · III: Boost'],
+ ['Rammbock','Rückstoß','beam','Wenig Schaden, schiebt Panzer weit weg.','I: weit · II: weiter · III: Wand-Bonus'],
+ ['Sprungschuss','Mobilität','boom','Teleportiert dich an den Einschlagsort.','I: kein Schaden · II: kleiner Knall · III: großer Knall'],
+ ['Reparaturdrohne','Support','heal','Heilt dich oder ein Teammitglied.','I: 15 · II: 25 · III: 35 Leben']
+];
+$('weapons').innerHTML=W.map(w=>`<div class="wp"><svg viewBox="0 0 56 56" aria-hidden="true">${ico[w[2]]}</svg><div><div class="cat">${w[1]}</div><h3>${w[0]}</h3><div>${w[3]}</div><small>${w[4]}</small></div></div>`).join('');
+
+const ideas=[
+ ['Karriere als Weltkarte',1,'Gebiete wie Wüste, Eis, Vulkan, Mond und Nacht, jeweils mit Boss-Panzer, der Sonderregeln hat, zum Beispiel einen Schild, der erst geknackt werden muss.'],
+ ['Trickshot-Bonus',1,'Extra-XP für Abpraller, Treffer durch x2 plus Portal, weite Treffer oder Treffer aus der Luft. Ein Schriftzug feiert den Schuss.'],
+ ['Mond- und Nacht-Maps',1,'Mond mit wenig Schwerkraft, Nacht nur mit Leuchtspur und kurzem Aufblitzen bei Explosionen.'],
+ ['Steigende Lava',1,'Sudden-Death-Option: Ab Runde X steigt Lava. Wer unten steht, muss fahren.'],
+ ['Map-Editor',1,'Nur das Gelände malen und als Code teilen.'],
+ ['Bot-Persönlichkeiten',1,'Der Scharfschütze zielt genau, der Baumeister mauert sich ein, der Raufbold fährt nah ran.'],
+ ['Sterne-Ziele pro Mission',0,'Gewinnen, unter 5 Zügen bleiben, nur mit Bohrern treffen.'],
+ ['Tägliche Challenge',0,'Gleicher Seed für alle: gleiche Map, gleicher Wind, gleiche Bots.'],
+ ['Replays und Killcam',0,'Der finale Treffer läuft in Zeitlupe nochmal.'],
+ ['Hot-Seat zu zweit',0,'Zwei Menschen an einem Rechner.'],
+ ['Panzer-Klassen',0,'Schwer, leicht, Ingenieur mit eigenen Stärken.'],
+ ['Waffen-Draft',0,'Vor dem Match wählen alle reihum Waffen aus einem Pool.']
+];
+$('ideas').innerHTML=ideas.map(([t,on,d])=>`<div class="idea${on?'':' later'}"><span class="tag ${on?'t-new':'t-later'}">${on?'Beschlossen':'Vielleicht später'}</span><h3 style="margin-top:8px">${t}</h3><div>${d}</div></div>`).join('');
+
+const bots=[
+ ['Leicht','große Streuung, ±8°','zufällig','kaum','nein'],
+ ['Mittel','±4°','passend zur Distanz','weicht Kratern aus','Wind ja'],
+ ['Schwer','±1,5°','beste Erwartung','sucht Deckung und Höhe','Wind, x2, Kisten'],
+ ['Unmöglich','fast null','beste plus Kombos','optimal','alles, inkl. Abpraller']
+];
+$('botT').innerHTML=bots.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('');
+
+const Q=[
+ ['name','Wie heißt das Spiel und das Repository?',['Tank Shock','Anderer Name'],'Tank Shock, Repository „tank-shock“'],
+ ['vis','Repository öffentlich oder privat?',['Öffentlich','Privat'],'Öffentlich: GitHub Pages ist dann ohne Kosten spielbar'],
+ ['look','Grafikstil?',['Flach mit Vektor-Look','Pixel-Art','Comic mit Konturen'],'Flach mit Vektor-Look, wie die Szene oben'],
+ ['ctl','Steuerung?',['Maus und Tastatur','Zusätzlich Touch fürs Handy'],'Maus und Tastatur zuerst, Touch in Phase 4'],
+ ['lang','Sprache im Spiel?',['Deutsch','Englisch','Beides'],'Beides, mit Deutsch als Start'],
+ ['host','Wie finden sich die Spieler online?',['Nur per Match-Code','Code und Lobby-Liste'],'Erst nur per Match-Code über einen kostenlosen Vermittler; die Lobby-Liste mit eigenem kleinen Vermittler danach'],
+ ['acc','Brauchen Spieler ein Konto?',['Nein, nur Spielername','Ja, mit Login'],'Erst nur Spielername; Konten mit Login, wenn Ranglisten kommen'],
+ ['first','Was soll als Erstes spielbar sein?',['1 gegen 1 Bot, 5 Waffen','Direkt mit Game Creator'],'1 gegen 1 Bot, 5 Waffen: schnell etwas zum Anfassen']
+];
+let ans={};try{ans=JSON.parse(localStorage.getItem('ts-ans')||'{}')}catch(e){}
+const drawQ=()=>{$('dec').innerHTML=Q.map(([id,q,o,r])=>`<div class="q"><p><b>${q}</b></p><div class="opts">${o.map(x=>`<button type="button" data-q="${id}" data-v="${esc(x)}" aria-pressed="${ans[id]===x}">${esc(x)}</button>`).join('')}</div><div class="rec">Empfehlung: ${r}</div></div>`).join('')};
+drawQ();
+$('dec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ans[b.dataset.q]=b.dataset.v;try{localStorage.setItem('ts-ans',JSON.stringify(ans))}catch(x){}drawQ()});
+$('copy').addEventListener('click',async()=>{const t=Q.map(([id,q])=>`${q} ${ans[id]||'(offen)'}`).join('\n');try{await navigator.clipboard.writeText(t);$('copied').textContent='Kopiert. Einfach im Chat einfügen.'}catch(e){$('copied').textContent='Kopieren ging nicht. Schreib mir die Antworten kurz im Chat.'}});
+
+const road=[
+ ['Kern','Zerstörbares Gelände wie im Vorbild, Physik, 1 gegen 1 Bot, 5 Waffen, Wind, Fahren, Simulation servertauglich'],
+ ['Modi und Map','Game Creator, FFA, Teams, Juggernaut, Kisten, x2, Bumper, Portale, mehr Waffen'],
+ ['Multiplayer','Peer-to-Peer per WebRTC, Privates Match per Code, Prüfsummen gegen Cheats, Lobbys, Bots füllen auf'],
+ ['Karriere','Weltkarte, Forschung, Garage, Speicherstand, Items'],
+ ['Feinschliff','Sound, Effekte, Map-Editor, Touch, Tutorial, Mond- und Nacht-Maps, Ranglisten'],
+ ['Danach','Spaßmodi wie Panzer-Fußball und Portal-Abpraller']
+];
+const mpT=[
+ ['Privates Match per Code mit Freunden','Etappe 3'],
+ ['Lobby-Optionen wie im Game Creator, inkl. Wind an/aus und Stärke','Etappe 3'],
+ ['Lobby-Liste und schnelles Match','Etappe 3'],
+ ['Freie Plätze mit Bots füllen','Etappe 3'],
+ ['Wiederverbinden nach Abbruch, Bot übernimmt bei AFK','Etappe 3'],
+ ['Schnell-Chat und Emotes (feste Sätze)','Etappe 3'],
+ ['Konten, Fortschritt auf allen Geräten','Etappe 5'],
+ ['Rangliste und Matchmaking nach Stärke','Etappe 5'],
+ ['Zuschauen bei laufenden Matches','Später']
+];
+$('mpT').innerHTML=mpT.map(r=>`<tr><td>${r[0]}</td><td style="white-space:nowrap">${r[1]}</td></tr>`).join('');
+$('road').innerHTML=road.map(([t,d],i)=>`<div class="ph"><div class="cat">Etappe ${i+1}</div><h3>${t}</h3><ul>${d.split(', ').map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+}
+</script>
+</body>
+</html>
