@@ -49,6 +49,10 @@ export interface Tank {
   weapon: number;
   hp: number;
   maxHp: number;
+  /** Rüstung (Schild-Leiste): fängt Schaden vor den Leben ab, höchstens maxArmor. */
+  armor: number;
+  /** Höchste Rüstung: 40 % der maximalen Leben. */
+  maxArmor: number;
   /** Ist der zerstörte Panzer schon explodiert? Danach ist er aus dem Spiel. */
   exploded: boolean;
 }
@@ -67,6 +71,8 @@ export function createTank(id: number, team: number, col: number, terrain: Terra
     power: 70,
     weapon: 0,
     hp: 200,
+    armor: 0,
+    maxArmor: 80,
     maxHp: 200,
     exploded: false,
   };
@@ -210,8 +216,15 @@ export function unbury(t: Tank, terrain: Terrain): boolean {
   return true;
 }
 
+/** Schaden nehmen: erst die Rüstung, dann die Leben. */
+export function takeDamage(t: Tank, damage: number): void {
+  const absorbed = Math.min(t.armor, damage);
+  t.armor -= absorbed;
+  t.hp = Math.max(0, t.hp - (damage - absorbed));
+}
+
 export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
-  h.int(t.weapon);
+  h.int(t.weapon).int(t.armor).int(t.maxArmor);
 }

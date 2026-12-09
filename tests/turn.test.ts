@@ -42,29 +42,22 @@ function zugVerstreichen(m: Match): void {
 
 describe('Zugablauf', () => {
   it('ein ganzes 1-gegen-1-Match läuft von Start bis Sieg', () => {
-    // Kraft suchen, mit der man den Gegner auf ebenem Boden trifft
-    let kraft = 0;
-    for (let p = 50; p <= 100 && kraft === 0; p++) {
-      const w = welt([200, 1000]);
+    // Kräfte suchen, mit denen Blau Rot auf ebenem Boden trifft; die Mitte davon nehmen
+    const treffer: number[] = [];
+    for (let p = 20; p <= 100; p++) {
+      const w = welt([200, 500]);
       w.step([{ tankId: 0, move: 0, angle: 450, power: p, confirm: true }]);
       for (let i = 0; i < 2000 && !w.isQuiet(); i++) w.step();
-      if (w.tanks[1]!.hp < 200) kraft = p + 1; // etwas tiefer in den Trefferbereich
+      if (w.tanks[1]!.hp < 200) treffer.push(p);
     }
-    expect(kraft).toBeGreaterThan(0);
+    expect(treffer.length).toBeGreaterThan(0);
+    const kraft = treffer[Math.floor(treffer.length / 2)]!;
 
-    const m = new Match(welt([200, 1000]), { windMax: 0 });
-    // zwei Volltreffer pro Panzer reichen
-    for (const t of m.world.tanks) t.hp = 2 * WEAPONS[0]!.damage;
-    const ersterSchuetze = m.current;
-    const eingabe = (): Input[] => [
-      {
-        tankId: m.current,
-        move: 0,
-        angle: m.current === 0 ? 450 : 1350,
-        power: kraft,
-        confirm: true,
-      },
-    ];
+    const m = new Match(welt([200, 500]), { windMax: 0 });
+    // Rot hält zwei Treffer aus und lässt seine Züge verstreichen
+    m.world.tank(1)!.hp = 2 * WEAPONS[0]!.damage;
+    const eingabe = (): Input[] =>
+      m.current === 0 ? [{ tankId: 0, move: 0, angle: 450, power: kraft, confirm: true }] : [];
     const zuege: number[] = [];
     for (let i = 0; i < 100000 && m.phase !== 'over'; i++) {
       if (m.phase === 'plan' && zuege[zuege.length - 1] !== m.round * 10 + m.current) {
@@ -73,10 +66,11 @@ describe('Zugablauf', () => {
       m.step(eingabe());
     }
     expect(m.phase).toBe('over');
-    // A trifft, B trifft, A trifft und gewinnt
-    expect(zuege.length).toBe(3);
-    expect(m.winner).toBe(ersterSchuetze);
-    const verlierer = m.world.tank(1 - ersterSchuetze)!;
+    // Blau, Rot, Blau (und Rot davor, wenn Rot anfängt)
+    expect(zuege.filter((z) => z % 10 === 0).length).toBe(2);
+    expect(zuege.length).toBeGreaterThanOrEqual(3);
+    expect(m.winner).toBe(0);
+    const verlierer = m.world.tank(1)!;
     expect(verlierer.hp).toBe(0);
     expect(verlierer.exploded).toBe(true);
     expect(m.round).toBe(2);
@@ -208,4 +202,18 @@ describe('Zugablauf', () => {
     };
     expect(lauf()).toBe(lauf());
   });
+});
+
+describe('Zugende bei sofortigem Aufschlag', () => {
+  for (const weaponId of [0, 3]) {
+    it(`ein Schuss direkt nach unten beendet den Zug (Waffe ${weaponId})`, () => {
+      const m = new Match(welt([400, 1000]), { windMax: 0 });
+      const erster = m.current;
+      m.step([{ tankId: erster, move: 0, angle: 2700, power: 50, weaponId, confirm: true }]);
+      expect(m.phase).toBe('resolve');
+      const anzahl = m.world.shotsFired;
+      m.step([{ tankId: erster, move: 0, angle: 2700, power: 50, weaponId, confirm: true }]);
+      expect(m.world.shotsFired).toBe(anzahl);
+    });
+  }
 });

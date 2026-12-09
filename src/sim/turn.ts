@@ -74,8 +74,10 @@ export class Match {
   step(inputs: readonly Input[] = []): void {
     const w = this.world;
     if (this.phase === 'plan') {
+      const shots = w.shotsFired;
       w.step(inputs.filter((i) => i.tankId === this.current));
-      if (w.projectiles.length > 0) this.startResolve();
+      // auch ein Schuss, der noch im selben Tick aufschlägt (z. B. direkt in den Boden), beendet den Zug
+      if (w.shotsFired > shots) this.startResolve();
       else if (--this.timer <= 0) this.startResolve();
       return;
     }

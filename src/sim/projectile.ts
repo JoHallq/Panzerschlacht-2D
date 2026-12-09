@@ -9,17 +9,17 @@
  */
 import { FP_ONE, clamp, isqrt, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
-import { TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
+import { TANK_HALF_W, takeDamage, tankCol, tankFoot, type Tank } from './tank';
 import type { Terrain } from './terrain';
 import { FAR_DISTANCE, type TerrainEffect, type WeaponDef } from './weapons';
 
 export const SUB_ONE = 4096;
-/** Schwerkraft in 1/4096 Pixel pro Tick² (etwa 0,1 px). */
-export const GRAVITY = 405;
+/** Schwerkraft in 1/4096 Pixel pro Tick² (etwa 0,05 px). Halbiert für doppelte Flugweite (Wunsch des Nutzers). */
+export const GRAVITY = 203;
 /** Geschwindigkeit pro Kraftpunkt in 1/4096 Pixel pro Tick. Kraft 100 = etwa 12,6 px pro Tick. */
 export const SPEED_PER_POWER = 516;
-/** Windbeschleunigung pro Windstufe in 1/4096 Pixel pro Tick². */
-export const WIND_ACCEL = 2;
+/** Windbeschleunigung pro Windstufe in 1/4096 Pixel pro Tick². Mit der Schwerkraft halbiert. */
+export const WIND_ACCEL = 1;
 /** Höchste Windstärke (Betrag). Später im Game Creator einstellbar. */
 export const WIND_MAX = 20;
 /** So weit reicht die unsichtbare Abprallwand über das Gelände am Rand, in Pixeln. */
@@ -282,7 +282,7 @@ export function explode(
   for (const t of tanks) {
     if (t.hp <= 0) continue;
     const dmg = damageAt(blast, distanceToTank(t, x, y));
-    if (dmg > 0) t.hp = Math.max(0, t.hp - dmg);
+    if (dmg > 0) takeDamage(t, dmg);
   }
   if (blast.terrain === 'destroy') terrain.carve(x, y, blast.radius);
   else if (blast.terrain === 'build') terrain.fill(x, y, blast.radius);

@@ -9,6 +9,7 @@ import {
   drive,
   isSupported,
   refuel,
+  takeDamage,
   tankCol,
   tankFoot,
   type Tank,
@@ -250,5 +251,22 @@ describe('Panzer werden nie verschüttet', () => {
     w.step();
     expect(tankFoot(t)).toBe(280);
     expect(isSupported(t, w.terrain)).toBe(true);
+  });
+});
+
+describe('Rüstung', () => {
+  it('fängt Schaden vor den Leben ab', () => {
+    const terrain = gelaende(() => 300);
+    const t = createTank(0, 0, 400, terrain);
+    expect(t.maxArmor).toBe(Math.floor((t.maxHp * 40) / 100));
+    t.armor = 15;
+    takeDamage(t, 10);
+    expect(t.armor).toBe(5);
+    expect(t.hp).toBe(200);
+    takeDamage(t, 30);
+    expect(t.armor).toBe(0);
+    expect(t.hp).toBe(175);
+    takeDamage(t, 500);
+    expect(t.hp).toBe(0);
   });
 });

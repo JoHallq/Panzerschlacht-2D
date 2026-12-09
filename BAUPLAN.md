@@ -229,7 +229,8 @@ Ursprünglicher Auftrag:
 ### 1.8 Fünf Waffen als Daten ✅ erledigt
 - Daten in `src/sim/weapons/index.ts` (`WEAPONS`, `WeaponDef`). Bausteine in `src/sim/projectile.ts`: `count` und `spread` (Fächer), `interval` (Salve), `speed` (fest statt aus der Kraft), `gravity`, `windproof`, `bounces`, `terrain` (`destroy`, `none`, `build`), `damageFar` (Schaden steigt mit der Flugweite). Neue Waffen brauchen nur einen Eintrag, solange die Bausteine reichen.
 - `fire` liefert alle Geschosse eines Schusses, `World.trails` hält je Panzer eine Spur pro Geschoss. Die Waffe kommt über `Input.weaponId` und steht in `Tank.weapon`. Der vorläufige `DEFAULT_SHOT` ist weg, die Tests nutzen die Knallerbse.
-- HUD: Waffenleiste unten (`src/render/weaponBar.ts`), Tasten 1 bis 5 oder Klick. Im Zielkreis bleibt die Stellung des letzten Schusses als grauer Kegel stehen (Wunsch des Nutzers).
+- HUD: Leiste unten (`src/render/panel.ts`) mit Leben x/y, Rüstung x/y, Items (vorbereitet, Anzahl 0), Waffen (Tasten 1 bis 5 oder Klick) und großem rotem Feuer-Knopf. Im Zielkreis bleibt die Stellung des letzten Schusses als grauer Kegel stehen (Wunsch des Nutzers).
+- Nachträge nach 1.8: Schwerkraft halbiert (`GRAVITY` 203, doppelte Flugweite) und Wind mit (`WIND_ACCEL` 1). `Tank.armor`/`maxArmor` (Rüstung = Schild-Leiste, 40 % der Leben), `takeDamage` zieht erst Rüstung ab. `World.shotsFired` zählt Schüsse: Der Zugablauf endet auch, wenn ein Schuss noch im selben Tick aufschlägt (vorher konnte man nach unten endlos schießen).
 - Festgelegte Werte stehen im Design-Dokument (Abschnitt Waffen). Mit 200 HP und 10 bis 30 Schaden pro Treffer dauert ein Match lange; das beim Abnehmen (1.12) mit dem Nutzer justieren.
 
 Ursprünglicher Auftrag:

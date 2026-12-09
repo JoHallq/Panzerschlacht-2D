@@ -9,4 +9,10 @@ export const TEXTE = {
   gewinnt: (team: string) => `${team} GEWINNT`,
   unentschieden: 'UNENTSCHIEDEN',
   neuesMatch: 'Enter: neues Match',
+  leben: 'LEBEN',
+  ruestung: 'RÜSTUNG',
+  feuer: 'FEUER',
+  feuerTaste: 'LEERTASTE',
+  /** Items in der Leiste unten (kommen in Etappe 2). */
+  items: ['Schild', 'Sprung', 'Reparatur', 'Radar'],
 } as const;

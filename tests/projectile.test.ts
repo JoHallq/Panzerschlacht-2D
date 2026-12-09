@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPONS } from '../src/sim/weapons';
-import { WALL_ABOVE, damageAt, distanceToTank, muzzle } from '../src/sim/projectile';
+import { GRAVITY, WALL_ABOVE, damageAt, distanceToTank, muzzle } from '../src/sim/projectile';
 import { Rng } from '../src/sim/rng';
 import { createTank, tankCol, tankFoot } from '../src/sim/tank';
 import { DIRT, ROCK, ROCK_H, Terrain } from '../src/sim/terrain';
@@ -59,9 +59,9 @@ describe('Schuss und Flugbahn', () => {
     const w = welt([200]);
     schuss(w, 0, 450, 60);
     const e = letzteExplosion(w);
-    // v = 60 · 516 / 4096 px/Tick, g = 405 / 4096 px/Tick², Weite v²/g, Start 13 px über dem Boden
+    // v = 60 · 516 / 4096 px/Tick, g = GRAVITY / 4096 px/Tick², Weite v²/g, Start 13 px über dem Boden
     const v = (60 * 516) / 4096;
-    const g = 405 / 4096;
+    const g = GRAVITY / 4096;
     // Start 13 px über dem Boden und ganze Ticks: ein paar Prozent Abweichung sind normal
     expect(Math.abs(e.x - (200 + 11 + (v * v) / g))).toBeLessThan(40);
     expect(e.y).toBeGreaterThanOrEqual(BODEN);
@@ -104,7 +104,7 @@ describe('Schuss und Flugbahn', () => {
   it('kann den Gegner treffen, ein Volltreffer macht vollen Schaden', () => {
     // passende Kraft suchen, wie ein Spieler, der nachjustiert
     let besterSchaden = 0;
-    for (let power = 50; power <= 100; power++) {
+    for (let power = 20; power <= 100; power++) {
       const w = welt([200, 1000]);
       schuss(w, 0, 450, power);
       besterSchaden = Math.max(besterSchaden, w.tanks[1]!.maxHp - w.tanks[1]!.hp);

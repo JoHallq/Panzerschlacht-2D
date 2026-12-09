@@ -19,7 +19,7 @@ import { zeichneExplosion, zeichneGeschoss, zeichneLeben, zeichneSpur } from './
 import { Stage } from './render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
-import { waffeBeiPunkt, waffenFelder, zeichneWaffenleiste } from './render/weaponBar';
+import { panelLayout, panelTreffer, zeichnePanel } from './render/panel';
 
 // Demo für Schritt 1.7: 1 gegen 1 an einem Rechner, abwechselnd. Der Bot kommt in 1.9.
 const canvas = document.querySelector<HTMLCanvasElement>('#spiel');
@@ -115,6 +115,7 @@ function eingaben(): Input[] {
 }
 
 const WAFFEN_NAMEN = WEAPONS.map((w) => w.name);
+const PANEL = panelLayout(WORLD_W, TEXTE.items.length, WEAPONS.length);
 
 // Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate.
 const TICK_MS = 1000 / 60;
@@ -159,7 +160,27 @@ function zeichnen(jetzt: number): void {
   }
   if (amZielen()) {
     zeichneZielanzeige(c, dranAnsicht, zielVon(dran.id), letzteZiele.get(dran.id));
-    zeichneWaffenleiste(c, WAFFEN_NAMEN, waffen.get(dran.id) ?? 0, WORLD_W, WORLD_H);
+  }
+  if (match.phase !== 'over') {
+    zeichnePanel(c, PANEL, {
+      leben: dran.hp,
+      maxLeben: dran.maxHp,
+      ruestung: dran.armor,
+      maxRuestung: dran.maxArmor,
+      farbe: PANZER_FARBEN[seiteVon(dran)],
+      // Items kommen in Etappe 2, bis dahin hat niemand welche
+      itemNamen: TEXTE.items,
+      itemAnzahl: TEXTE.items.map(() => 0),
+      waffenNamen: WAFFEN_NAMEN,
+      waffe: waffen.get(dran.id) ?? 0,
+      aktiv: amZielen(),
+      texte: {
+        leben: TEXTE.leben,
+        ruestung: TEXTE.ruestung,
+        feuer: TEXTE.feuer,
+        feuerTaste: TEXTE.feuerTaste,
+      },
+    });
   }
 
   zeichneAnzeige(c, match.round, welt.wind);
@@ -197,9 +218,11 @@ function zielenMitMaus(e: MouseEvent): void {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   const w = stage.zuWelt(e.clientX, e.clientY);
-  const feld = waffeBeiPunkt(waffenFelder(WEAPONS.length, WORLD_W, WORLD_H), w.x, w.y);
-  if (e.button === 0 && amZielen() && feld >= 0) {
-    waffen.set(match.current, feld);
+  const knopf = panelTreffer(PANEL, w.x, w.y);
+  if (knopf) {
+    if (e.button !== 0 || !amZielen()) return;
+    if (knopf.art === 'waffe') waffen.set(match.current, knopf.index);
+    else if (knopf.art === 'feuer') feuern = true;
     return;
   }
   if (e.button === 0 && amZielen() && imZielkreis(ansicht(match.currentTank()), w.x, w.y)) {

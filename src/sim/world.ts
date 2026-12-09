@@ -58,6 +58,8 @@ export class World {
   /** Wind von -WIND_MAX (nach links) bis WIND_MAX (nach rechts). Ab 1.7 neu pro Runde. */
   wind = 0;
   projectiles: Projectile[] = [];
+  /** Wie viele Schüsse bisher abgefeuert wurden. Auch ein Schuss, der sofort aufschlägt, zählt. */
+  shotsFired = 0;
   /** Letzte Explosionen, für die Anzeige; verschwinden nach EXPLOSION_TICKS. */
   explosions: Explosion[] = [];
   /**
@@ -96,6 +98,7 @@ export class World {
     if (t.hp <= 0 || this.projectiles.length > 0 || !isSupported(t, this.terrain)) return false;
     const shots = fire(t, weapon(t.weapon));
     this.projectiles.push(...shots);
+    this.shotsFired++;
     this.trails.set(
       t.id,
       shots.map((p) => p.trail),
@@ -162,7 +165,7 @@ export class World {
 
   hash(): number {
     const h = new Hasher();
-    h.int(this.seed).int(this.tick).int(this.rng.getState()).int(this.wind);
+    h.int(this.seed).int(this.tick).int(this.rng.getState()).int(this.wind).int(this.shotsFired);
     this.terrain.addToHash(h);
     h.int(this.tanks.length);
     for (const t of this.tanks) addTankToHash(t, h);
