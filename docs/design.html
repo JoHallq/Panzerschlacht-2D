@@ -196,7 +196,8 @@ footer{border-top:1px solid var(--line)}
  <div class="two">
   <div>
    <h3>Ein Zug</h3>
-   <p><b>Beschlossen:</b> Ein Panzer nach dem anderen. Fahren und Zielen passieren in derselben Phase, die Zeit dafür ist einstellbar von 20 bis 40 Sekunden. Wer den Schuss bestätigt, beendet seine Phase sofort. Dann wird gewartet, bis alles vorbei ist (Flug, Explosionen, Wolken, herabfallende Panzer), erst danach ist der Nächste dran.</p>
+   <p><b>Beschlossen:</b> Im eigenen Spiel wählbar: <b>einzeln</b> (ein Panzer nach dem anderen) oder <b>gleichzeitig</b> (ein ganzes Team auf einmal, im Alle-gegen-alle alle auf einmal). Standard bei Teams: das ganze Team gleichzeitig. Standard bei Alle gegen alle: einzeln.</p>
+   <p>Fahren und Zielen passieren in derselben Phase, die Zeit dafür ist einstellbar von 20 bis 40 Sekunden. Wer den Schuss bestätigt, beendet seine Phase sofort. Dann wird gewartet, bis alles vorbei ist (Flug, Explosionen, Wolken, herabfallende Panzer), erst danach ist der Nächste dran.</p>
    <p>Pro Zug: fahren, Winkel und Kraft einstellen, eine Waffe wählen. Eine kurze Vorschau zeigt nur den Anfang der Flugbahn, also bleibt das Treffen eine Kunst.</p>
    <p><b>Treibstoff:</b> Reicht pro Zug nur für eine kurze Strecke, regeneriert aber jede Runde.</p>
    <p><b>Flächenwirkungen</b> wie Gestank, Feuer oder Funken sind keine Dauer-Effekte. Sie wirken noch im selben Zug: Die Gestankwolke steht kurz da, macht 3 × 5 Schaden und verschwindet, dann ist der Nächste dran. Das ist vor allem fürs Auge, nicht für die Taktik.</p>
@@ -238,7 +239,7 @@ footer{border-top:1px solid var(--line)}
  <p><span class="tag t-ok">Beschlossen</span> Deine Liste ist das Arsenal. Die Zahlen sind Startwerte, beim Testen gleichen wir sie an.</p>
  <p>Jede Familie hat 2 bis 4 Stufen, jede Stufe hat einen eigenen Namen. Die Familie kauft man in der Forschung mit Münzen, die nächste Stufe gibt es per Kauf oder per Waffen-XP.</p>
  <h3 style="margin-top:18px">Waffen sind Einmal-Schüsse</h3>
- <p><b>Beschlossen:</b> Zu Beginn des Matches zieht jeder etwa 12 Waffen zufällig aus dem Pool, den er besitzt. Jede gezogene Waffe kann man genau einmal abfeuern. Nach etwa 6 Runden gibt es 12 neue.</p>
+ <p><b>Beschlossen:</b> Zu Beginn des Matches zieht jeder etwa 12 Waffen zufällig aus dem Pool, den er besitzt. Jede gezogene Waffe kann man genau einmal abfeuern. Nach etwa 6 Runden kommen 12 neue dazu.</p>
  <p>Hat man von einer Familie mehrere Stufen, kann jede davon gezogen werden. Wer eine Stufe nicht mehr ziehen will, schließt sie im Waffen-Tab aus. Dafür sinken die XP aus dieser Waffe, für Waffen-XP und Panzer-XP: 1 Stufe ausgeschlossen ½, 2 Stufen ¼, 3 Stufen ⅛.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Waffen-Einstellung</th><th>Wofür</th><th>Wie</th></tr></thead><tbody>
   <tr><td><b>Eigener Pool</b></td><td>Standard</td><td>Jeder zieht aus seinen eigenen Waffen</td></tr>
@@ -258,7 +259,7 @@ footer{border-top:1px solid var(--line)}
  <div class="two">
   <div>
    <h3>Drei Währungen</h3>
-   <p><b>Panzer-XP:</b> 1:1 zum eigenen Gesamtschaden im Match. <b>Waffen-XP:</b> 1:1 zum Schaden, den man mit dieser Waffe macht. <b>Münzen:</b> zum Kaufen von Waffen und Stufen. XP-Multiplikatoren gelten für Panzer-XP und Waffen-XP gleichermaßen.</p>
+   <p><b>Panzer-XP:</b> 1:1 zum eigenen Gesamtschaden im Match. <b>Waffen-XP:</b> 1:1 zum Schaden, den man mit dieser Waffe macht. <b>Münzen:</b> 1 Münze für jede Runde, in der man Schaden macht. Damit kauft man neue Waffen, Richtwert etwa 100 Münzen pro Waffe. Welche Waffen es zu kaufen gibt, legst du noch fest. XP-Multiplikatoren gelten für Panzer-XP und Waffen-XP gleichermaßen.</p>
    <h3 style="margin-top:18px">Waffen-Stufen über XP</h3>
    <p>Faustregel: etwa 5 bis 10 gute Treffer bis Stufe II, 20 bis 25 bis Stufe III, 30 bis 40 bis Stufe IV. Schwache Waffen brauchen deutlich weniger, starke Endgame-Waffen deutlich mehr.</p>
    <h3 style="margin-top:18px">Panzer-Level</h3>
@@ -268,12 +269,11 @@ footer{border-top:1px solid var(--line)}
   </div>
   <div>
    <h3>Tech-Tree: 75 Prestige-Punkte</h3>
-   <p>Jeder Ast ist eine Kette: Knoten 0/6, Spezial 1, Knoten 0/6, Spezial 2, Knoten 0/6, Spezial 3. Den nächsten Knoten kann man erst kaufen, wenn der davor voll ist. Pro Ast 18 Punkte in Knoten plus 7 für die Spezials, also 25. Im Game Creator und in der Lobby abschaltbar.</p>
+   <p>Jeder Ast ist eine Kette: Knoten 0/6, Spezial 1, Knoten 0/6, Spezial 2, Knoten 0/6, Spezial 3. Den nächsten Knoten kann man erst kaufen, wenn der davor voll ist. Pro Ast 18 Punkte in Knoten plus 7 für die Spezials, also 25; drei Äste ergeben die 75 Punkte. Im Game Creator und in der Lobby abschaltbar.</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Ast</th><th>Knoten (18 Punkte)</th><th>Spezial 1 (2)</th><th>Spezial 2 (2)</th><th>Spezial 3 (3)</th></tr></thead><tbody>
     <tr><td><b>Chassis</b></td><td>Schild-Leiste zum Matchstart, voll ausgebaut 40 % der Lebenspunkte</td><td>5 % Chance pro Zug: +5 Schild</td><td>5 % Chance pro Zug: +5 HP</td><td>5 % Chance pro Zug: +5 HP und +5 Schild</td></tr>
     <tr><td><b>Ketten</b></td><td>Steigung: ohne Punkte etwa 40°, voll etwa 80°, linear dazwischen</td><td>+10 % Treibstoff</td><td>+20 % Treibstoff</td><td>+30 % Treibstoff</td></tr>
     <tr><td><b>Waffe</b></td><td>+1 % Krit-Chance pro Punkt, von 2 % auf 20 %</td><td>+0,1 Krit-Schaden</td><td>+0,15 Krit-Schaden</td><td>+0,25 Krit-Schaden (dann ×2)</td></tr>
-    <tr><td><b>Glück</b></td><td colspan="4">Noch offen</td></tr>
    </tbody></table></div>
   </div>
  </div>
@@ -303,7 +303,7 @@ footer{border-top:1px solid var(--line)}
   </div>
   <div>
    <div class="scroll"><table class="stack"><thead><tr><th>Funktion</th><th>Wann</th></tr></thead><tbody id="mpT"></tbody></table></div>
-   <p class="note" style="margin-top:10px">Alle Modi und Optionen aus dem Game Creator gelten auch online, inklusive Zugzeit und Waffen-Einstellung.</p>
+   <p class="note" style="margin-top:10px">Alle Modi und Optionen aus dem Game Creator gelten auch online, inklusive Zugsystem, Zugzeit und Waffen-Einstellung.</p>
   </div>
  </div>
 </div></section>
@@ -354,13 +354,13 @@ const cmp=[
  ['Versorgungskisten','ok','Fallen herab, geben zufällige Waffe','Komplett zufällig; 50/50 liegend oder am Fallschirm; enthalten 2 bis 3 Dinge'],
  ['Fahren','ok','Bewegung pro Zug','Fahren und Zielen in derselben Phase; Panzer kleben am Boden, zu steile Hänge kommt man nicht hoch'],
  ['Treibstoff-Limit','miss','Begrenzt das Fahren','Wenig pro Zug, regeneriert jede Runde; mehr über den Ast Ketten'],
- ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Reihum; Fahren und Zielen 20 bis 40 s, Bestätigen beendet den Zug'],
+ ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Einzeln oder gleichzeitig wählbar (Standard: Teams gleichzeitig, Alle gegen alle einzeln); Fahren und Zielen 20 bis 40 s, Bestätigen beendet den Zug'],
  ['Zielhilfe','miss','Kurze Flugbahn-Vorschau','Vorschau einstellbar: aus, kurz, lang (Training)'],
  ['Viele Waffen','ok','Sehr großes Arsenal','Deine Liste: 28 Waffenfamilien mit 87 Stufen'],
- ['Waffen-Stufen und Auswahl','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen mit eigenem Namen; zu Beginn etwa 12 zufällige Einmal-Waffen, nach etwa 6 Runden 12 neue'],
+ ['Waffen-Stufen und Auswahl','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen mit eigenem Namen; zu Beginn etwa 12 zufällige Einmal-Waffen, nach etwa 6 Runden kommen 12 dazu'],
  ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild (bis zum nächsten eigenen Zug unverwundbar), Sprung, Reparatur, Radar'],
  ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Panzer-XP, Waffen-XP und Münzen getrennt; Stufen per Münzen oder Waffen-XP; kein Echtgeld'],
- ['Tech-Tree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','1 Prestige-Punkt pro Level, 75 insgesamt. Äste Chassis, Ketten, Waffe, Glück; siehe Fortschritt. Abschaltbar für faire Matches'],
+ ['Tech-Tree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','1 Prestige-Punkt pro Level, 75 insgesamt. Äste Chassis, Ketten, Waffe; siehe Fortschritt. Abschaltbar für faire Matches'],
  ['Panzer anpassen','miss','Panzer-Designs','Garage: Farben, Rumpf, Rohr, Spur'],
  ['Multiplayer','ok','Online-Lobbys, aber Cheater ein bekanntes Problem','Peer-to-Peer, alle rechnen nach und vergleichen, siehe Multiplayer'],
  ['Sound, Musik, Effekte','miss','Ja','Ab Phase 4'],
@@ -377,9 +377,9 @@ $('figs').innerHTML=[[cnt('ok')+cnt('new'),'Punkte schon in deinem Plan'],[cnt('
 
 const flow=[
  ['Home','Start, Profil-Level, Münzen',['Weiter zu allen Bereichen','Profil und Fortschritt']],
- ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugzeit: 20 bis 40 s','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen','Tech-Tree-Boni an/aus','Runden','Leben: Standard 200, ×2, ×3 oder ×4']],
+ ['Game Creator','Eigenes Match bauen',['Modus: FFA, Teams, Juggernaut, Punkte','Zugsystem: einzeln oder gleichzeitig','Zugzeit: 20 bis 40 s','Bots: Anzahl, Stufe, Teams','Map: fest, zufällig, Seed','Wind, Kisten, x2, Bumper an/aus','Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen','Tech-Tree-Boni an/aus','Runden','Leben: Standard 200, ×2, ×3 oder ×4']],
  ['Karriere','Weltkarte mit Missionen',['Gebiete mit Boss am Ende','Mond- und Nacht-Gebiete','Belohnt Münzen und Forschung']],
- ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis IV: kaufen oder per Waffen-XP aufsteigen','Waffen-Tab: Stufen vom Ziehen ausschließen (weniger XP)','Tech-Tree: 1 Prestige-Punkt pro Level, Äste Chassis, Ketten, Waffe, Glück','Items und Panzer-Teile']],
+ ['Forschung','Arsenal freischalten',['Neue Waffen mit Münzen kaufen','Stufe I bis IV: kaufen oder per Waffen-XP aufsteigen','Waffen-Tab: Stufen vom Ziehen ausschließen (weniger XP)','Tech-Tree: 1 Prestige-Punkt pro Level, Äste Chassis, Ketten, Waffe','Items und Panzer-Teile']],
  ['Garage','Panzer gestalten',['Farbe, Rumpf, Rohr, Spur']],
  ['Match','Das Spiel selbst',['HUD: Leben, Schild, Treibstoff, Wind, Timer','Winkel, Kraft, Waffenleiste','Pause und Aufgeben']],
  ['Ergebnis','Nach dem Match',['Platzierung, Schaden, Trickshots','XP und Münzen, Trickshot-Bonus','Nochmal spielen']],
