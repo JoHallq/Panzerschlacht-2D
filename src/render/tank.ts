@@ -44,14 +44,18 @@ export function hangNeigung(terrain: Terrain, x: number, halbBreite = 10): numbe
   return Math.atan2(terrain.surfaceY(xr) - terrain.surfaceY(xl), xr - xl);
 }
 
-/** Wo das Rohr endet (Mündung) in Weltkoordinaten. */
-export function muendung(t: PanzerAnsicht): { x: number; y: number } {
+/** Drehpunkt des Rohrs auf dem Turm in Weltkoordinaten (Mitte der Zielanzeige). */
+export function rohrDrehpunkt(t: PanzerAnsicht): { x: number; y: number } {
   const px = ROHR_X * t.blick * MASSSTAB;
   const py = ROHR_Y * MASSSTAB;
   const cos = Math.cos(t.neigung);
   const sin = Math.sin(t.neigung);
-  const wx = t.x + px * cos - py * sin;
-  const wy = t.y + px * sin + py * cos;
+  return { x: t.x + px * cos - py * sin, y: t.y + px * sin + py * cos };
+}
+
+/** Wo das Rohr endet (Mündung) in Weltkoordinaten. */
+export function muendung(t: PanzerAnsicht): { x: number; y: number } {
+  const { x: wx, y: wy } = rohrDrehpunkt(t);
   return {
     x: wx + Math.cos(t.rohrWinkel) * ROHR_LAENGE,
     y: wy - Math.sin(t.rohrWinkel) * ROHR_LAENGE,

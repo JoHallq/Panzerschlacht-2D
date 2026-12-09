@@ -5,6 +5,9 @@
  * - Koordinaten in ganzen Pixeln, x nach rechts, y nach unten, (0,0) oben links.
  * - mask[y * width + x]: AIR = Luft, DIRT = Erde (zerstörbar), ROCK = Fels (unzerstörbar).
  * - version steigt bei jeder Änderung um 1. Das Rendering zerlegt das Gelände nur neu, wenn sie sich ändert.
+ *
+ * Höhlen gibt es nicht: Erde ohne Boden darunter rutscht nach (settle, einmal pro Tick).
+ * Nach carve/fill bleibt ein Überhang also nur kurz stehen, dann strömt die Erde von oben nach.
  */
 import type { Hasher } from './hash';
 import { ANGLE_FULL, ANGLE_QUARTER, clamp, cosA, isqrt, mulSin, sinA } from './fixed';
@@ -19,11 +22,17 @@ export const AIR = 0;
 export const DIRT = 1;
 export const ROCK = 2;
 
+/** So viele Pixel fällt nachrutschende Erde pro Tick (60 Ticks pro Sekunde). */
+export const SETTLE_SPEED = 4;
+
 export class Terrain {
   readonly width: number;
   readonly height: number;
   readonly mask: Uint8Array;
   version = 0;
+  /** Spaltenbereich, in dem Erde noch fallen kann; settleLo > settleHi heißt: alles ruht. */
+  private settleLo = 1;
+  private settleHi = 0;
 
   constructor(width = WORLD_W, height = WORLD_H, mask?: Uint8Array) {
     this.width = width;
@@ -131,8 +140,72 @@ export class Terrain {
         changed++;
       }
     }
-    if (changed > 0) this.version++;
+    if (changed > 0) {
+      this.version++;
+      this.markUnsettled(cx - r, cx + r);
+    }
     return changed;
+  }
+
+  private markUnsettled(x0: number, x1: number): void {
+    const lo = Math.max(0, x0);
+    const hi = Math.min(this.width - 1, x1);
+    if (lo > hi) return;
+    if (this.settleLo > this.settleHi) {
+      this.settleLo = lo;
+      this.settleHi = hi;
+    } else {
+      this.settleLo = Math.min(this.settleLo, lo);
+      this.settleHi = Math.max(this.settleHi, hi);
+    }
+  }
+
+  /** Ruht das Gelände, oder rutscht noch irgendwo Erde nach? */
+  isSettled(): boolean {
+    return this.settleLo > this.settleHi;
+  }
+
+  /**
+   * Ein Tick Nachrutschen: Erde, unter der Luft ist, fällt um bis zu speed Pixel. Spalten sind
+   * unabhängig voneinander, Fels bewegt sich nie. Gibt true zurück, wenn sich etwas bewegt hat.
+   */
+  settle(speed = SETTLE_SPEED): boolean {
+    if (this.isSettled()) return false;
+    const w = this.width;
+    const m = this.mask;
+    let lo = this.width;
+    let hi = -1;
+    for (let x = this.settleLo; x <= this.settleHi; x++) {
+      let moved = false;
+      for (let pass = 0; pass < speed; pass++) {
+        let movedPass = false;
+        // von unten nach oben: so fällt ein ganzer Stapel in einem Durchgang um 1 Pixel
+        for (let i = (this.height - 2) * w + x; i >= 0; i -= w) {
+          if (m[i] === DIRT && m[i + w] === AIR) {
+            m[i + w] = DIRT;
+            m[i] = AIR;
+            movedPass = true;
+          }
+        }
+        if (!movedPass) break;
+        moved = true;
+      }
+      if (moved) {
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+      }
+    }
+    this.settleLo = lo;
+    this.settleHi = hi;
+    if (hi >= 0) this.version++;
+    return hi >= 0;
+  }
+
+  /** Lässt alles sofort zur Ruhe kommen (z. B. für Tests und Bots, die vorausrechnen). */
+  settleAll(): void {
+    while (this.settle(this.height)) {
+      /* weiter, bis nichts mehr fällt */
+    }
   }
 
   /**
@@ -160,10 +233,12 @@ export class Terrain {
   clone(): Terrain {
     const t = new Terrain(this.width, this.height, this.mask.slice());
     t.version = this.version;
+    t.settleLo = this.settleLo;
+    t.settleHi = this.settleHi;
     return t;
   }
 
   addToHash(h: Hasher): void {
-    h.int(this.width).int(this.height).bytes(this.mask);
+    h.int(this.width).int(this.height).int(this.settleLo).int(this.settleHi).bytes(this.mask);
   }
 }

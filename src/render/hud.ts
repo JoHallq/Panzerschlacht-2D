@@ -1,5 +1,4 @@
 import { NEON, leuchten } from './neon';
-import { muendung, type PanzerAnsicht } from './tank';
 
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
@@ -60,39 +59,5 @@ export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind:
   leuchten(c, NEON.cyan, 5, pfeil);
   textZeichnen();
   pfeil();
-  c.restore();
-}
-
-/** Flugbahn-Vorschau vom Rohr: gestrichelte weiße Parabel, nur der Anfang der Bahn. */
-export function zeichneFlugbahnVorschau(
-  c: CanvasRenderingContext2D,
-  t: PanzerAnsicht,
-  geschwindigkeit = 620,
-  schwerkraft = 520,
-  dauer = 0.75,
-): void {
-  const m = muendung(t);
-  const vx = Math.cos(t.rohrWinkel) * geschwindigkeit;
-  const vy = Math.sin(t.rohrWinkel) * geschwindigkeit;
-  const bahn = (): void => {
-    c.beginPath();
-    const n = 40;
-    for (let i = 0; i <= n; i++) {
-      const s = (i / n) * dauer;
-      const x = m.x + vx * s;
-      const y = m.y - vy * s + 0.5 * schwerkraft * s * s;
-      if (i === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.stroke();
-  };
-  c.save();
-  c.setLineDash([4, 13]);
-  c.lineCap = 'butt';
-  c.lineWidth = 3;
-  c.strokeStyle = '#ffffff';
-  c.globalAlpha = 0.75;
-  leuchten(c, NEON.cyan, 5, bahn, 1);
-  bahn();
   c.restore();
 }

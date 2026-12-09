@@ -1,6 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { Hasher } from '../src/sim/hash';
-import { AIR, DIRT, ROCK, ROCK_H, Terrain, WORLD_H, WORLD_W } from '../src/sim/terrain';
+import {
+  AIR,
+  DIRT,
+  ROCK,
+  ROCK_H,
+  SETTLE_SPEED,
+  Terrain,
+  WORLD_H,
+  WORLD_W,
+} from '../src/sim/terrain';
+
+/** Liegt irgendwo Luft unter Erde? */
+function keineHoehlen(t: Terrain): boolean {
+  for (let x = 0; x < t.width; x++) {
+    let luft = false;
+    for (let y = t.height - 1; y >= 0; y--) {
+      const v = t.get(x, y);
+      if (v === AIR) luft = true;
+      else if (luft && v === DIRT) return false;
+    }
+  }
+  return true;
+}
+
+function zaehleErde(t: Terrain): number {
+  let n = 0;
+  for (const v of t.mask) if (v === DIRT) n++;
+  return n;
+}
 
 function hashOf(t: Terrain): number {
   const h = new Hasher();
@@ -77,26 +105,81 @@ describe('Terrain.carve und fill', () => {
     expect(removed).toBe(n);
   });
 
-  it('Überhang bleibt stehen: Erde über einem Krater fällt nicht nach', () => {
+  it('Krater unter der Oberfläche: kurz ein Überhang, dann strömt die Erde nach', () => {
     const t = Terrain.generate(42);
     const cx = 800;
     const s = t.surfaceY(cx);
-    // Krater tief unter der Oberfläche, darüber bleibt eine Decke
-    t.carve(cx, s + 60, 25);
-    expect(t.surfaceY(cx)).toBe(s);
+    const r = 25;
+    t.carve(cx, s + 60, r);
+    // direkt nach der Explosion steht die Decke noch
     expect(t.get(cx, s + 10)).toBe(DIRT);
     expect(t.get(cx, s + 60)).toBe(AIR);
-    // Höhle ist wirklich hohl: Erde unter der Höhle bleibt auch
-    expect(t.get(cx, s + 100)).toBe(DIRT);
+    expect(t.isSettled()).toBe(false);
+    t.settleAll();
+    expect(t.isSettled()).toBe(true);
+    // keine Höhle mehr: die Erde ist um die Kratertiefe nachgerutscht
+    expect(t.get(cx, s + 60)).toBe(DIRT);
+    expect(t.surfaceY(cx)).toBe(s + 2 * r + 1);
+    expect(keineHoehlen(t)).toBe(true);
   });
 
-  it('Überhang bleibt stehen: schräg seitlicher Krater unterhöhlt die Erde', () => {
+  it('schräg seitlicher Krater: auch die Erde neben dem Krater rutscht nach', () => {
     const t = Terrain.generate(42);
     const cx = 800;
     const sBefore = t.surfaceY(cx - 30);
     t.carve(cx, t.surfaceY(cx) + 50, 30);
-    expect(t.surfaceY(cx - 30)).toBe(sBefore);
-    expect(t.get(cx - 30, sBefore + 1)).toBe(DIRT);
+    t.settleAll();
+    expect(t.surfaceY(cx - 30)).toBeGreaterThan(sBefore);
+    expect(keineHoehlen(t)).toBe(true);
+  });
+
+  it('Nachrutschen ist sichtbar: pro Tick fällt die Erde höchstens SETTLE_SPEED Pixel', () => {
+    const t = Terrain.generate(42);
+    const cx = 800;
+    const s = t.surfaceY(cx);
+    t.carve(cx, s + 60, 25);
+    const v = t.version;
+    expect(t.settle()).toBe(true);
+    expect(t.version).toBe(v + 1);
+    expect(t.surfaceY(cx)).toBe(s + SETTLE_SPEED);
+    let ticks = 1;
+    while (t.settle()) ticks++;
+    // 51 Pixel Lücke bei 4 Pixeln pro Tick
+    expect(ticks).toBe(Math.ceil(51 / SETTLE_SPEED));
+    expect(t.settle()).toBe(false);
+  });
+
+  it('aufgeschüttete Erde in der Luft fällt herunter und bildet einen Haufen', () => {
+    const t = Terrain.generate(42);
+    const cx = 800;
+    const s = t.surfaceY(cx);
+    const n = t.fill(cx, s - 150, 20);
+    t.settleAll();
+    expect(keineHoehlen(t)).toBe(true);
+    expect(t.surfaceY(cx)).toBeLessThan(s);
+    // es geht keine Erde verloren
+    expect(zaehleErde(t)).toBe(zaehleErde(Terrain.generate(42)) + n);
+  });
+
+  it('Nachrutschen ist deterministisch, auch nach clone mitten im Rutschen', () => {
+    const a = Terrain.generate(7);
+    a.carve(400, a.surfaceY(400) + 40, 30);
+    a.carve(900, a.surfaceY(900) + 20, 50);
+    a.settle();
+    a.settle();
+    const b = a.clone();
+    expect(hashOf(b)).toBe(hashOf(a));
+    a.settleAll();
+    b.settleAll();
+    expect(hashOf(b)).toBe(hashOf(a));
+  });
+
+  it('ruhendes Gelände ändert sich durch settle nicht', () => {
+    const t = Terrain.generate(42);
+    expect(t.isSettled()).toBe(true);
+    expect(t.settle()).toBe(false);
+    expect(t.version).toBe(0);
+    expect(keineHoehlen(t)).toBe(true);
   });
 
   it('Fels ist unzerstörbar', () => {
@@ -199,4 +282,4 @@ describe('Terrain.surfaceSlope', () => {
   });
 });
 
-const REFERENZ_HASH = 2014938309;
+const REFERENZ_HASH = 161168064;
