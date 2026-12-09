@@ -29,7 +29,7 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - Ablauf: Fahren und Zielen passieren in einer Phase von 20 bis 40 s (einstellbar). Mit „Schuss bestätigen“ endet die Phase. Dann wird gewartet, bis alles vorbei ist (Flug, Explosionen, Wolken, fallende Panzer). Erst danach ist der Nächste dran.
 
 **Gelände**
-- Pixel-Maske. Explosionen sprengen runde Krater. Höhlen gibt es nicht: Erde ohne Boden darunter strömt sichtbar von oben nach (`Terrain.settle`, einmal pro Tick).
+- Pixel-Maske. Explosionen sprengen runde Krater. Höhlen gibt es nicht: Erde ohne Boden darunter strömt sichtbar von oben nach (`Terrain.settle`, einmal pro Tick). Sie fällt nur senkrecht, nicht zur Seite (vom Nutzer so gewünscht).
 - Panzer fallen, wenn unter ihnen kein Boden mehr ist. Es gibt keinen Fallschaden.
 - Panzer kleben am Boden. Zu steile Hänge sind nicht befahrbar: Ohne Ketten-Punkte geht es bis etwa 40° hoch, voll ausgebaut bis etwa 80°.
 - Ganz unten liegt ein unzerstörbarer Boden.
@@ -197,7 +197,8 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 - Fertig, wenn ein Panzer über Hügel fährt, an steilen Hängen stoppt und nach einem Krater unter ihm herunterfällt.
 
 ### 1.6 Schießen und Flugbahn
-- Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Gezielt wird mit dem Zielkreis aus `src/render/aim.ts` (Kegel: Richtung = Winkel, Länge = Kraft). Es gibt keine Flugbahn-Vorschau.
+- Winkel und Kraft (0 bis 100) mit Maus und Tastatur. Gezielt wird mit dem Zielkreis aus `src/render/aim.ts` (Kegel: Richtung = Winkel, Länge = Kraft). Zielen geht rundum (0° bis 360°), auch nach unten. Es gibt keine Flugbahn-Vorschau.
+- **Die Spur des letzten eigenen Schusses bleibt immer sichtbar**, bis man erneut schießt (Wunsch des Nutzers). Dafür die Flugbahn beim Simulieren aufzeichnen und dezent zeichnen.
 - Projektil mit Schwerkraft und Wind. Aufschlag auf Gelände oder Panzer, Explosion mit Radius, Schaden nach Abstand.
 - Eigenschaden ist an. Unsichtbare Abprallwand links und rechts.
 - Fertig, wenn man den Gegner treffen kann und der Krater zum Radius passt.

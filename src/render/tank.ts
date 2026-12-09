@@ -25,7 +25,8 @@ const KONTUR = '#15131f';
 const MASSSTAB = 0.7;
 const ROHR_LAENGE = 15;
 /** Drehpunkt des Rohrs relativ zur Kettenmitte, in Vorlagen-Einheiten. */
-const ROHR_X = 2;
+// in der Turmmitte: so springt beim Umdrehen des Turms (über 90°) weder Rohr noch Zielkreis
+const ROHR_X = 0;
 const ROHR_Y = -18;
 
 type P = [number, number];

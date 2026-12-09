@@ -2,13 +2,13 @@ import { NEON, leuchten } from './neon';
 import { rohrDrehpunkt, type PanzerAnsicht } from './tank';
 
 /** Radius des Zielkreises in Welteinheiten: so lang ist der Kegel bei voller Kraft. */
-export const ZIEL_RADIUS = 90;
+export const ZIEL_RADIUS = 270;
 /** Halber Öffnungswinkel des Kegels. */
-const KEGEL_HALB = (7 * Math.PI) / 180;
+const KEGEL_HALB = (5 * Math.PI) / 180;
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export interface Zielwerte {
-  /** Winkel in Grad, 0 = rechts, 90 = oben, 180 = links. */
+  /** Winkel in Grad von 0 bis unter 360: 0 = rechts, 90 = oben, 180 = links, 270 = unten. */
   winkel: number;
   /** Kraft von 0 bis 100. */
   kraft: number;
@@ -25,7 +25,7 @@ export function zeichneZielanzeige(
 ): void {
   const m = rohrDrehpunkt(t);
   const a = (ziel.winkel * Math.PI) / 180;
-  const laenge = Math.max(6, (ZIEL_RADIUS * ziel.kraft) / 100);
+  const laenge = Math.max(10, (ZIEL_RADIUS * ziel.kraft) / 100);
   // Canvas-Winkel laufen im Uhrzeigersinn, Spielwinkel gegen den Uhrzeigersinn
   const ca = -a;
 
@@ -55,7 +55,7 @@ export function zeichneZielanzeige(
   c.beginPath();
   for (let g = 0; g < 360; g += 15) {
     const w = (g * Math.PI) / 180;
-    const innen = g % 45 === 0 ? ZIEL_RADIUS - 8 : ZIEL_RADIUS - 4;
+    const innen = g % 45 === 0 ? ZIEL_RADIUS - 16 : ZIEL_RADIUS - 8;
     c.moveTo(m.x + Math.cos(w) * innen, m.y - Math.sin(w) * innen);
     c.lineTo(m.x + Math.cos(w) * ZIEL_RADIUS, m.y - Math.sin(w) * ZIEL_RADIUS);
   }
@@ -96,11 +96,17 @@ export function zielAusPunkt(t: PanzerAnsicht, x: number, y: number): Zielwerte 
   const m = rohrDrehpunkt(t);
   const dx = x - m.x;
   const dy = m.y - y;
+  // alle Richtungen erlaubt, auch nach unten: manche Geschosse müssen durch den Boden
   let winkel = (Math.atan2(dy, dx) * 180) / Math.PI;
-  // unterhalb des Panzers auf die nächste Seite klemmen
-  if (winkel < 0) winkel = winkel < -90 ? 180 : 0;
+  if (winkel < 0) winkel += 360;
   const kraft = Math.min(100, (Math.hypot(dx, dy) / ZIEL_RADIUS) * 100);
-  return { winkel: Math.round(winkel * 10) / 10, kraft: Math.round(kraft) };
+  return { winkel: normWinkel(winkel), kraft: Math.round(kraft) };
+}
+
+/** Winkel auf eine Nachkommastelle runden und in 0 bis unter 360 bringen. */
+export function normWinkel(winkel: number): number {
+  const w = Math.round(winkel * 10) / 10;
+  return ((w % 360) + 360) % 360;
 }
 
 /** Liegt der Punkt im Zielkreis (mit etwas Spielraum zum Anfassen)? */

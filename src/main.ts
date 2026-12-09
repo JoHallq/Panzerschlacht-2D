@@ -1,5 +1,11 @@
 import { Terrain, WORLD_H, WORLD_W } from './sim/terrain';
-import { imZielkreis, zeichneZielanzeige, zielAusPunkt, type Zielwerte } from './render/aim';
+import {
+  imZielkreis,
+  normWinkel,
+  zeichneZielanzeige,
+  zielAusPunkt,
+  type Zielwerte,
+} from './render/aim';
 import { Hintergrund } from './render/background';
 import { zeichneAnzeige } from './render/hud';
 import { Stage } from './render/stage';
@@ -39,7 +45,9 @@ const zielRot: Zielwerte = { winkel: 128, kraft: 70 };
 
 function rohreAusrichten(): void {
   blau.rohrWinkel = (ziel.winkel * Math.PI) / 180;
-  blau.blick = ziel.winkel > 90 ? -1 : 1;
+  // Turm schaut zur Seite, in die das Rohr zeigt; genau senkrecht bleibt er, wie er ist
+  if (ziel.winkel > 90 && ziel.winkel < 270) blau.blick = -1;
+  else if (ziel.winkel < 90 || ziel.winkel > 270) blau.blick = 1;
   rot.rohrWinkel = (zielRot.winkel * Math.PI) / 180;
 }
 
@@ -116,10 +124,10 @@ window.addEventListener('keydown', (e) => {
   const schritt = e.shiftKey ? 0.1 : 1;
   switch (e.key) {
     case 'ArrowLeft':
-      ziel.winkel = Math.min(180, Math.round((ziel.winkel + schritt) * 10) / 10);
+      ziel.winkel = normWinkel(ziel.winkel + schritt);
       break;
     case 'ArrowRight':
-      ziel.winkel = Math.max(0, Math.round((ziel.winkel - schritt) * 10) / 10);
+      ziel.winkel = normWinkel(ziel.winkel - schritt);
       break;
     case 'ArrowUp':
       ziel.kraft = Math.min(100, ziel.kraft + 1);
