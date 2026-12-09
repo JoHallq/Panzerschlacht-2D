@@ -161,7 +161,9 @@ tests/
 
 Ziel: 1 gegen 1 gegen einen Bot, 5 Waffen, Wind, Fahren. Alles deterministisch, online spielbar über GitHub Pages.
 
-### 1.1 Projektgerüst
+Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohne Haken.
+
+### 1.1 Projektgerüst ✅ erledigt
 - Vite mit TypeScript (`npm create vite@latest`, Vorlage `vanilla-ts`) direkt im Repo. `README.md`, `docs/` und `.gitignore` bleiben erhalten.
 - Vitest, ESLint und Prettier einrichten, Skripte `dev`, `build`, `test`.
 - GitHub-Actions-Workflow, der bei jedem Push auf `main` baut und auf GitHub Pages veröffentlicht. `base` in der Vite-Konfiguration auf `/Panzerschlacht-2D/` setzen.
