@@ -1,4 +1,5 @@
 import { TEXTE } from './i18n/de';
+import { BOT_LEVELS, BotPlayer } from './bot/bot';
 import { FP_ONE } from './sim/fixed';
 import { SUB_ONE } from './sim/projectile';
 import { FUEL_MAX, type Tank } from './sim/tank';
@@ -14,14 +15,20 @@ import {
   type Zielwerte,
 } from './render/aim';
 import { Hintergrund } from './render/background';
-import { zeichneAnzeige, zeichneErgebnis, zeichneTreibstoff, zeichneZug } from './render/hud';
+import {
+  zeichneAnzeige,
+  zeichneBotStufe,
+  zeichneErgebnis,
+  zeichneTreibstoff,
+  zeichneZug,
+} from './render/hud';
 import { zeichneExplosion, zeichneGeschoss, zeichneLeben, zeichneSpur } from './render/shot';
 import { Stage } from './render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from './render/tank';
 import { TerrainLayer } from './render/terrainLayer';
 import { panelLayout, panelTreffer, zeichnePanel } from './render/panel';
 
-// Demo für Schritt 1.7: 1 gegen 1 an einem Rechner, abwechselnd. Der Bot kommt in 1.9.
+// Demo für Schritt 1.9: Blau (du) gegen Rot (Bot). B wechselt die Bot-Stufe.
 const canvas = document.querySelector<HTMLCanvasElement>('#spiel');
 if (!canvas) throw new Error('Canvas #spiel fehlt');
 
@@ -95,8 +102,28 @@ const gedrueckt = new Set<string>();
 /** Schuss für den nächsten Tick vorgemerkt. */
 let feuern = false;
 
+/** Rot spielt der Bot. */
+const BOT_ID = 1;
+let bot = new BotPlayer(BOT_ID, 'mittel');
+
+/** Ist der Mensch am Zug und darf zielen? */
+function ichDran(): boolean {
+  return amZielen() && match.current !== BOT_ID;
+}
+
 function eingaben(): Input[] {
-  if (!amZielen()) return [];
+  // der Bot bekommt jeden Tick den Zustand, auch wenn er nicht dran ist (dann setzt er sich zurück)
+  const botEingabe = bot.input(match);
+  if (botEingabe) {
+    // seine Zielwerte anzeigen wie die eines Spielers
+    const z = zielVon(BOT_ID);
+    z.winkel = botEingabe.angle / 10;
+    z.kraft = botEingabe.power;
+    if (botEingabe.weaponId !== undefined) waffen.set(BOT_ID, botEingabe.weaponId);
+    if (botEingabe.confirm) letzteZiele.set(BOT_ID, { ...z });
+    return [botEingabe];
+  }
+  if (!ichDran()) return [];
   const move = (gedrueckt.has('d') ? 1 : 0) - (gedrueckt.has('a') ? 1 : 0);
   const confirm = feuern;
   feuern = false;
@@ -173,7 +200,7 @@ function zeichnen(jetzt: number): void {
       itemAnzahl: TEXTE.items.map(() => 0),
       waffenNamen: WAFFEN_NAMEN,
       waffe: waffen.get(dran.id) ?? 0,
-      aktiv: amZielen(),
+      aktiv: ichDran(),
       texte: {
         leben: TEXTE.leben,
         ruestung: TEXTE.ruestung,
@@ -184,6 +211,7 @@ function zeichnen(jetzt: number): void {
   }
 
   zeichneAnzeige(c, match.round, welt.wind);
+  zeichneBotStufe(c, WORLD_W, TEXTE.botStufe(TEXTE.botStufen[bot.level]));
   zeichneTreibstoff(c, dran.fuel / FUEL_MAX);
   if (match.phase === 'over') {
     const sieger = match.winner;
@@ -211,7 +239,7 @@ function zeichnen(jetzt: number): void {
 // Maus: im Zielkreis ziehen = zielen.
 let zielenAktiv = false;
 function zielenMitMaus(e: MouseEvent): void {
-  if (!amZielen()) return;
+  if (!ichDran()) return;
   const w = stage.zuWelt(e.clientX, e.clientY);
   Object.assign(zielVon(match.current), zielAusPunkt(ansicht(match.currentTank()), w.x, w.y));
 }
@@ -220,12 +248,12 @@ canvas.addEventListener('mousedown', (e) => {
   const w = stage.zuWelt(e.clientX, e.clientY);
   const knopf = panelTreffer(PANEL, w.x, w.y);
   if (knopf) {
-    if (e.button !== 0 || !amZielen()) return;
+    if (e.button !== 0 || !ichDran()) return;
     if (knopf.art === 'waffe') waffen.set(match.current, knopf.index);
     else if (knopf.art === 'feuer') feuern = true;
     return;
   }
-  if (e.button === 0 && amZielen() && imZielkreis(ansicht(match.currentTank()), w.x, w.y)) {
+  if (e.button === 0 && ichDran() && imZielkreis(ansicht(match.currentTank()), w.x, w.y)) {
     zielenAktiv = true;
     zielenMitMaus(e);
   }
@@ -238,6 +266,7 @@ window.addEventListener('mouseup', () => {
 });
 
 function neuesSpiel(): void {
+  bot = new BotPlayer(BOT_ID, bot.level);
   match = neuesMatch(Math.floor(Math.random() * 0x7fffffff));
   ziele.clear();
   blicke.clear();
@@ -249,8 +278,30 @@ function neuesSpiel(): void {
 window.addEventListener('keydown', (e) => {
   const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   const schritt = e.shiftKey ? 0.1 : 1;
+  // Zielen, Fahren, Waffe und Schuss nur, wenn du dran bist
+  const steuerung = [
+    'a',
+    'd',
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    ' ',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+  ];
+  if (steuerung.includes(taste) && !ichDran()) {
+    e.preventDefault();
+    return;
+  }
   const z = zielVon(match.current);
   switch (taste) {
+    case 'b':
+      bot.level = BOT_LEVELS[(BOT_LEVELS.indexOf(bot.level) + 1) % BOT_LEVELS.length]!;
+      break;
     case 'a':
     case 'd':
       gedrueckt.add(taste);
@@ -275,7 +326,7 @@ window.addEventListener('keydown', (e) => {
       if (Number(taste) <= WEAPONS.length) waffen.set(match.current, Number(taste) - 1);
       break;
     case ' ':
-      if (!e.repeat && amZielen()) feuern = true;
+      if (!e.repeat) feuern = true;
       break;
     case 'Enter':
       if (match.phase === 'over') neuesSpiel();

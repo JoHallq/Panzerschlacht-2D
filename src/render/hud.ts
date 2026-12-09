@@ -145,3 +145,16 @@ export function zeichneErgebnis(
   c.fillText(hinweis, breite / 2, hoehe / 2 + 40);
   c.restore();
 }
+
+/** Oben rechts: Stufe des Bots. */
+export function zeichneBotStufe(c: CanvasRenderingContext2D, breite: number, text: string): void {
+  c.save();
+  c.font = `800 14px ${SCHRIFT}`;
+  sperrung(c, 2);
+  c.textAlign = 'right';
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = NEON.cyan;
+  c.globalAlpha = 0.75;
+  c.fillText(text, breite - 32, 46);
+  c.restore();
+}

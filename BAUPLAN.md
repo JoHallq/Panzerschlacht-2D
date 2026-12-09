@@ -248,7 +248,14 @@ Ursprünglicher Auftrag:
 - Waffenleiste im HUD. Vorerst darf man unbegrenzt schießen, das Ziehen von Einmal-Waffen kommt in Etappe 2.
 - Fertig, wenn alle fünf Waffen so funktionieren, wie das Design-Dokument sie beschreibt.
 
-### 1.9 Bot
+### 1.9 Bot ✅ erledigt
+- Umgesetzt in `src/bot/bot.ts`. `evaluateShot` fliegt einen Schuss mit `stepProjectile` über dem heutigen Gelände, ohne die Welt zu ändern, und schätzt den Schaden (eigener Schaden zählt doppelt negativ). `planShot` sucht grob mit der Knallerbse-Flugbahn, bewertet die besten 4 Kandidaten mit allen Waffen (gerade Schüsse bekommen eine eigene Winkelsuche) und verfeinert dann. Etwa 130 bis 280 ms pro Zug.
+- `withAimError` legt den Zielfehler der Stufe auf den Winkel. `BotPlayer` liefert pro Tick die Eingabe: `THINK_TICKS` denken, `AIM_TICKS` Ziel zeigen, dann schießen. Der Zufall kommt aus `World.hash()`, also deterministisch.
+- Gemessene Trefferquote erster Schuss (30 Maps): Leicht 26 %, Mittel 36 %, Schwer 68 %, Unmöglich 100 %.
+- Demo: Rot ist der Bot (Standard Mittel), B wechselt die Stufe. Der Test „Bot gegen Bot“ in `tests/bot.test.ts` spielt schon ein ganzes Match zweimal und vergleicht die Prüfsumme.
+- Später: Das Planen läuft im Hauptthread und kann kurz ruckeln. Bei mehr Bots oder Waffen in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
+
+Ursprünglicher Auftrag:
 - Der Bot probiert über die Simulation viele Winkel-Kraft-Paare durch und nimmt das beste. Danach kommt Streuung je nach Stufe dazu (±8°, ±4°, ±1,5°, ~0).
 - Vorerst kein Fahren und keine Persönlichkeit.
 - Fertig, wenn der Bot auf „Schwer“ meistens trifft und auf „Leicht“ oft daneben schießt.

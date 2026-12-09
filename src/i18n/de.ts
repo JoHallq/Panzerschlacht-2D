@@ -9,6 +9,8 @@ export const TEXTE = {
   gewinnt: (team: string) => `${team} GEWINNT`,
   unentschieden: 'UNENTSCHIEDEN',
   neuesMatch: 'Enter: neues Match',
+  botStufe: (stufe: string) => `BOT: ${stufe} (B ÄNDERT)`,
+  botStufen: { leicht: 'LEICHT', mittel: 'MITTEL', schwer: 'SCHWER', unmoeglich: 'UNMÖGLICH' },
   leben: 'LEBEN',
   ruestung: 'RÜSTUNG',
   feuer: 'FEUER',
