@@ -39,11 +39,11 @@ export function knopfTreffer(knoepfe: readonly Knopf[], x: number, y: number): K
   return knoepfe.find((k) => drin(k.feld, x, y)) ?? null;
 }
 
-function sperrung(c: CanvasRenderingContext2D, px: number): void {
+export function sperrung(c: CanvasRenderingContext2D, px: number): void {
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`;
 }
 
-function abgeschraegt(c: CanvasRenderingContext2D, f: Feld, k: number): void {
+export function abgeschraegt(c: CanvasRenderingContext2D, f: Feld, k: number): void {
   c.beginPath();
   c.moveTo(f.x + k, f.y);
   c.lineTo(f.x + f.b - k, f.y);
@@ -56,7 +56,7 @@ function abgeschraegt(c: CanvasRenderingContext2D, f: Feld, k: number): void {
   c.closePath();
 }
 
-interface KnopfStil {
+export interface KnopfStil {
   /** Maus liegt darüber. */
   hover: boolean;
   /** Ausgewählt (z. B. die Bot-Stufe) oder Hauptknopf: gefüllt und leuchtend. */
@@ -65,7 +65,7 @@ interface KnopfStil {
   groesse?: number;
 }
 
-function zeichneKnopf(c: CanvasRenderingContext2D, k: Knopf, s: KnopfStil): void {
+export function zeichneKnopf(c: CanvasRenderingContext2D, k: Knopf, s: KnopfStil): void {
   const f = k.feld;
   const groesse = s.groesse ?? 18;
   c.save();
@@ -102,14 +102,14 @@ function zeichneKnopf(c: CanvasRenderingContext2D, k: Knopf, s: KnopfStil): void
 }
 
 /** Spielfeld abdunkeln, damit Texte darüber gut lesbar sind. */
-function abdunkeln(c: CanvasRenderingContext2D, staerke: number): void {
+export function abdunkeln(c: CanvasRenderingContext2D, staerke: number): void {
   c.save();
   c.fillStyle = `rgba(2, 3, 10, ${staerke})`;
   c.fillRect(0, 0, 1600, 900);
   c.restore();
 }
 
-function leuchtText(
+export function leuchtText(
   c: CanvasRenderingContext2D,
   text: string,
   x: number,
