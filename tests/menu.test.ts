@@ -46,9 +46,13 @@ function pruefe(knoepfe: Knopf[]): void {
 }
 
 describe('Menü-Knöpfe', () => {
-  it('Home: Spielen und eine Taste je Bot-Stufe, im Bild und ohne Überlappung', () => {
+  it('Home: Spielen, Eigenes Match und eine Taste je Bot-Stufe, im Bild und ohne Überlappung', () => {
     const k = homeKnoepfe(HOME);
-    expect(k.map((x) => x.id)).toEqual(['spielen', ...BOT_LEVELS.map((l) => `stufe:${l}`)]);
+    expect(k.map((x) => x.id)).toEqual([
+      'spielen',
+      'eigenes',
+      ...BOT_LEVELS.map((l) => `stufe:${l}`),
+    ]);
     pruefe(k);
   });
 

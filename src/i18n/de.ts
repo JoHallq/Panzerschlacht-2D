@@ -32,6 +32,8 @@ export const TEXTE = {
   untertitel: 'Artillerie mit Panzern. Du bist Blau, Rot ist der Bot.',
   spielenGegenBot: 'SPIELEN GEGEN BOT',
   spielenTaste: 'ENTER',
+  eigenesMatch: 'EIGENES MATCH',
+  eigenesTaste: 'E',
   botStufeWahl: 'BOT-STUFE',
   botStufeTasten: '← / →',
   steuerung: 'STEUERUNG',

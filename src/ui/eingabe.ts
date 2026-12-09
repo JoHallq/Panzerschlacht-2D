@@ -71,19 +71,32 @@ export class Eingabe {
       case 'match':
         return [PAUSE_KNOPF];
       case 'creator':
-        return []; // kommt mit dem Game Creator
+        return this.app.creator?.knoepfe() ?? [];
     }
   }
 
   private knopfGeklickt(id: string): void {
     const app = this.app;
+    if (app.bildschirm === 'creator') {
+      this.creatorErgebnis(app.creator?.klick(id) ?? null);
+      return;
+    }
     if (id === 'spielen') app.starten();
+    else if (id === 'eigenes') app.zumCreator();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
     else if (id === 'weiter') app.weiter();
     else if (id === 'aufgeben') app.aufgeben();
     else if (id === 'nochmal') app.nochmal();
     else if (id === 'menue') app.zumMenue();
     else if (id === 'pause') app.pausieren();
+    app.hover = null;
+  }
+
+  /** Was der Game Creator nach Klick oder Taste will: spielen, zurück oder nichts. */
+  private creatorErgebnis(r: 'start' | 'zurueck' | null): void {
+    const app = this.app;
+    if (r === 'start' && app.creator) app.eigenesMatchStarten(app.creator.e);
+    else if (r === 'zurueck') app.bildschirm = 'home';
     app.hover = null;
   }
 
@@ -176,10 +189,17 @@ export class Eingabe {
         benutzt = true;
         if (taste === 'Enter' || taste === ' ') {
           if (!e.repeat) app.starten();
-        } else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
+        } else if (taste === 'e') app.zumCreator();
+        else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
         else benutzt = false;
         break;
+      case 'creator': {
+        const r = e.repeat ? null : (app.creator?.taste(e.key) ?? null);
+        benutzt = r !== null;
+        this.creatorErgebnis(r);
+        break;
+      }
       case 'match':
         benutzt = this.tasteImMatch(e, taste);
         break;

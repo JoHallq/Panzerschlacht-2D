@@ -166,6 +166,7 @@ function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: 
 
 export interface HomeLayout {
   spielen: Knopf;
+  eigenes: Knopf;
   stufen: Knopf[];
 }
 
@@ -176,13 +177,14 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
   return {
     spielen: knopfBei(
       'spielen',
-      MITTE - 270,
+      MITTE - 380,
       318,
-      540,
+      440,
       84,
       TEXTE.spielenGegenBot,
       TEXTE.spielenTaste,
     ),
+    eigenes: knopfBei('eigenes', MITTE + 80, 318, 300, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
     stufen: stufen.map((s, i) =>
       knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
     ),
@@ -190,7 +192,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
 }
 
 export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.spielen, ...l.stufen];
+  return [l.spielen, l.eigenes, ...l.stufen];
 }
 
 export function zeichneHome(
@@ -222,6 +224,7 @@ export function zeichneHome(
   c.restore();
 
   zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
+  zeichneKnopf(c, l.eigenes, { hover: hover === l.eigenes.id, groesse: 22 });
 
   c.save();
   c.font = `800 13px ${SCHRIFT}`;

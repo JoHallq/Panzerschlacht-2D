@@ -12,7 +12,10 @@ function teamsAn(setups: TankSetup[], ids: number[]): number[] {
 
 /** Ids von links nach rechts. */
 function vonLinks(setups: TankSetup[]): number[] {
-  return setups.map((s, id) => ({ id, col: s.col })).sort((a, b) => a.col - b.col).map((x) => x.id);
+  return setups
+    .map((s, id) => ({ id, col: s.col }))
+    .sort((a, b) => a.col - b.col)
+    .map((x) => x.id);
 }
 
 describe('Startaufstellung (2.1)', () => {

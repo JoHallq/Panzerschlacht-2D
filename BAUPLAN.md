@@ -199,26 +199,10 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅
 - Umsetzung und Messwerte: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt 2.0.
 
-### 2.1 Mehrere Panzer und Teams
-- Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.
-- Farben: du blau, dein Team hellblau, Gegner rot. Namen über den Panzern (Du, Bot 1, …).
-- Zugsystem *einzeln* mit mehreren Panzern. Sieg, wenn nur noch ein Team steht (gibt es schon).
-- Bot wählt sein Ziel unter allen Gegnern; Schaden am eigenen Team zählt in der Bewertung negativ.
-- Statistik und Ergebnis für mehr als zwei Panzer: Platzierung nach Team, Tabelle je Panzer.
-- Entschieden: Bei *einzeln* mit Teams wechseln sich die Teams ab (A1, B1, A2, B2, …), innerhalb eines Teams reihum; ist ein Team kleiner, kommen seine Panzer öfter dran.
-- Fertig, wenn ein Match mit 4 Bots (alle gegen alle) und eines mit 2 gegen 2 bis zum Ende laufen und deterministisch sind.
-
-### 2.2 Zugsystem „gleichzeitig“
-- Alle Panzer eines Teams (bei alle gegen alle: alle) fahren und zielen zur selben Zeit. Jeder bestätigt für sich. Sind alle bestätigt oder ist die Zeit um, werden alle Schüsse zugleich abgefeuert und aufgelöst.
-- Die Regel „kein Schuss, solange ein Geschoss fliegt“ gilt dann pro Zug, nicht pro Panzer.
-- Fertig, wenn Teams gleichzeitig spielen (Standard bei Teams) und der Determinismus-Test auch dafür grün ist.
-
-### 2.3 Game Creator, erste Fassung
-- Neuer Knopf „Eigenes Match“ auf Home. Felder, die es schon gibt: Modus (alle gegen alle, Teams), Zugsystem, Zugzeit 20 bis 40 s, Runden, Leben (×1 bis ×4), Bots (Anzahl, Stufe, Team), Map (zufällig oder Seed), Wind an/aus und Höchststärke. Weitere Felder kommen mit ihren Schritten dazu.
-- Einstellungen im Browser merken. „Spielen gegen Bot“ bleibt das schnelle 1-gegen-1 ohne Wind.
-- **`src/main.ts` aufteilen** (hat nach 1.11 knapp 580 Zeilen, der Game Creator käme dazu). Vorschlag: `src/ui/app.ts` (Bildschirm-Zustand, Takt, Wechsel zwischen Bildschirmen), `src/ui/eingabe.ts` (Maus und Tastatur, je Bildschirm), `src/ui/matchAnsicht.ts` (Szene, Zielanzeige, HUD, Leiste zeichnen), `src/ui/spieler.ts` (Zielwerte, Waffenwahl, Bot-Eingaben je Panzer), `src/ui/creator.ts` (Game Creator). `main.ts` startet nur noch. Erst aufteilen und prüfen, dass alles gleich aussieht (Ablauf `tools/ablauf-ui.json`), dann den Game Creator bauen.
-- Entschieden: Das Rundenlimit ist im Game Creator an- und abschaltbar, die Rundenzahl einstellbar. Ist es erreicht, gewinnt das Team mit den meisten Rest-Leben (plus Rüstung). Ohne Limit wird gespielt, bis nur noch ein Team steht.
-- Fertig, wenn sich jede Kombination einstellen und spielen lässt.
+### 2.1 Mehrere Panzer und Teams ✅
+### 2.2 Zugsystem „gleichzeitig“ ✅
+### 2.3 Game Creator, erste Fassung ✅
+- Umsetzung zu 2.1 bis 2.3: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitte 2.1 bis 2.3.
 
 ### 2.4 Waffen, Paket 1: vorhandene Bausteine
 - Alle Stufen der Familien, die mit den Bausteinen aus 1.8 auskommen: Knallerbse, Dreierpack, Hüpfer, Beule, Erbsenpistole, Rinnsal, Dauerfeuer, Adlerauge (Stufe I).
@@ -308,3 +292,5 @@ Spaßmodi wie Panzer-Fußball und Portal-Abpraller. Schwarze Löcher, Drohnen. W
 - **Viele Projektile**, z. B. die Sintflut mit 48: Die Simulation muss das ohne Ruckeln schaffen. Treffer am Gelände über die Maske prüfen, nicht über Polygone.
 - **Polygon-Gelände neu berechnen** ist teuer. Nur nach einer Geländeänderung neu zerlegen, nicht in jedem Frame.
 - **Rechtliches**: Das Spiel ist ein eigenes Spiel im Genre. Keine Namen, Bilder, Texte oder Sounds aus anderen Spielen übernehmen. Das öffentliche Repo hat noch keine Lizenz. Den Nutzer vor der ersten echten Veröffentlichung danach fragen.
+- **Subagents im Worktree** (`.claude/worktrees/…`): Dort fehlt `node_modules`. Im Worktree `cmd /c mklink /J node_modules F:\git\Tank-Shock\node_modules`, am Ende nur mit `cmd /c rmdir node_modules` lösen (nie rekursiv löschen, sonst ist das echte `node_modules` weg), dann `git worktree remove`. Der Worktree startet auf dem letzten Commit: Vorher committen, was er braucht. ESLint ignoriert `.claude/`.
+- **Ablaufdateien für `tools/screenshot.mjs`** mit dem Write-Werkzeug anlegen; JSON direkt auf der PowerShell-Kommandozeile geht an den Anführungszeichen kaputt.

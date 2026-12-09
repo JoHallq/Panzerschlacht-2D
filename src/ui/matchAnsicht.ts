@@ -70,6 +70,7 @@ export class MatchAnsicht {
         zeichneHome(c, LAYOUTS.home, app.stufe, app.hover);
         break;
       case 'creator':
+        app.creator?.zeichne(c, app.hover);
         break;
       case 'match':
         this.anzeigen(c, app, fokus);

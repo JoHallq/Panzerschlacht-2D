@@ -8,6 +8,7 @@ import {
   speichereEinstellungen,
   type Einstellungen,
 } from './einstellungen';
+import { Creator } from './creator';
 import { MENSCH, Spieler, startZiel } from './spieler';
 
 /** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
@@ -64,6 +65,8 @@ export class App {
   art: MatchArt = 'schnell';
   /** Einstellungen des Game Creators, im Browser gemerkt. */
   einstellungen: Einstellungen = ladeEinstellungen();
+  /** Der Game Creator, solange er offen ist. */
+  creator: Creator | null = null;
   aufgegeben = false;
   /** Knopf unter der Maus (für das Hervorheben). */
   hover: string | null = null;
@@ -103,6 +106,7 @@ export class App {
 
   /** Vom Home-Bildschirm in den Game Creator. */
   zumCreator(): void {
+    this.creator = new Creator(structuredClone(this.einstellungen));
     this.bildschirm = 'creator';
   }
   /** Aus dem Game Creator: Einstellungen merken und das eigene Match starten. */

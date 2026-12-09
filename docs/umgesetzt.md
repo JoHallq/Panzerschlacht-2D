@@ -148,3 +148,48 @@ Ursprünglicher Auftrag:
 Ursprünglicher Auftrag:
 - Bot „Leicht“ ist viel zu gut: höchstens etwa jeder zehnte Schuss trifft, Fehler auch bei der Kraft, von Zug zu Zug nicht genauer. Mittel etwas schwächer. Messen und im Test festhalten.
 - Trifft eine Waffe, die nicht in erster Linie eine Sprengwaffe ist, direkt einen Panzer, wird kein Gelände abgetragen (Knallerbse nein, Ananas ja). Der Krater bei einem Aufschlag im Boden bleibt.
+
+### 2.1 Mehrere Panzer und Teams ✅ erledigt
+- `src/sim/setup.ts`: `startColumns(n)` (8 % bis 92 % der Breite, gleichmäßig), `aufstellung(teams, 'gemischt' | 'bloecke', seed)` mischt Teams und Plätze im Team mit eigenem Zufall aus dem Seed. `MAX_TANKS = 8`.
+- `src/sim/turn.ts`: `Match.teams`, `Match.ffa` (jedes Team ein Panzer), `active` (wer planen darf), `turn` (Zugzähler), `lastOfTeam` (Reihum im Team), `isActive(id)`. `nextTurn` nimmt das nächste Team mit Lebenden und darin den nächsten nach dem letzten; neue Runde, wenn alle Lebenden in `hadTurn` sind. Rundenlimit (`roundLimit`, `finishByLife`) und Leben je Panzer (`TankSetup.hp`) gehören zu 2.3.
+- `World.observer` (`WorldObserver`: `shot`, `damage(cause, target, loss)`), `explodeAt(blast, x, y, cause)` mit `{ shooter }` oder `{ wreck }`. Die Statistik (`src/app/statistik.ts`) hängt sich daran, rechnet Schaden dem Verursacher zu (Wrack: wer es zuletzt getroffen hat) und liefert `platzierung()` (Teams mit Überlebenden nach Rest-Leben, dann nach Reihenfolge des Ausscheidens). `beobachte()` gibt es nicht mehr.
+- Bot: `chooseTarget` (waagerechter Abstand plus 3 × Leben plus Rüstung, kleinster Wert), `BotPlayer` nutzt `match.isActive` und `match.turn`, plant bei mehreren aktiven Bots um `THINK_STAGGER` = 6 Ticks je Platz versetzt.
+- Oberfläche: Mensch ist immer Panzer 0 (`MENSCH` in `src/ui/spieler.ts`), Farben `self`/`team`/`enemy` nach `seiteVon`, Namen über den Panzern (`nameVon`, `zeichneName` in `src/render/hud.ts`), Zuganzeige `zugText` in `src/ui/matchAnsicht.ts`. Ergebnis: Spalte je Panzer nach Platzierung, Zeile „Platz“; wer aufgibt, landet hinten.
+- Spielstand Version 2 (`SAVE_VERSION`), dazu kaputte Umlaute in `save.ts` repariert.
+- Tests `tests/teams.test.ts`: Aufstellung, Reihenfolge einzeln und gleichzeitig, Zielwahl, vier Bot-Matches (4 alle gegen alle einzeln, 2 gegen 2 einzeln und gleichzeitig, 3 alle gegen alle gleichzeitig) bis zum Ende, reproduzierbar über die aufgenommenen Eingaben, Statistik passend. Dauert etwa 25 s.
+
+### 2.2 Zugsystem „gleichzeitig“ ✅ erledigt
+- `MatchOptions.turnMode` (`'einzeln'` Standard, `'gleichzeitig'`). `planTogether`: Eingaben nur von aktiven, nicht eingeloggten Panzern, ohne `confirm` an die Welt; `confirm` legt einen `LockedShot` an. Sind alle eingeloggt oder die Zeit um, feuert `fireLocked` in id-Reihenfolge mit `World.shoot(t, true)` (ohne die Sperre „es fliegt schon etwas“). Nicht Eingeloggte schießen nicht.
+- Aktiv ist das ganze Team, im Alle-gegen-alle alle; dort ist jeder Zug eine Runde.
+- Test: Speichern und Laden mitten im Zug mit einem eingeloggten Schuss ergibt dieselbe Prüfsumme.
+
+### 2.3 Game Creator, erste Fassung ✅ erledigt
+- `main.ts` aufgeteilt (Subagent): `src/ui/app.ts` (Bildschirme, Takt, Match-Art `schnell`/`eigen`), `src/ui/eingabe.ts`, `src/ui/matchAnsicht.ts`, `src/ui/spieler.ts` (Steuerer je Panzer). Neuer Bildschirm `creator`.
+- `src/ui/einstellungen.ts`: `Einstellungen`, `bereinigen`, `teamsDerPanzer`, `problem` (kein Gegner-Team), `matchAus(e, seed)`, gemerkt unter `panzerschlacht.creator`. Standard: Teams, gleichzeitig, 30 s, Bot 1 in deinem Team und zwei Bots in Team B (2 gegen 2).
+- Bildschirm (Subagent): `src/ui/creator.ts` (Klasse `Creator`: `knoepfe`, `klick`, `taste`, `zeichne`), `src/render/creator.ts` (Layout und Zeichnen), `src/i18n/creator.ts`. Knopf-ids `feld:-`/`feld:+`, `map:wuerfeln`, `bot:<i>:team|stufe:-|+`, `bot:<i>:weg`, `bot+`, `spielen`, `zurueck`. Tests `tests/creator.test.ts`, `tests/einstellungen.test.ts`.
+- Home: Knopf „Eigenes Match“ (Taste E) neben „Spielen gegen Bot“.
+- Rundenlimit in der Simulation: Nach der letzten Runde gewinnt das Team mit den meisten Rest-Leben plus Rüstung, bei Gleichstand unentschieden.
+- `tools/screenshot.mjs` verträgt jetzt Ablaufdateien mit BOM (PowerShell schreibt eins).
+
+Ursprünglicher Auftrag 2.1 bis 2.3:
+#### 2.1 Mehrere Panzer und Teams
+- Bis 8 Panzer, beliebig auf Teams verteilt. Startplätze gleichmäßig über die Breite, Teams gemischt oder in Blöcken.
+- Farben: du blau, dein Team hellblau, Gegner rot. Namen über den Panzern (Du, Bot 1, …).
+- Zugsystem *einzeln* mit mehreren Panzern. Sieg, wenn nur noch ein Team steht (gibt es schon).
+- Bot wählt sein Ziel unter allen Gegnern; Schaden am eigenen Team zählt in der Bewertung negativ.
+- Statistik und Ergebnis für mehr als zwei Panzer: Platzierung nach Team, Tabelle je Panzer.
+- Entschieden: Bei *einzeln* mit Teams wechseln sich die Teams ab (A1, B1, A2, B2, …), innerhalb eines Teams reihum; ist ein Team kleiner, kommen seine Panzer öfter dran.
+- Fertig, wenn ein Match mit 4 Bots (alle gegen alle) und eines mit 2 gegen 2 bis zum Ende laufen und deterministisch sind.
+
+#### 2.2 Zugsystem „gleichzeitig“
+- Alle Panzer eines Teams (bei alle gegen alle: alle) fahren und zielen zur selben Zeit. Jeder bestätigt für sich. Sind alle bestätigt oder ist die Zeit um, werden alle Schüsse zugleich abgefeuert und aufgelöst.
+- Die Regel „kein Schuss, solange ein Geschoss fliegt“ gilt dann pro Zug, nicht pro Panzer.
+- Fertig, wenn Teams gleichzeitig spielen (Standard bei Teams) und der Determinismus-Test auch dafür grün ist.
+
+#### 2.3 Game Creator, erste Fassung
+- Neuer Knopf „Eigenes Match“ auf Home. Felder, die es schon gibt: Modus (alle gegen alle, Teams), Zugsystem, Zugzeit 20 bis 40 s, Runden, Leben (×1 bis ×4), Bots (Anzahl, Stufe, Team), Map (zufällig oder Seed), Wind an/aus und Höchststärke. Weitere Felder kommen mit ihren Schritten dazu.
+- Einstellungen im Browser merken. „Spielen gegen Bot“ bleibt das schnelle 1-gegen-1 ohne Wind.
+- **`src/main.ts` aufteilen** (hat nach 1.11 knapp 580 Zeilen, der Game Creator käme dazu). Vorschlag: `src/ui/app.ts` (Bildschirm-Zustand, Takt, Wechsel zwischen Bildschirmen), `src/ui/eingabe.ts` (Maus und Tastatur, je Bildschirm), `src/ui/matchAnsicht.ts` (Szene, Zielanzeige, HUD, Leiste zeichnen), `src/ui/spieler.ts` (Zielwerte, Waffenwahl, Bot-Eingaben je Panzer), `src/ui/creator.ts` (Game Creator). `main.ts` startet nur noch. Erst aufteilen und prüfen, dass alles gleich aussieht (Ablauf `tools/ablauf-ui.json`), dann den Game Creator bauen.
+- Entschieden: Das Rundenlimit ist im Game Creator an- und abschaltbar, die Rundenzahl einstellbar. Ist es erreicht, gewinnt das Team mit den meisten Rest-Leben (plus Rüstung). Ohne Limit wird gespielt, bis nur noch ein Team steht.
+- Fertig, wenn sich jede Kombination einstellen und spielen lässt.
+

@@ -31,7 +31,13 @@ function reihum<T>(liste: readonly T[], aktuell: T, dir: number): T {
 }
 
 /** Wert um dir ändern; Rundenlimit und Wind haben vor dem kleinsten Wert ein „Aus“. */
-function mitAus(an: boolean, wert: number, min: number, max: number, dir: number): [boolean, number] {
+function mitAus(
+  an: boolean,
+  wert: number,
+  min: number,
+  max: number,
+  dir: number,
+): [boolean, number] {
   if (!an) return dir > 0 ? [true, min] : [false, wert];
   if (wert + dir < min) return [false, wert];
   return [true, begrenze(wert + dir, min, max)];
