@@ -303,7 +303,7 @@ const cmp=[
  ['Treibstoff-Limit','miss','Begrenzt das Fahren','Ja, plus Waffen, die Treibstoff geben'],
  ['Zugsystem und Zug-Timer','miss','Alle zielen gleichzeitig mit Timer','Beides als Option: alle gleichzeitig oder reihum, jeweils mit Timer'],
  ['Zielhilfe','miss','Kurze Flugbahn-Vorschau','Vorschau einstellbar: aus, kurz, lang (Training)'],
- ['Viele Waffen','ok','Sehr großes Arsenal','Deine Liste: 27 Waffenfamilien mit 84 Stufen'],
+ ['Viele Waffen','ok','Sehr großes Arsenal','Deine Liste: 28 Waffenfamilien mit 87 Stufen'],
  ['Waffen-Stufen und Loadout','miss','Waffen werden verbessert, begrenzte Plätze','Je Familie 2 bis 4 Stufen (bis Stufe IV), jede mit eigenem Namen; 8 Plätze; als Einstellung auch zufälliges Loadout'],
  ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild, Sprung, Reparatur, Radar'],
  ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Neue Waffen kaufen; Stufen per Münzen oder XP; Münzen nur aus dem Spiel, kein Echtgeld'],
@@ -364,7 +364,8 @@ const ico={
  flower:'<g fill="#ffc21a" stroke="currentColor" stroke-width="1.5">'+[0,45,90,135,180,225,270,315].map(a=>`<circle cx="${(28+16*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(28+16*Math.sin(a*Math.PI/180)).toFixed(1)}" r="5"/>`).join('')+'</g><circle cx="28" cy="28" r="5" fill="currentColor"/>',
  snake:'<path d="M6 40 C14 24 20 24 24 36 S34 48 38 32 S46 18 50 24" fill="none" stroke="#ffc21a" stroke-width="6" stroke-linecap="round"/><path d="M6 40 C14 24 20 24 24 36 S34 48 38 32 S46 18 50 24" fill="none" stroke="currentColor" stroke-width="1.5"/>',
  zip:'<path d="M0 48 H56" stroke="currentColor" stroke-width="3"/><path d="M6 44 L16 30 L26 44 L36 30 L46 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/><circle cx="46" cy="40" r="6" fill="#ffc21a"/>',
- anvil:'<path d="M28 4 V16" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/><path d="M12 18 H46 L40 26 H34 V34 H42 V40 H16 V34 H24 V26 H16 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M0 50 H56" stroke="currentColor" stroke-width="3"/>'
+ anvil:'<path d="M28 4 V16" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 3"/><path d="M12 18 H46 L40 26 H34 V34 H42 V40 H16 V34 H24 V26 H16 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M0 50 H56" stroke="currentColor" stroke-width="3"/>',
+ grump:'<path d="M28 8 L44 16 L46 34 L36 46 H20 L10 34 L12 16 Z" fill="#ffc21a" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M17 22 L25 26 M39 22 L31 26" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="30" r="2" fill="currentColor"/><circle cx="34" cy="30" r="2" fill="currentColor"/><path d="M21 40 Q28 35 35 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'
 };
 const W=[
  ['Knallerbse','Direkt','arc','Einfaches Projektil, das beim Aufprall explodiert. Die Reihe wird mit jeder Stufe größer.',[
@@ -400,7 +401,7 @@ const W=[
  ['Dauerfeuer','Salve','fan','Viele Kugeln mit starker Streuung.',[
   ['Dauerfeuer','2–5 × 10','Viele Kugeln'],['Schrotladung','2–6 × 14','Großer Hagel auf einmal, am besten kurze Distanz'],['Salvenspucker','3–7 × 18','3 Salven à 6'],['Kugelmühle','2–4 × 40','Dichter Kegel; gräbt tiefe Gruben']]],
  ['Wühlmaus','Untergrund','drill','Fliegt durch die Luft und dann unterirdisch weiter, die Schwerkraft kehrt sich um. Durchdringt Schilde.',[
-  ['Wühlmaus','30','Einzelner Wühler'],['Torpedoschwarm','11 × 9','Bündel aus 9 Wühlmäusen'],['Untergrundbewegung','offen','Leuchtsignal: 9 Wühlmäuse steigen von unten auf'],['Riesenwühler','60','Doppelter Schaden, großer Radius']]],
+  ['Wühlmaus','30','Einzelner Wühler'],['Torpedoschwarm','11 × 9','Bündel aus 9 Wühlmäusen'],['Untergrundbewegung','11 × 9','Leuchtsignal: 9 Wühlmäuse steigen von unten auf'],['Riesenwühler','60','Doppelter Schaden, großer Radius']]],
  ['Horizont','Horizontal','beam','Wirkt waagerecht vom Einschlag aus.',[
   ['Horizont','10 × 10','5 Explosionen je Seite; höchstens etwa 40 auf ein Ziel'],['Kehrbesen','30 × 2','2 Projektile nach links und rechts, durch Gelände, unbegrenzte Reichweite']]],
  ['Luftpost','Luftschlag','rain','Leuchtsignal: Bomben fallen von oben.',[
@@ -420,7 +421,9 @@ const W=[
  ['Erbsenpistole','Gerade','beam','Gerade Schüsse ohne Schwerkraft.',[
   ['Erbsenpistole','10 × 3','3 Schüsse'],['Spatzenschreck','8 × 5','5 schnellere Schüsse'],['Wüstenfalke','18 × 3','3 starke Schüsse']]],
  ['Amboss','Spezial','anvil','Stoppt in der Luft senkrecht über einem Gegner und fällt auf ihn.',[
-  ['Amboss','25','Fällt auf den Gegner'],['Bodenstoß','35','Beschreibung fehlt noch']]]
+  ['Amboss','25','Fällt auf den Gegner'],['Bodenstoß','35','Wie Amboss, kommt aber von unten durch den Boden; durch Schilde']]],
+ ['Schmied','Eskalation','grump','Ein kleines, wütendes Männchen wird verschossen. Mit jeder Stufe eskaliert es weiter.',[
+  ['Garle','40','Schaden auf kleinem Feld beim Aufkommen'],['Fischtonne','40 + 5 × 3','Dazu Flächenschaden durch Gestank'],['Schmiedholdt','40 + 5 × 3 + 40','Dazu fällt von oben ein Amboss herab und explodiert']]]
 ];
 const X=[
  ['Kettenblitz','Spezial','bolt','Springt vom Ziel auf den nächsten Panzer.'],
