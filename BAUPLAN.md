@@ -175,19 +175,21 @@ Erledigte Schritte sind mit ✅ markiert. Weiter geht es beim ersten Schritt ohn
 - `fixed.ts`, `rng.ts` (z. B. mulberry32 auf ganzen Zahlen) und ein Hash über ein Zahlen-Array.
 - Fertig, wenn Tests zeigen, dass gleicher Seed die gleiche Folge liefert und dass Sinus aus der Tabelle auf 1/1000 genau stimmt.
 
-### 1.3 Gelände
+### 1.3 Gelände ✅ erledigt
 - Höhenprofil aus dem Seed erzeugen (mehrere Sinus-Schichten), daraus die Pixel-Maske.
 - Funktionen `carve(x, y, r)` (Krater) und `fill(x, y, r)` (Hügel, für die Beule). Dazu eine Abfrage „ist hier Boden?“.
 - Einen unzerstörbaren Boden ganz unten anlegen.
 - Fertig, wenn ein Test einen Krater sprengt und Überhänge stehen bleiben.
 
-### 1.4 Rendering im Grafikstil
+### 1.4 Rendering im Grafikstil ✅ erledigt
 - Gelände aus der Maske in Low-Poly-Polygone umwandeln (Umriss vereinfachen, dann in Dreiecke zerlegen). Grob und matt einfärben. Nach jeder Änderung neu berechnen und als Bild zwischenspeichern.
 - Himmel, Raster und Panzer als flache Polygone. Leuchten nur für Flugbahn, Geschoss und Anzeige.
 - `docs/stil.html` dient als Vorlage, die Funktion `neon()` enthält alle Farben.
 - Fertig, wenn die Map mit zwei Panzern so aussieht wie die Neon-Karte in `docs/stil.html`.
 
 ### 1.5 Panzer und Fahren
+- Stand aus 1.3/1.4: `Terrain.surfaceY(x)` liefert die *oberste* Oberfläche und läuft von oben. Für Panzer in Höhlen oder auf Überhängen fehlt noch eine Abfrage „nächster Boden unter y“. Für viele Abfragen pro Tick eventuell einen Höhen-Cache je Spalte ergänzen. `Terrain.surfaceSlope(x, halfWidth)` liefert die Hangneigung in Zehntelgrad (positiv = steigt nach rechts).
+- Die Demo in `src/main.ts` (Klick: Krater, Rechtsklick: Erde, R: neue Map) wird hier durch echte Panzer aus der Simulation ersetzt. Gezeichnet wird über `PanzerAnsicht` aus `src/render/tank.ts`.
 - Panzer stehen auf dem Gelände und neigen sich mit dem Hang.
 - Fahren mit A/D bzw. Pfeiltasten. Steigung über 40° ist gesperrt, der Wert ist für den späteren Tech-Tree einstellbar.
 - Treibstoff pro Zug mit Regeneration jede Runde. Den genauen Wert beim Testen festlegen.
