@@ -27,6 +27,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+        env:
+          VITE_METERED_APP: ${{ secrets.METERED_APP }}
+          VITE_METERED_KEY: ${{ secrets.METERED_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

@@ -3,13 +3,19 @@
  * (Relais, wenn keine Direktverbindung zustande kommt, etwa im selben WLAN mit Firefox oder im
  * Mobilfunk). Die TURN-Zugangsdaten holt das Spiel erst beim ersten Online-Versuch bei Metered ab.
  *
- * Der API-Schlüssel steht hier offen im Code (ohne eigenen Server geht es nicht anders). Wer ihn
- * missbraucht, kann höchstens das kostenlose Monatskontingent aufbrauchen; dann geht nur das Relais
- * aus. Neuer Schlüssel im Metered-Dashboard, alten löschen, hier eintragen.
+ * App-Name und Schlüssel stehen nicht im Repo: Der Build auf GitHub setzt sie aus den Secrets
+ * METERED_APP und METERED_KEY ein (pages.yml, als VITE_METERED_APP/VITE_METERED_KEY). Lokal geht es
+ * über eine Datei .env.local mit diesen beiden VITE_-Zeilen (nicht committen). Im ausgelieferten
+ * JavaScript ist der Schlüssel trotzdem lesbar; ohne eigenen Server geht es nicht anders. Mehr als
+ * das kostenlose Monatskontingent kann ein Missbrauch nicht kosten, dann geht nur das Relais aus.
+ * Abhilfe: neuer Schlüssel im Metered-Dashboard, alten löschen, Secret ändern.
  */
 
 /** Metered: Name der App (vor .metered.live) und API-Schlüssel; leer = kein TURN. */
-export const METERED = { app: '', schluessel: '' };
+export const METERED = {
+  app: (import.meta.env.VITE_METERED_APP as string | undefined) ?? '',
+  schluessel: (import.meta.env.VITE_METERED_KEY as string | undefined) ?? '',
+};
 
 /** STUN-Server: Über sie erfährt jeder Browser seine öffentliche Adresse (mehrere, falls einer klemmt). */
 export const STUN_SERVER: RTCIceServer[] = [
