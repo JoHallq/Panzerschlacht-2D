@@ -287,3 +287,34 @@ describe('Creator', () => {
     expect(JSON.stringify(c.e)).toBe(vorher);
   });
 });
+
+describe('Game Creator: Waffen und Items', () => {
+  it('die Pfeile schalten durch die Pools und die Items an und aus', () => {
+    const c = new Creator(standardEinstellungen());
+    expect(c.e.waffen).toBe('eigen');
+    c.klick('waffen:+');
+    expect(c.e.waffen).toBe('ganz');
+    c.klick('waffen:+');
+    expect(c.e.waffen).toBe('alle');
+    c.klick('waffen:+');
+    expect(c.e.waffen).toBe('eigen');
+    c.klick('waffen:-');
+    expect(c.e.waffen).toBe('alle');
+    c.klick('items:+');
+    expect(c.e.items).toBe(false);
+  });
+
+  it('alle Zeilen passen über die Knöpfe unten und überlappen sich nicht', () => {
+    const l = creatorLayout(standardEinstellungen());
+    const unten = l.knoepfe.find((k) => k.id === 'spielen')!.feld;
+    for (const z of l.zeilen) expect(z.y + z.h).toBeLessThan(unten.y);
+    // je Spalte (links Einstellungen, rechts Karten-Objekte) untereinander ohne Überlappung
+    for (const x of new Set(l.zeilen.map((z) => z.x))) {
+      const spalte = l.zeilen.filter((z) => z.x === x);
+      for (let i = 1; i < spalte.length; i++) {
+        expect(spalte[i]!.y).toBeGreaterThanOrEqual(spalte[i - 1]!.y + spalte[i - 1]!.h);
+      }
+    }
+    pruefe(l.knoepfe);
+  });
+});

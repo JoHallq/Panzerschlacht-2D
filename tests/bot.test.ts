@@ -3,12 +3,25 @@ import { BotPlayer, planShot, withAimError, type BotLevel, type ShotPlan } from 
 import { Rng } from '../src/sim/rng';
 import { tankCol, tankFoot } from '../src/sim/tank';
 import { Match } from '../src/sim/turn';
+import { gibWaffe, verteileStart } from '../src/sim/vorrat';
+import { waffeNamens } from '../src/sim/weapons';
 import { World } from '../src/sim/world';
 
 const AUFBAU = [
   { team: 0, col: 130 },
   { team: 1, col: 1470 },
 ];
+
+/** Welt, in der Panzer 0 nur die fünf einfachen Waffen der ersten Messungen (2.0) hat. */
+function welt(seed: number): World {
+  const w = World.create(seed, AUFBAU);
+  const t = w.tanks[0]!;
+  t.unbegrenzt = false;
+  for (const n of ['Knallerbse', 'Dreierpack', 'Hüpfer', 'Beule', 'Erbsenpistole']) {
+    gibWaffe(t, waffeNamens(n).id);
+  }
+  return w;
+}
 
 /** Feuert den Schuss in der Welt ab und wartet, bis alles ruht: Hat der Gegner Schaden genommen? */
 function feuere(w: World, p: ShotPlan): boolean {
@@ -26,7 +39,7 @@ function feuere(w: World, p: ShotPlan): boolean {
 
 /** Plan mit Zielfehler der Stufe in einer frischen Welt abfeuern. */
 function trifft(seed: number, level: BotLevel, plan: ShotPlan, rngSeed = seed * 7): boolean {
-  const w = World.create(seed, AUFBAU);
+  const w = welt(seed);
   return feuere(w, withAimError(w, 0, plan, level, new Rng(rngSeed + level.length)));
 }
 
@@ -35,7 +48,7 @@ describe('Bot', { timeout: 60000 }, () => {
   const SEEDS = Array.from({ length: 12 }, (_, i) => 1000 + i * 37);
   const plaene = new Map<number, ShotPlan>();
   const planFuer = (seed: number) => {
-    if (!plaene.has(seed)) plaene.set(seed, planShot(World.create(seed, AUFBAU), 0));
+    if (!plaene.has(seed)) plaene.set(seed, planShot(welt(seed), 0));
     return plaene.get(seed)!;
   };
   /** Trefferquote über alle Seeds, je Seed mit mehreren Zufallszügen für den Zielfehler. */
@@ -83,10 +96,17 @@ describe('Bot', { timeout: 60000 }, () => {
   });
 
   it('plant schnell genug für einen Zug', () => {
+    // mit 12 gezogenen Waffen, davon höchstens 8 bewertet (2.8); der Beste von drei Läufen und
+    // eine großzügige Grenze, damit die Last der anderen Testdateien nicht stört
     const w = World.create(4242, AUFBAU);
-    const start = performance.now();
-    planShot(w, 0);
-    expect(performance.now() - start).toBeLessThan(400);
+    verteileStart(w.tanks, w.rng, 'eigen', false, () => 1);
+    let beste = Infinity;
+    for (let i = 0; i < 3; i++) {
+      const start = performance.now();
+      planShot(w, 0);
+      beste = Math.min(beste, performance.now() - start);
+    }
+    expect(beste).toBeLessThan(800);
   });
 
   it('Bot gegen Bot: das Match läuft bis zum Ende und ist reproduzierbar', () => {

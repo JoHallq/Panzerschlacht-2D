@@ -8,6 +8,7 @@ import { creatorLayout, zeichneCreator } from '../render/creator';
 import { MAPS, SEED_MAX } from '../sim/maps';
 import { SPIEL_MODI } from '../sim/modus';
 import { WIND_MAX } from '../sim/projectile';
+import { WAFFEN_POOLS } from '../sim/vorrat';
 import { MAX_TANKS } from '../sim/setup';
 import {
   MAP_CODE_MAX,
@@ -167,6 +168,12 @@ export class Creator {
         break;
       case 'wind':
         [e.wind, e.windMax] = mitAus(e.wind, e.windMax, 1, WIND_MAX, dir);
+        break;
+      case 'waffen':
+        e.waffen = reihum(WAFFEN_POOLS, e.waffen, dir);
+        break;
+      case 'items':
+        e.items = !e.items;
         break;
     }
   }

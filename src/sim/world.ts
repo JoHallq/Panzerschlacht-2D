@@ -33,6 +33,8 @@ import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
 import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
 import { objekteStart } from './objektePlatz';
+import { nutzeItem } from './items';
+import { hatWaffe, verbrauche } from './vorrat';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
 
 export const TICKS_PER_SECOND = 60;
@@ -54,6 +56,10 @@ export interface Input {
   weaponId?: number;
   /** Schuss bestätigen: feuert mit Winkel und Kraft dieses Ticks. */
   confirm?: boolean;
+  /** Item benutzen (Index in ITEM_ARTEN, 2.11); der Sprung braucht dazu den Zielpunkt in Pixeln. */
+  item?: number;
+  itemX?: number;
+  itemY?: number;
 }
 
 export interface TankSetup {
@@ -157,6 +163,9 @@ export class World {
   shoot(t: Tank, together = false): boolean {
     if (t.hp <= 0 || !isSupported(t, this.terrain)) return false;
     if (this.projectiles.length > 0 && !together) return false;
+    // Einmal-Waffen (2.8): nur was der Panzer noch hat; der Schuss verbraucht sie
+    if (!verbrauche(t, t.weapon)) return false;
+    t.radar = false;
     const shots = fire(t, weapon(t.weapon));
     this.projectiles.push(...shots);
     this.shotsFired++;
@@ -179,7 +188,7 @@ export class World {
    * erst Rüstung, dann Leben; die Statistik erfährt den Verlust.
    */
   hurt(t: Tank, damage: number, cause: Cause): void {
-    if (t.hp <= 0 || damage <= 0) return;
+    if (t.hp <= 0 || damage <= 0 || t.schild) return; // Item Schild schluckt jeden Schaden
     // Punkte-Modus: Der Treffer bringt Punkte, der Panzer verliert nichts
     const punkte = this.modus.art === 'punkte';
     const before = t.hp + t.armor;
@@ -238,7 +247,14 @@ export class World {
       t.angle = ((Math.trunc(input.angle) % ANGLE_FULL) + ANGLE_FULL) % ANGLE_FULL;
       t.power = clamp(Math.trunc(input.power), 0, 100);
       if (input.weaponId !== undefined) {
-        t.weapon = clamp(Math.trunc(input.weaponId), 0, WEAPONS.length - 1);
+        // nur eine Waffe wählen, die er noch hat
+        const id = clamp(Math.trunc(input.weaponId), 0, WEAPONS.length - 1);
+        if (hatWaffe(t, id)) t.weapon = id;
+      }
+      if (input.item !== undefined) {
+        const ziel =
+          input.itemX === undefined ? undefined : { x: input.itemX, y: input.itemY ?? 0 };
+        nutzeItem(t, Math.trunc(input.item), this.terrain, this.tanks, ziel);
       }
       drive(t, this.terrain, clamp(Math.trunc(input.move), -1, 1));
       if (input.confirm) this.shoot(t);

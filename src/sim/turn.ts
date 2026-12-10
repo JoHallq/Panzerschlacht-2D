@@ -27,6 +27,7 @@ import {
 import { objekteNeueRunde } from './objektePlatz';
 import type { ObjekteOptionen } from './objekte';
 import { WIND_MAX, type Blast } from './projectile';
+import { hatWaffe, nachschub, verteileStart, type WaffenPool } from './vorrat';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
 import type { MapParams } from './terrain';
 import { TICKS_PER_SECOND, World, type Input, type TankSetup } from './world';
@@ -54,6 +55,13 @@ export interface MatchOptions {
   map?: MapParams;
   /** Map-Objekte (2.9, 2.10, 2.13): Bumper, x2-/x3-Felder, Portale. Ohne Angabe keine. */
   objekte?: Partial<ObjekteOptionen>;
+  /**
+   * Waffen-Pool (2.8): Eigener Pool, Ganzer Pool (je 12 gezogene Einmal-Waffen) oder Alle Waffen
+   * (unbegrenzt). Ohne Angabe wird nichts gezogen und jeder Panzer darf jede Waffe (Tests).
+   */
+  waffen?: WaffenPool;
+  /** Jeder Panzer startet mit je einem Stück von jedem Item (2.11, bis es Kisten gibt). */
+  items?: boolean;
 }
 
 /** Ein eingeloggter Schuss im Zugsystem „gleichzeitig“. */
@@ -110,6 +118,8 @@ export class Match {
   readonly turnMode: TurnMode;
   readonly roundLimit: number;
   readonly modus: SpielModus;
+  /** Waffen-Pool, null = nichts gezogen (siehe MatchOptions.waffen). */
+  readonly waffen: WaffenPool | null;
   /** Alle Teams, aufsteigend. */
   readonly teams: readonly number[];
   /** Alle gegen alle: jedes Team hat genau einen Panzer. */
@@ -128,6 +138,7 @@ export class Match {
     this.turnTicks = seconds * TICKS_PER_SECOND;
     this.windMax = options.windMax ?? WIND_MAX;
     this.modus = options.modus ?? 'normal';
+    this.waffen = options.waffen ?? null;
     world.modus.art = this.modus;
     // Juggernaut: Jäger ziehen einzeln nacheinander; Spielarten brauchen ein Rundenlimit
     this.turnMode = this.modus === 'juggernaut' ? 'einzeln' : (options.turnMode ?? 'einzeln');
@@ -155,6 +166,7 @@ export class Match {
     this.world.newWind(this.windMax);
     // Wer anfängt, entscheidet der Spiel-Zufall; im Juggernaut-Modus erst, wer Juggernaut wird
     if (this.modus === 'juggernaut') starteJuggernaut(world, world.rng.below(world.tanks.length));
+    if (this.waffen || options.items) this.verteile(options.items ?? false);
     const alive = this.alive().filter((t) => t.id !== world.modus.juggernaut);
     this.beginTurn(alive[world.rng.below(alive.length)]!);
   }
@@ -168,6 +180,13 @@ export class Match {
     return this.modus === 'juggernaut' && id === this.world.modus.juggernaut
       ? JUGGERNAUT_WAFFEN_FAKTOR
       : 1;
+  }
+
+  /** Anfangsvorrat ziehen (2.8) und Start-Items verteilen (2.11). */
+  private verteile(items: boolean): void {
+    const faktor = (id: number): number => this.waffenFaktor(id);
+    if (this.waffen) verteileStart(this.world.tanks, this.world.rng, this.waffen, items, faktor);
+    else for (const t of this.world.tanks) if (items) t.items = t.items.map(() => 1);
   }
 
   alive(): Tank[] {
@@ -230,7 +249,7 @@ export class Match {
     this.world.step(mine.map((i) => ({ ...i, confirm: false })));
     for (const i of mine) {
       const t = this.world.tank(i.tankId)!;
-      if (i.confirm && t.hp > 0 && !this.isLocked(t.id)) {
+      if (i.confirm && t.hp > 0 && !this.isLocked(t.id) && hatWaffe(t, t.weapon)) {
         this.locked.push({ tankId: t.id, angle: t.angle, power: t.power, weapon: t.weapon });
       }
     }
@@ -298,6 +317,7 @@ export class Match {
       this.hadTurn.clear();
       this.world.newWind(this.windMax);
       objekteNeueRunde(this.world);
+      nachschub(this.world.tanks, this.world.rng, this.round, (id) => this.waffenFaktor(id));
     }
     this.beginTurn(next);
   }
@@ -337,6 +357,7 @@ export class Match {
     for (const id of this.active) {
       this.hadTurn.add(id);
       refuel(this.world.tank(id)!);
+      this.world.tank(id)!.schild = false; // Item Schild hält nur bis zum eigenen nächsten Zug
     }
   }
 

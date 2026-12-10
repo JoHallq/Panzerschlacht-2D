@@ -48,7 +48,8 @@ function neuesMatch(seed: number): Match {
         { team: 0, col: links! },
         { team: 1, col: rechts! },
       ],
-      { windMax: 0 },
+      // 12 gezogene Einmal-Waffen und je ein Item zum Start (2.8, 2.11)
+      { windMax: 0, waffen: 'eigen', items: true },
     ),
   );
 }

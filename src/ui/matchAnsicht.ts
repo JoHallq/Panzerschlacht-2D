@@ -4,7 +4,6 @@ import { SUB_ONE, wallTop } from '../sim/projectile';
 import { FUEL_MAX, type Tank } from '../sim/tank';
 import { WORLD_H, WORLD_W } from '../sim/terrain';
 import { weapon } from '../sim/weapons';
-import { PLAETZE, aktuelleSeite, seitenAnzahl, sichtbareWaffen } from './waffenSeite';
 import { geschossZeichner, zeichneEffekt } from '../render/effekte';
 import { EXPLOSION_TICKS, WALL_FLASH_TICKS } from '../sim/world';
 import { zeichneZielanzeige } from '../render/aim';
@@ -29,7 +28,8 @@ import {
 import { NEON } from '../render/neon';
 import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
-import { panelLayout, zeichnePanel, zeichneSeite } from '../render/panel';
+import { zeichneSchild } from '../render/items';
+import { LeistenAnsicht, PANEL_LAYOUT } from './leiste';
 import {
   zeichneExplosion,
   zeichneGeschoss,
@@ -45,7 +45,7 @@ import { MENSCH, nameVon, punkteZeilen, seiteVon } from './spieler';
 
 /** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
 export const LAYOUTS = {
-  panel: panelLayout(WORLD_W, TEXTE.items.length, PLAETZE),
+  panel: PANEL_LAYOUT,
   home: homeLayout(
     BOT_LEVELS,
     BOT_LEVELS.map((l) => TEXTE.botStufen[l]),
@@ -58,6 +58,8 @@ export const LAYOUTS = {
 export class MatchAnsicht {
   private readonly hintergrund = new Hintergrund(WORLD_W, WORLD_H);
   private readonly gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
+
+  private readonly leiste = new LeistenAnsicht();
 
   constructor(private readonly stage: Stage) {}
 
@@ -122,6 +124,7 @@ export class MatchAnsicht {
       zeichnePanzer(c, a);
       c.restore();
       if (t.hp <= 0) continue;
+      if (t.schild) zeichneSchild(c, a.x, a.y - 10, welt.tick);
       const farbe = PANZER_FARBEN[a.seite];
       zeichneLeben(c, a.x, a.y - 34, t.hp / t.maxHp, farbe);
       if (app.bildschirm !== 'home') {
@@ -169,26 +172,7 @@ export class MatchAnsicht {
         zeichneZielanzeige(c, spieler.ansicht(t), spieler.zielVon(id), spieler.letztesZielVon(id));
       }
     }
-    zeichnePanel(c, LAYOUTS.panel, {
-      leben: fokus.hp,
-      maxLeben: fokus.maxHp,
-      ruestung: fokus.armor,
-      maxRuestung: fokus.maxArmor,
-      farbe: PANZER_FARBEN[seiteVon(fokus)],
-      // Items kommen in Etappe 2, bis dahin hat niemand welche
-      itemNamen: TEXTE.items,
-      itemAnzahl: TEXTE.items.map(() => 0),
-      waffenNamen: sichtbareWaffen().map((id) => weapon(id).name),
-      waffe: sichtbareWaffen().indexOf(spieler.waffeVon(fokus.id)),
-      aktiv: app.ichDran(),
-      texte: {
-        leben: TEXTE.leben,
-        ruestung: TEXTE.ruestung,
-        feuer: TEXTE.feuer,
-        feuerTaste: TEXTE.feuerTaste,
-      },
-    });
-    zeichneSeite(c, LAYOUTS.panel.waffen[0]!, aktuelleSeite() + 1, seitenAnzahl());
+    this.leiste.zeichne(c, app, fokus);
     zeichneAnzeige(c, match.round, match.world.wind);
     if (match.modus !== 'normal') zeichnePunkte(c, TEXTE.punkte, punkteZeilen(match));
     zeichneTreibstoff(c, fokus.fuel / FUEL_MAX);
@@ -275,7 +259,7 @@ export class MatchAnsicht {
 }
 
 /** Der Panzer, dessen Werte Leiste und Treibstoff zeigen: deiner, wenn du dran bist, sonst der am Zug. */
-function fokusPanzer(app: App): Tank {
+export function fokusPanzer(app: App): Tank {
   const m = app.match;
   const ich = m.world.tank(MENSCH);
   if (ich && ich.hp > 0 && m.active.includes(MENSCH)) return ich;

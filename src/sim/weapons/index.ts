@@ -32,17 +32,3 @@ export function waffeNamens(name: string): WeaponDef {
   if (!w) throw new Error(`Unbekannte Waffe: ${name}`);
   return w;
 }
-
-/**
- * Vorläufig: Welche Waffen die Leiste unten zeigt und der Bot durchprobiert (ids).
- * Schritt 2.8 ersetzt das durch die gezogenen Einmal-Waffen jedes Panzers.
- */
-export const LEISTE: readonly number[] = [
-  'Knallerbse',
-  'Dreierpack',
-  'Hüpfer',
-  'Beule',
-  'Erbsenpistole',
-]
-  .map((n) => WEAPONS.findIndex((w) => w.name === n))
-  .filter((i) => i >= 0);

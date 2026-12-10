@@ -55,7 +55,23 @@ export interface Tank {
   maxArmor: number;
   /** Ist der zerstörte Panzer schon explodiert? Danach ist er aus dem Spiel. */
   exploded: boolean;
+  /**
+   * Vorrat an Einmal-Waffen (2.8): die ids der gezogenen Waffen, aufsteigend, jede Waffe so oft,
+   * wie sie noch feuern darf. Verändern nur über sim/vorrat.ts.
+   */
+  waffen: number[];
+  /** „Alle Waffen“: jede Waffe, unbegrenzt oft; der Vorrat bleibt dann leer. */
+  unbegrenzt: boolean;
+  /** Vorrat an Items (2.11), je Item die Anzahl; Reihenfolge siehe ITEM_ARTEN in sim/items.ts. */
+  items: number[];
+  /** Item Schild: Bis zum nächsten eigenen Zug prallt alles ab und jeder Schaden wird geschluckt. */
+  schild: boolean;
+  /** Item Radar: Der nächste Schuss zeigt seine Flugbahn vorab. */
+  radar: boolean;
 }
+
+/** So viele verschiedene Items gibt es (Schild, Sprung, Reparatur, Radar). */
+export const ITEM_ANZAHL = 4;
 
 export function createTank(
   id: number,
@@ -81,6 +97,12 @@ export function createTank(
     maxArmor: 80,
     maxHp: hp,
     exploded: false,
+    // ohne Einstellung darf jeder alles; Match.create zieht den Vorrat (sim/vorrat.ts)
+    waffen: [],
+    unbegrenzt: true,
+    items: Array.from({ length: ITEM_ANZAHL }, () => 0),
+    schild: false,
+    radar: false,
   };
   updateTilt(t, terrain);
   return t;
@@ -233,4 +255,5 @@ export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
   h.int(t.weapon).int(t.armor).int(t.maxArmor);
+  h.ints(t.waffen).bool(t.unbegrenzt).ints(t.items).bool(t.schild).bool(t.radar);
 }

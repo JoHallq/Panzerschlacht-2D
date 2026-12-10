@@ -23,6 +23,8 @@ const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const ZEILE_H = 44;
 const ZEILE_SCHRITT = 50;
 const OBEN = 180;
+/** Höhe, die die Einstellungszeilen links höchstens brauchen (bis zum Hinweis über den Knöpfen). */
+const UNTEN_LINKS = 570;
 const LINKS = 80;
 const RECHTS = 840;
 const PFEIL_B = 48;
@@ -40,6 +42,8 @@ export interface WertZeile {
   x: number;
   /** Fläche für den Wertetext zwischen den Pfeilen. */
   wertFeld: Feld;
+  /** Höhe der Zeile; bei vielen Zeilen kleiner als ZEILE_H. */
+  h: number;
 }
 
 export interface BotZeile {
@@ -64,10 +68,17 @@ export interface CreatorLayout {
   spielenAktiv: boolean;
 }
 
-function pfeile(feld: string, x: number, y: number, wertB: number, b = PFEIL_B): Knopf[] {
+function pfeile(
+  feld: string,
+  x: number,
+  y: number,
+  wertB: number,
+  b = PFEIL_B,
+  h = ZEILE_H,
+): Knopf[] {
   const f = (id: string, px: number, text: string): Knopf => ({
     id,
-    feld: { x: px, y, b, h: ZEILE_H },
+    feld: { x: px, y, b, h },
     text,
   });
   return [f(`${feld}:-`, x, '‹'), f(`${feld}:+`, x + b + wertB + 8, '›')];
@@ -105,6 +116,8 @@ function wertTexte(e: Einstellungen): [string, string, string, boolean?][] {
     ['seed', T.felder.seed, seedAn ? String(e.seed) : '—', !seedAn],
     ['mapcode', T.felder.mapcode, codeText(e)],
     ['wind', T.felder.wind, e.wind ? String(e.windMax) : T.aus],
+    ['waffen', T.felder.waffen, T.waffenPools[e.waffen]],
+    ['items', T.felder.items, e.items ? T.itemsWerte.an : T.itemsWerte.aus],
   ];
 }
 
@@ -125,17 +138,24 @@ const OBJEKT_SCHRITT = 46;
 export function creatorLayout(e: Einstellungen): CreatorLayout {
   const knoepfe: Knopf[] = [];
   const wertB = 260;
+  const texte = wertTexte(e);
+  // bei vielen Einstellungen rücken die Zeilen links enger zusammen, damit sie über den Knöpfen unten enden
+  const schritt = Math.min(ZEILE_SCHRITT, Math.floor(UNTEN_LINKS / texte.length));
+  const hoeheLinks = Math.min(ZEILE_H, schritt - 6);
   const alle = [
-    ...wertTexte(e).map((z, i) => ({ z, i, links: true })),
+    ...texte.map((z, i) => ({ z, i, links: true })),
     ...objektTexte(e).map((z, i) => ({ z, i, links: false })),
   ];
   const zeilen: WertZeile[] = alle.map(({ z: [feld, label, wert, aus], i, links }) => {
-    const y = links ? OBEN + i * ZEILE_SCHRITT : OBJEKT_OBEN + i * OBJEKT_SCHRITT;
+    const y = links ? OBEN + i * schritt : OBJEKT_OBEN + i * OBJEKT_SCHRITT;
+    const hoehe = links ? hoeheLinks : ZEILE_H;
     const lx = links ? LINKS : RECHTS;
     const x = lx + (links ? 220 : 170);
-    if (!aus && !OHNE_PFEILE.includes(feld)) knoepfe.push(...pfeile(feld, x, y, wertB));
+    if (!aus && !OHNE_PFEILE.includes(feld)) {
+      knoepfe.push(...pfeile(feld, x, y, wertB, PFEIL_B, hoehe));
+    }
     if (feld === 'seed' && !aus) {
-      const f: Feld = { x: x + 2 * PFEIL_B + wertB + 24, y, b: 100, h: ZEILE_H };
+      const f: Feld = { x: x + 2 * PFEIL_B + wertB + 24, y, b: 100, h: hoehe };
       knoepfe.push({ id: 'map:wuerfeln', feld: f, text: T.wuerfeln });
     }
     return {
@@ -145,7 +165,8 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
       aus: !!aus,
       y,
       x: lx,
-      wertFeld: { x: x + PFEIL_B + 4, y, b: wertB, h: ZEILE_H },
+      wertFeld: { x: x + PFEIL_B + 4, y, b: wertB, h: hoehe },
+      h: hoehe,
     };
   });
 
@@ -270,7 +291,7 @@ export function zeichneCreator(
   text(c, T.kopfObjekte, RECHTS, 584, 13, NEON.violett, 'left', 0.85);
 
   for (const z of l.zeilen) {
-    const my = z.y + ZEILE_H / 2;
+    const my = z.y + z.h / 2;
     text(c, z.label, z.x, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
     zeichneRahmen(c, z.wertFeld, z.aus ? 0.12 : 0.3);
     text(

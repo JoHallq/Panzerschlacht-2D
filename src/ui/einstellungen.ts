@@ -8,6 +8,7 @@ import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
 import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
 import { SPIEL_MODI, type SpielModus } from '../sim/modus';
+import { WAFFEN_POOLS, type WaffenPool } from '../sim/vorrat';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
 import type { PortalArt } from '../sim/objekte';
 import { Match, type TurnMode } from '../sim/turn';
@@ -59,6 +60,10 @@ export interface Einstellungen {
   bumper: boolean;
   felder: boolean;
   portale: PortalArt;
+  /** Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen (2.8). */
+  waffen: WaffenPool;
+  /** Jeder startet mit je einem Stück von jedem Item (2.11), bis es Kisten gibt. */
+  items: boolean;
 }
 
 export const PORTAL_ARTEN: readonly PortalArt[] = ['aus', 'fest', 'zufall'];
@@ -95,6 +100,8 @@ export function standardEinstellungen(): Einstellungen {
     bumper: false,
     felder: false,
     portale: 'aus',
+    waffen: 'eigen',
+    items: true,
   };
 }
 
@@ -147,6 +154,8 @@ export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }
     portale: PORTAL_ARTEN.includes(roh.portale as PortalArt)
       ? (roh.portale as PortalArt)
       : s.portale,
+    waffen: WAFFEN_POOLS.includes(roh.waffen as WaffenPool) ? (roh.waffen as WaffenPool) : s.waffen,
+    items: typeof roh.items === 'boolean' ? roh.items : s.items,
   };
 }
 
@@ -210,6 +219,8 @@ export function matchAus(e: Einstellungen, wurf: number): Match {
     modus: e.spielart,
     map: wahl.params,
     objekte: { bumper: e.bumper, felder: e.felder, portale: e.portale },
+    waffen: e.waffen,
+    items: e.items,
   });
 }
 

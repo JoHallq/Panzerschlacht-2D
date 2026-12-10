@@ -68,8 +68,8 @@ describe('Menü-Knöpfe', () => {
   it('der Pause-Knopf liegt oben rechts und nicht auf der Leiste unten', () => {
     pruefe([PAUSE_KNOPF]);
     expect(PAUSE_KNOPF.feld.x).toBeGreaterThan(1400);
-    const panel = panelLayout(1600, TEXTE.items.length, 5);
-    for (const f of [panel.feuer, ...panel.waffen, ...panel.items]) {
+    const panel = panelLayout(1600, TEXTE.items.length);
+    for (const f of [panel.feuer, panel.waffenBereich, ...panel.items]) {
       expect(ueberlappen(PAUSE_KNOPF.feld, f)).toBe(false);
     }
   });

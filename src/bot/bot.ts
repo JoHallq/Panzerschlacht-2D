@@ -10,7 +10,8 @@ import { MAX_FLIGHT, distanceToTank, fire, impactDamage, stepProjectile } from '
 import { Rng } from '../sim/rng';
 import type { Tank } from '../sim/tank';
 import type { Match } from '../sim/turn';
-import { LEISTE, WEAPONS, weapon, type WeaponDef } from '../sim/weapons';
+import { waffenListe } from '../sim/vorrat';
+import { WEAPONS, weapon, type WeaponDef } from '../sim/weapons';
 import type { Input, World } from '../sim/world';
 
 export type BotLevel = 'leicht' | 'mittel' | 'schwer' | 'unmoeglich';
@@ -125,11 +126,38 @@ function side(angle: number, dir: number): number {
   return dir > 0 ? angle : 1800 - angle;
 }
 
+/** So viele Waffen bewertet der Bot höchstens pro Zug, damit die Rechenzeit klein bleibt. */
+export const BOT_WAFFEN_MAX = 8;
+
+/**
+ * Waffen, die der Bot in diesem Zug bewertet (2.8): nur aus seinem Vorrat, je Familie die beste
+ * (höchste) Stufe, davon die BOT_WAFFEN_MAX mit dem größten Schadenspotenzial (Schaden mal Anzahl der Projektile, höchstens 4: viele Projektile kosten Rechenzeit).
+ */
+export function botWaffen(tank: Tank): WeaponDef[] {
+  const beste = new Map<string, WeaponDef>();
+  for (const { id } of waffenListe(tank)) {
+    const w = weapon(id);
+    const alt = beste.get(w.familie);
+    if (!alt || w.stufe > alt.stufe) beste.set(w.familie, w);
+  }
+  const potenzial = (w: WeaponDef): number =>
+    Math.max(w.damage, w.damageFar ?? 0) * Math.min(w.count, 4);
+  return [...beste.values()]
+    .sort((a, b) => potenzial(b) - potenzial(a) || a.id - b.id)
+    .slice(0, BOT_WAFFEN_MAX);
+}
+
 /** Der beste Schuss ohne Zielfehler: grobe Suche über alle Waffen, dann fein um den besten. */
 export function planShot(world: World, tankId: number): ShotPlan {
   const tank = world.tank(tankId)!;
   const dir = towardEnemy(world, tank);
-  let best: ShotPlan = { angle: side(450, dir), power: 60, weaponId: 0, score: -Infinity };
+  const waffen = botWaffen(tank);
+  let best: ShotPlan = {
+    angle: side(450, dir),
+    power: 60,
+    weaponId: tank.weapon,
+    score: -Infinity,
+  };
   const consider = (angle: number, power: number, w: WeaponDef): void => {
     const a = ((angle % 3600) + 3600) % 3600;
     const pw = clamp(power, 0, 100);
@@ -154,12 +182,11 @@ export function planShot(world: World, tankId: number): ShotPlan {
   }
   kandidaten.sort((x, y) => y.score - x.score);
   const beste = kandidaten.slice(0, CANDIDATES);
-  best = beste[0] ?? best;
-  // 2. jede Waffe an den besten Kandidaten bewerten; Waffen mit fester Geschwindigkeit
-  //    (gerade Schüsse) bekommen eine eigene Suche über den Winkel
-  for (const id of LEISTE) {
-    const w = weapon(id);
-    if (w.id === basis.id) continue;
+  // ohne Waffen im Vorrat bleibt es beim groben Plan (der Schuss geht dann nicht los)
+  if (waffen.length === 0) return beste[0] ? { ...beste[0], weaponId: tank.weapon } : best;
+  // 2. jede Waffe aus dem Vorrat an den besten Kandidaten bewerten; Waffen mit fester
+  //    Geschwindigkeit (gerade Schüsse) bekommen eine eigene Suche über den Winkel
+  for (const w of waffen) {
     if (w.speed > 0) {
       for (let a = 0; a <= 900; a += 15) consider(side(a, dir), 50, w);
     } else {
