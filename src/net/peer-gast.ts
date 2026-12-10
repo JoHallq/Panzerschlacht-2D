@@ -51,10 +51,16 @@ export function handschlag(
         ok(verb);
       }
     };
-    const frist = setTimeout(() => ende(new NetzFehler('host-weg')), ms);
+    // Frist abgelaufen: der ICE-Zustand sagt, wie weit die Direktverbindung kam (für die Meldung)
+    const frist = setTimeout(() => {
+      const pc = (conn as { peerConnection?: RTCPeerConnection }).peerConnection;
+      ende(
+        new NetzFehler('host-weg', undefined, `zeit:${pc?.iceConnectionState ?? 'kein-angebot'}`),
+      );
+    }, ms);
     const beiFehler = (e: { type?: string }): void => {
       if (e.type === 'peer-unavailable')
-        ende(new NetzFehler('host-weg', ONLINE_TEXTE.fehler.nichtGefunden));
+        ende(new NetzFehler('host-weg', ONLINE_TEXTE.fehler.nichtGefunden, 'peer-unavailable'));
     };
     peer.on('error', beiFehler);
     conn.on('open', () => conn.send({ t: 'n', n: { art: 'hallo', version: NETZ_VERSION, name } }));
@@ -65,8 +71,10 @@ export function handschlag(
       if (d.n.art === 'abgelehnt') ende(new NetzFehler(d.n.grund));
       else if (d.n.art === 'hallo') ende(undefined, d.n);
     });
-    conn.on('close', () => ende(new NetzFehler('host-weg')));
-    conn.on('error', () => ende(new NetzFehler('host-weg')));
+    conn.on('close', () => ende(new NetzFehler('host-weg', undefined, 'zu')));
+    conn.on('error', (e: { type?: string }) =>
+      ende(new NetzFehler('host-weg', undefined, `verbindung:${e.type ?? 'fehler'}`)),
+    );
   });
 }
 

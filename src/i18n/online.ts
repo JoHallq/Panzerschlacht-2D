@@ -50,6 +50,8 @@ export const ONLINE_TEXTE = {
     hostWeg: 'Der Host ist weg',
     keinNetz: 'Keine Verbindung zum Vermittler',
     keineAntwort: 'Keine Antwort vom Host',
+    keineDirekt: 'Keine Direktverbindung zum Host',
+    hostZu: 'Der Host hat die Verbindung beendet',
   },
 } as const;
 

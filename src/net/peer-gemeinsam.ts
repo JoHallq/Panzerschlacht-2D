@@ -35,6 +35,12 @@ function anzeigeText(grund: AbbruchGrund): string {
   return f.abgelehnt[grund] ?? f.hostWeg;
 }
 
+/** STUN-Server: Über sie erfährt jeder Browser seine öffentliche Adresse (mehrere, falls einer klemmt). */
+export const ICE_SERVER: RTCIceServer[] = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
 /** Verbinden gescheitert; grund sagt, warum (version, voll, laeuft, host-weg ...). */
 export class NetzFehler extends Error {
   constructor(
@@ -52,7 +58,7 @@ export class NetzFehler extends Error {
 /** Neuer Peer (mit fester id oder zufälliger); wartet auf „open“, sonst NetzFehler. */
 export function oeffnePeer(id?: string): Promise<Peer> {
   return new Promise((ok, nein) => {
-    const config = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    const config = { iceServers: ICE_SERVER };
     const peer = id ? new Peer(id, { config }) : new Peer({ config });
     const fehler = (e: { type?: string }): void => {
       peer.destroy();

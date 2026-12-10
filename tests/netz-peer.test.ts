@@ -272,11 +272,14 @@ describe('PeerJS-Transport', () => {
     new FakePeer(`${PEER_PRAEFIX}STUMM`); // nimmt an, antwortet nie
     await warte(5);
     const t0 = Date.now();
-    await expect(beitreten('STUMM', 'X', Z)).rejects.toMatchObject({ grund: 'host-weg' });
+    await expect(beitreten('STUMM', 'X', Z)).rejects.toMatchObject({
+      grund: 'host-weg',
+      typ: 'zeit:kein-angebot',
+    });
     expect(Date.now() - t0).toBeGreaterThanOrEqual(Z.handschlagMs - 20);
     await expect(beitreten('ZZZZZ', 'X', Z)).rejects.toMatchObject({
       grund: 'host-weg',
-      typ: undefined,
+      typ: 'peer-unavailable',
     });
     // nichts bleibt hängen: der gescheiterte Gast hat sich abgemeldet
     expect([...netz.peers.keys()].filter((k) => k.startsWith('gast-'))).toEqual([]);

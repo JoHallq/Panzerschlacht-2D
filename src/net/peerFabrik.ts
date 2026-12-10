@@ -23,11 +23,13 @@ export function uebersetzeFehler(e: unknown, beitreten: boolean): Error {
   if (!istNetzFehler(e)) return new Error(f.keinNetz);
   const abgelehnt = f.abgelehnt[e.grund];
   if (abgelehnt) return new Error(abgelehnt);
-  if (!beitreten) return new Error(f.keinNetz);
-  if (e.typ === 'peer-unavailable' || e.message.includes('Unbekannter Code')) {
-    return new Error(f.nichtGefunden);
-  }
-  if (e.message.includes('Zeitüberschreitung')) return new Error(f.keineAntwort);
+  // in Klammern der technische Grund, damit sich Probleme an echten Geräten eingrenzen lassen
+  const typ = e.typ ?? '';
+  if (!beitreten) return new Error(`${f.keinNetz} (${typ || 'unbekannt'})`);
+  if (typ === 'peer-unavailable') return new Error(f.nichtGefunden);
+  if (typ.startsWith('zeit:')) return new Error(`${f.keineDirekt} (${typ.slice(5)})`);
+  if (typ === 'zu') return new Error(f.hostZu);
+  if (typ) return new Error(`${f.keinNetz} (${typ})`);
   return new Error(f.hostWeg);
 }
 
