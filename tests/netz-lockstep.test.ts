@@ -65,11 +65,14 @@ class Versuch {
     for (const id of peers) {
       const match = Match.create(SEED, AUFBAU, OPTIONEN);
       const aufnahme: Input[][] = [];
-      const schritt = match.step.bind(match);
-      match.step = (eingaben: readonly Input[] = []): void => {
-        aufnahme.push(eingaben.map((i) => ({ ...i })));
-        schritt(eingaben);
+      const mitschreiben = (m: Match): void => {
+        const schritt = m.step.bind(m);
+        m.step = (eingaben: readonly Input[] = []): void => {
+          aufnahme.push(eingaben.map((i) => ({ ...i })));
+          schritt(eingaben);
+        };
       };
+      mitschreiben(match);
       const fueller = AUFBAU.map((_, i) => i)
         .filter((i) => aufbau.menschen[i] === undefined)
         .map((i) => new BotPlayer(i, 'mittel'));
@@ -77,7 +80,22 @@ class Versuch {
       const ls = new Lockstep(match, transport, menschen, (m) =>
         fueller.map((b) => b.input(m)).filter((x): x is Input => x !== null),
       );
-      const lenker = new Map<number, BotPlayer | null>();
+      // Wiedereinstieg: das Match wird ersetzt, die Aufnahme beginnt dann beim Haltepunkt
+      const eintrag: Teilnehmer = {
+        id,
+        match,
+        ls,
+        transport,
+        aufnahme,
+        lenker: new Map(),
+        pausiert: false,
+      };
+      ls.beiMatchErsetzt = (neu) => {
+        aufnahme.length = ls.tick;
+        mitschreiben(neu);
+        eintrag.match = neu;
+      };
+      const lenker = eintrag.lenker as Map<number, BotPlayer | null>;
       for (const mensch of menschen) {
         if (mensch.peer === id) {
           lenker.set(
@@ -86,7 +104,7 @@ class Versuch {
           );
         }
       }
-      this.teilnehmer.push({ id, match, ls, transport, aufnahme, lenker, pausiert: false });
+      this.teilnehmer.push(eintrag);
     }
   }
 
