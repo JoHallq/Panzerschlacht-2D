@@ -198,3 +198,53 @@ describe('Determinismus: Punkte-Modus und Juggernaut', { timeout: 120000 }, () =
     });
   }
 });
+
+/** Map-Objekte (2.9, 2.10, 2.13): Bumper, Felder und zufällige Portale, Bots, Speichern und Laden. */
+describe('Determinismus: Map-Objekte', { timeout: 120000 }, () => {
+  const map = mapAusCode('SCH-50-60-100-35-48213')!;
+  const aufbau = aufstellung([0, 1, 2], 'gemischt', map.seed);
+  const optionen: MatchOptions = {
+    windMax: 10,
+    roundLimit: 4,
+    map: map.params,
+    turnSeconds: 20,
+    objekte: { bumper: true, felder: true, portale: 'zufall' },
+  };
+
+  it('gleiche Eingaben ergeben dieselbe Prüfsumme, auch mit Speichern und Laden', () => {
+    const m = Match.create(map.seed, aufbau, optionen);
+    expect(m.world.objekte.bumper.length).toBeGreaterThan(0);
+    expect(m.world.objekte.portale.length).toBeGreaterThan(0);
+    const bots = aufbau.map((_, i) => new BotPlayer(i, 'mittel'));
+    const eingaben: Input[][] = [];
+    const hashes = new Map<number, number>();
+    let rundenAenderung = 0;
+    let letzte = JSON.stringify(m.world.objekte.portale);
+    while (m.phase !== 'over' && eingaben.length < 300000) {
+      const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
+      eingaben.push(inputs.map((x) => ({ ...x })));
+      m.step(inputs);
+      const jetzt = JSON.stringify(m.world.objekte.portale);
+      if (jetzt !== letzte) rundenAenderung++;
+      letzte = jetzt;
+      if (eingaben.length % 120 === 0) hashes.set(eingaben.length, m.hash());
+    }
+    expect(m.phase).toBe('over');
+    // die zufälligen Portale sind in den Runden umgezogen
+    expect(rundenAenderung).toBeGreaterThan(0);
+
+    let n = Match.create(map.seed, aufbau, optionen);
+    eingaben.forEach((inputs, tick) => {
+      if (tick % 900 === 450) {
+        const vorher = n.hash();
+        n = durchJson(n);
+        expect(n.hash()).toBe(vorher);
+        expect(n.world.objekte).toEqual(saveMatch(n).world.objekte);
+      }
+      n.step(inputs);
+      if ((tick + 1) % 120 === 0) expect(n.hash(), `Tick ${tick + 1}`).toBe(hashes.get(tick + 1));
+    });
+    expect(n.hash()).toBe(m.hash());
+    expect(n.world.objekte).toEqual(m.world.objekte);
+  });
+});

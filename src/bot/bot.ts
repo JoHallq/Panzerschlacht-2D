@@ -72,7 +72,7 @@ export function evaluateShot(
   let nearest = 1 << 20;
   for (const p of fire(probe, w)) {
     for (let i = 0; i < MAX_FLIGHT + p.wait; i++) {
-      const r = stepProjectile(p, world.terrain, world.tanks, world.wind);
+      const r = stepProjectile(p, world.terrain, world.tanks, world.wind, world.objekte);
       if (r.kind === 'fly') continue;
       if (r.kind === 'hit') {
         const dmg = impactDamage(p, r.x);

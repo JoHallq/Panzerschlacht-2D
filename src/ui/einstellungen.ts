@@ -9,6 +9,7 @@ import { WIND_MAX } from '../sim/projectile';
 import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
 import { SPIEL_MODI, type SpielModus } from '../sim/modus';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
+import type { PortalArt } from '../sim/objekte';
 import { Match, type TurnMode } from '../sim/turn';
 
 export type Modus = 'ffa' | 'teams';
@@ -54,7 +55,13 @@ export interface Einstellungen {
   wind: boolean;
   /** Höchste Windstärke 1 bis WIND_MAX. */
   windMax: number;
+  /** Map-Objekte (2.9, 2.10, 2.13): Bumper an/aus, x2-/x3-Felder an/aus, Portale aus/fest/zufällig. */
+  bumper: boolean;
+  felder: boolean;
+  portale: PortalArt;
 }
+
+export const PORTAL_ARTEN: readonly PortalArt[] = ['aus', 'fest', 'zufall'];
 
 export const MAX_TEAMS = 4;
 export const ZUGZEIT = { min: 20, max: 40, schritt: 5 } as const;
@@ -85,6 +92,9 @@ export function standardEinstellungen(): Einstellungen {
     letzterCode: '',
     wind: true,
     windMax: WIND_MAX,
+    bumper: false,
+    felder: false,
+    portale: 'aus',
   };
 }
 
@@ -132,6 +142,11 @@ export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }
     letzterCode: text(roh.letzterCode, MAP_CODE_MAX),
     wind: typeof roh.wind === 'boolean' ? roh.wind : s.wind,
     windMax: ganz(roh.windMax, 1, WIND_MAX, s.windMax),
+    bumper: typeof roh.bumper === 'boolean' ? roh.bumper : s.bumper,
+    felder: typeof roh.felder === 'boolean' ? roh.felder : s.felder,
+    portale: PORTAL_ARTEN.includes(roh.portale as PortalArt)
+      ? (roh.portale as PortalArt)
+      : s.portale,
   };
 }
 
@@ -194,6 +209,7 @@ export function matchAus(e: Einstellungen, wurf: number): Match {
     roundLimit: hatRundenlimit(e) ? e.runden : 0,
     modus: e.spielart,
     map: wahl.params,
+    objekte: { bumper: e.bumper, felder: e.felder, portale: e.portale },
   });
 }
 

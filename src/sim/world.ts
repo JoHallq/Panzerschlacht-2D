@@ -31,6 +31,8 @@ import { sichereStartspalten } from './maps';
 import { Terrain, WORLD_H, WORLD_W, type MapParams } from './terrain';
 import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
+import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
+import { objekteStart } from './objektePlatz';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
 
 export const TICKS_PER_SECOND = 60;
@@ -100,6 +102,8 @@ export class World {
   readonly trails = new Map<number, number[][]>();
   /** Spielart, Punkte und Juggernaut (2.12), siehe modus.ts. Teil der Prüfsumme. */
   modus: ModusZustand;
+  /** Bumper, x2-/x3-Felder und Portale (2.9, 2.10, 2.13), siehe objekte.ts. Teil der Prüfsumme. */
+  objekte: Objekte = neueObjekte();
 
   constructor(
     readonly seed: number,
@@ -111,7 +115,12 @@ export class World {
   }
 
   /** Mit map: Gelände nach den Map-Parametern, die Startspalten werden auf sicheren Boden gelegt (2.15). */
-  static create(seed: number, setups: TankSetup[], map?: MapParams): World {
+  static create(
+    seed: number,
+    setups: TankSetup[],
+    map?: MapParams,
+    objekte?: Partial<ObjekteOptionen>,
+  ): World {
     const terrain = Terrain.generate(seed, WORLD_W, WORLD_H, map);
     const cols = map
       ? sichereStartspalten(
@@ -125,6 +134,10 @@ export class World {
     // eigener Zufallsstrom für das Spiel, getrennt vom Gelände-Generator
     const w = new World(seed, terrain, tanks, new Rng((seed ^ 0x5bd1e995) >>> 0));
     w.newWind();
+    if (objekte) {
+      w.objekte = neueObjekte(objekte);
+      objekteStart(w);
+    }
     return w;
   }
 
@@ -233,7 +246,7 @@ export class World {
 
     const flying: Projectile[] = [];
     for (const p of this.projectiles) {
-      const r = stepProjectile(p, this.terrain, this.tanks, this.wind);
+      const r = stepProjectile(p, this.terrain, this.tanks, this.wind, this.objekte);
       if (r.kind === 'fly') {
         flying.push(p);
         if (r.wall) this.wallFlashes.push({ ...r.wall, tick: this.tick });
@@ -270,7 +283,8 @@ export class World {
       this.projectiles.length === 0 &&
       this.effekte.length === 0 &&
       this.terrain.isSettled() &&
-      this.tanks.every((t) => t.vy === 0)
+      // ein zerstörtes Panzer-Wrack fällt nicht mehr (siehe step) und zählt nicht
+      this.tanks.every((t) => t.hp <= 0 || t.vy === 0)
     );
   }
 
@@ -281,6 +295,7 @@ export class World {
     h.int(this.tanks.length);
     for (const t of this.tanks) addTankToHash(t, h);
     addModusToHash(this.modus, h);
+    addObjekteToHash(this.objekte, h);
     h.int(this.projectiles.length);
     for (const p of this.projectiles) addProjectileToHash(p, h);
     h.int(this.effekte.length);

@@ -12,6 +12,7 @@ import { MAX_TANKS } from '../sim/setup';
 import {
   MAP_CODE_MAX,
   MAX_TEAMS,
+  PORTAL_ARTEN,
   RUNDEN,
   ZUGZEIT,
   problem,
@@ -154,6 +155,15 @@ export class Creator {
       }
       case 'seed':
         e.seed = begrenze(e.seed + dir, 1, SEED_MAX);
+        break;
+      case 'bumper':
+        e.bumper = !e.bumper;
+        break;
+      case 'felder':
+        e.felder = !e.felder;
+        break;
+      case 'portale':
+        e.portale = reihum(PORTAL_ARTEN, e.portale, dir);
         break;
       case 'wind':
         [e.wind, e.windMax] = mitAus(e.wind, e.windMax, 1, WIND_MAX, dir);

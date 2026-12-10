@@ -27,6 +27,7 @@ import {
   zeichnePauseKnopf,
 } from '../render/menu';
 import { NEON } from '../render/neon';
+import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { panelLayout, zeichnePanel, zeichneSeite } from '../render/panel';
 import {
@@ -111,6 +112,7 @@ export class MatchAnsicht {
         }
       }
     }
+    zeichneObjekte(c, welt.objekte, welt.tick);
     const anzahl = welt.tanks.length;
     for (const t of welt.tanks) {
       if (t.exploded) continue;

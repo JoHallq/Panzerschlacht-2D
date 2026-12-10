@@ -24,6 +24,8 @@ import {
   starteJuggernaut,
   type SpielModus,
 } from './modus';
+import { objekteNeueRunde } from './objektePlatz';
+import type { ObjekteOptionen } from './objekte';
 import { WIND_MAX, type Blast } from './projectile';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
 import type { MapParams } from './terrain';
@@ -50,6 +52,8 @@ export interface MatchOptions {
   modus?: SpielModus;
   /** Map-Parameter (2.15); ohne den alten Zufalls-Generator und ohne Startplatz-Korrektur. */
   map?: MapParams;
+  /** Map-Objekte (2.9, 2.10, 2.13): Bumper, x2-/x3-Felder, Portale. Ohne Angabe keine. */
+  objekte?: Partial<ObjekteOptionen>;
 }
 
 /** Ein eingeloggter Schuss im Zugsystem „gleichzeitig“. */
@@ -156,7 +160,7 @@ export class Match {
   }
 
   static create(seed: number, setups: TankSetup[], options?: MatchOptions): Match {
-    return new Match(World.create(seed, setups, options?.map), options);
+    return new Match(World.create(seed, setups, options?.map, options?.objekte), options);
   }
 
   /** So viele Waffen zieht der Panzer im Verhältnis zum Normalfall (Juggernaut doppelt, ab 2.8). */
@@ -293,6 +297,7 @@ export class Match {
       this.round++;
       this.hadTurn.clear();
       this.world.newWind(this.windMax);
+      objekteNeueRunde(this.world);
     }
     this.beginTurn(next);
   }

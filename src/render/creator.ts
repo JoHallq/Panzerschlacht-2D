@@ -36,6 +36,8 @@ export interface WertZeile {
   /** Ausgegraut (ohne Knöpfe), z. B. Startplätze im Alle-gegen-alle. */
   aus: boolean;
   y: number;
+  /** Linke Kante der Beschriftung; die Zeilen der Karten-Objekte stehen rechts. */
+  x: number;
   /** Fläche für den Wertetext zwischen den Pfeilen. */
   wertFeld: Feld;
 }
@@ -106,12 +108,31 @@ function wertTexte(e: Einstellungen): [string, string, string, boolean?][] {
   ];
 }
 
+/** Zeilen der Karten-Objekte (2.9, 2.10, 2.13), im rechten Teil unter den Teilnehmern. */
+function objektTexte(e: Einstellungen): [string, string, string, boolean?][] {
+  const an = (b: boolean): string => (b ? T.an : T.aus);
+  return [
+    ['bumper', T.felder.bumper, an(e.bumper)],
+    ['felder', T.felder.felder, an(e.felder)],
+    ['portale', T.felder.portale, T.portale[e.portale]],
+  ];
+}
+
+/** Obere Kante der ersten Objekt-Zeile; darüber ist Platz für bis zu 7 Bots. */
+const OBJEKT_OBEN = 600;
+const OBJEKT_SCHRITT = 46;
+
 export function creatorLayout(e: Einstellungen): CreatorLayout {
   const knoepfe: Knopf[] = [];
   const wertB = 260;
-  const zeilen: WertZeile[] = wertTexte(e).map(([feld, label, wert, aus], i) => {
-    const y = OBEN + i * ZEILE_SCHRITT;
-    const x = LINKS + 220;
+  const alle = [
+    ...wertTexte(e).map((z, i) => ({ z, i, links: true })),
+    ...objektTexte(e).map((z, i) => ({ z, i, links: false })),
+  ];
+  const zeilen: WertZeile[] = alle.map(({ z: [feld, label, wert, aus], i, links }) => {
+    const y = links ? OBEN + i * ZEILE_SCHRITT : OBJEKT_OBEN + i * OBJEKT_SCHRITT;
+    const lx = links ? LINKS : RECHTS;
+    const x = lx + (links ? 220 : 170);
     if (!aus && !OHNE_PFEILE.includes(feld)) knoepfe.push(...pfeile(feld, x, y, wertB));
     if (feld === 'seed' && !aus) {
       const f: Feld = { x: x + 2 * PFEIL_B + wertB + 24, y, b: 100, h: ZEILE_H };
@@ -123,6 +144,7 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
       wert,
       aus: !!aus,
       y,
+      x: lx,
       wertFeld: { x: x + PFEIL_B + 4, y, b: wertB, h: ZEILE_H },
     };
   });
@@ -245,10 +267,11 @@ export function zeichneCreator(
   leuchtText(c, T.titel, 800, 100, 48, NEON.cyan, 14);
   text(c, T.kopfEinstellungen, LINKS, 150, 13, NEON.cyan, 'left', 0.85);
   text(c, T.kopfTeilnehmer, RECHTS, 150, 13, NEON.cyan, 'left', 0.85);
+  text(c, T.kopfObjekte, RECHTS, 584, 13, NEON.violett, 'left', 0.85);
 
   for (const z of l.zeilen) {
     const my = z.y + ZEILE_H / 2;
-    text(c, z.label, LINKS, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
+    text(c, z.label, z.x, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
     zeichneRahmen(c, z.wertFeld, z.aus ? 0.12 : 0.3);
     text(
       c,

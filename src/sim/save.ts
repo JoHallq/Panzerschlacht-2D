@@ -13,6 +13,7 @@ import type { Explosion, Projectile } from './projectile';
 import { Rng } from './rng';
 import type { Tank } from './tank';
 import { Terrain } from './terrain';
+import { kopiere, type Objekte } from './objekte';
 import type { ModusZustand, SpielModus } from './modus';
 import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
@@ -40,6 +41,8 @@ export interface MatchSave {
     shotsFired: number;
     /** Spielart-Zustand: Punkte, Juggernaut (2.12). */
     modus: ModusZustand;
+    /** Map-Objekte: Bumper, Felder, Portale (2.9, 2.10, 2.13). */
+    objekte: Objekte;
     terrain: {
       width: number;
       height: number;
@@ -108,6 +111,7 @@ export function saveMatch(m: Match): MatchSave {
       wind: w.wind,
       shotsFired: w.shotsFired,
       modus: { ...w.modus, punkte: [...w.modus.punkte] },
+      objekte: kopiere(w.objekte),
       terrain: {
         width: t.width,
         height: t.height,
@@ -152,6 +156,7 @@ export function loadMatch(s: MatchSave): Match {
   world.wind = ws.wind;
   world.shotsFired = ws.shotsFired;
   world.modus = { ...ws.modus, punkte: [...ws.modus.punkte] };
+  world.objekte = kopiere(ws.objekte);
   world.explosions = ws.explosions.map((e) => ({ ...e }));
   world.wallFlashes = ws.wallFlashes.map((f) => ({ ...f }));
   for (const [id, list] of ws.trails)
