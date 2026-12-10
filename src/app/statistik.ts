@@ -65,7 +65,7 @@ export class Statistik implements WorldObserver {
     const schuetze = this.match.world.tank(schuetzeId);
     if ('shooter' in cause && schuetzeId !== target.id)
       this.letzterTreffer.set(target.id, schuetzeId);
-    if (!schuetze || schuetze.team === target.team) return;
+    if (!schuetze || !this.match.world.feinde(schuetze, target)) return;
     const s = this.von(schuetze.id);
     s.ausgeteilt += loss;
     if ('shooter' in cause && this.getroffen.get(schuetze.id) === false) {
@@ -81,6 +81,15 @@ export class Statistik implements WorldObserver {
   platzierung(): number[] {
     const tanks = this.match.world.tanks;
     const teams = [...new Set(tanks.map((t) => t.team))];
+    // Punkte-Modus und Juggernaut: nach Punkten, nicht nach Leben (2.12)
+    if (this.match.modus !== 'normal') {
+      const punkte = (team: number): number =>
+        tanks.reduce(
+          (n, t) => n + (t.team === team ? (this.match.world.modus.punkte[t.id] ?? 0) : 0),
+          0,
+        );
+      return teams.sort((a, b) => punkte(b) - punkte(a) || a - b);
+    }
     const wert = (team: number): number => {
       const mitglieder = tanks.filter((t) => t.team === team);
       const rest = mitglieder.reduce((n, t) => n + Math.max(0, t.hp) + (t.hp > 0 ? t.armor : 0), 0);

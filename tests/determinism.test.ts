@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BotPlayer } from '../src/bot/bot';
+import { aufstellung } from '../src/sim/setup';
+import { mapAusCode } from '../src/sim/maps';
+import type { SpielModus } from '../src/sim/modus';
 import { SAVE_VERSION, decodeRuns, encodeRuns, loadMatch, saveMatch } from '../src/sim/save';
-import { Match } from '../src/sim/turn';
+import { Match, type MatchOptions } from '../src/sim/turn';
 import type { Input } from '../src/sim/world';
 
 const AUFBAU = [
@@ -150,4 +153,48 @@ describe('Spielstand', () => {
     expect(m.world.tanks[0]!.hp).toBe(200);
     expect(m.world.tick).toBe(0);
   });
+});
+
+/** Spielarten (2.12) auf einer vorgefertigten Map (2.15): Bots, Aufnahme, Wiedergabe mit Speichern und Laden. */
+describe('Determinismus: Punkte-Modus und Juggernaut', { timeout: 120000 }, () => {
+  const map = mapAusCode('SCH-50-60-100-35-48213')!;
+  const aufbau = aufstellung([0, 1, 2, 3], 'gemischt', map.seed);
+  const optionen = (modus: SpielModus): MatchOptions => ({
+    windMax: 10,
+    modus,
+    roundLimit: 2,
+    map: map.params,
+    turnSeconds: 20,
+  });
+
+  for (const modus of ['punkte', 'juggernaut'] as const) {
+    it(`${modus}: gleiche Eingaben ergeben dieselbe Prüfsumme, auch mit Speichern und Laden`, () => {
+      const m = Match.create(map.seed, aufbau, optionen(modus));
+      const bots = aufbau.map((_, i) => new BotPlayer(i, 'mittel'));
+      const eingaben: Input[][] = [];
+      const hashes = new Map<number, number>();
+      while (m.phase !== 'over' && eingaben.length < 300000) {
+        const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
+        eingaben.push(inputs.map((x) => ({ ...x })));
+        m.step(inputs);
+        if (eingaben.length % 120 === 0) hashes.set(eingaben.length, m.hash());
+      }
+      expect(m.phase).toBe('over');
+      expect(m.world.modus.punkte.some((p) => p > 0)).toBe(true);
+
+      let n = Match.create(map.seed, aufbau, optionen(modus));
+      eingaben.forEach((inputs, tick) => {
+        if (tick % 900 === 450) {
+          const vorher = n.hash();
+          n = durchJson(n);
+          expect(n.hash()).toBe(vorher);
+        }
+        n.step(inputs);
+        if ((tick + 1) % 120 === 0) expect(n.hash(), `Tick ${tick + 1}`).toBe(hashes.get(tick + 1));
+      });
+      expect(n.hash()).toBe(m.hash());
+      expect(n.winner).toBe(m.winner);
+      expect(n.world.modus).toEqual(m.world.modus);
+    });
+  }
 });

@@ -14,8 +14,19 @@
  * Eine Runde ist um, wenn jeder lebende Panzer einmal dran war; dann gibt es neuen Wind.
  */
 import { Hasher } from './hash';
+import {
+  STANDARD_PUNKTE_RUNDEN,
+  JUGGERNAUT_WAFFEN_FAKTOR,
+  juggernautNachZug,
+  naechsterImJuggernaut,
+  siegerNachLeben,
+  siegerNachPunkten,
+  starteJuggernaut,
+  type SpielModus,
+} from './modus';
 import { WIND_MAX, type Blast } from './projectile';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
+import type { MapParams } from './terrain';
 import { TICKS_PER_SECOND, World, type Input, type TankSetup } from './world';
 
 /** Explosion eines zerstörten Panzers: 30 Schaden in kleinem Radius, dazu ein Krater. */
@@ -35,6 +46,10 @@ export interface MatchOptions {
   roundLimit?: number;
   /** Zugsystem, Standard „einzeln“. */
   turnMode?: TurnMode;
+  /** Spielart (2.12): normal, Punkte-Modus oder Juggernaut; die beiden letzten spielen mit Rundenlimit. */
+  modus?: SpielModus;
+  /** Map-Parameter (2.15); ohne den alten Zufalls-Generator und ohne Startplatz-Korrektur. */
+  map?: MapParams;
 }
 
 /** Ein eingeloggter Schuss im Zugsystem „gleichzeitig“. */
@@ -59,6 +74,9 @@ export interface MatchState {
   /** Je Team der Panzer, der zuletzt dran war: [team, id]. */
   lastOfTeam: [number, number][];
   locked: LockedShot[];
+  /** Juggernaut: Jäger-Züge seit dem letzten Zug des Juggernauts und der zuletzt dran gewesene Jäger. */
+  jaegerZuege: number;
+  lastJaeger: number;
 }
 
 export class Match {
@@ -81,10 +99,13 @@ export class Match {
   private hadTurn = new Set<number>();
   private lastOfTeam = new Map<number, number>();
   private locked: LockedShot[] = [];
+  private jaegerZuege = 0;
+  private lastJaeger = -1;
   readonly turnTicks: number;
   readonly windMax: number;
   readonly turnMode: TurnMode;
   readonly roundLimit: number;
+  readonly modus: SpielModus;
   /** Alle Teams, aufsteigend. */
   readonly teams: readonly number[];
   /** Alle gegen alle: jedes Team hat genau einen Panzer. */
@@ -102,10 +123,14 @@ export class Match {
     const seconds = Math.min(40, Math.max(20, options.turnSeconds ?? 30));
     this.turnTicks = seconds * TICKS_PER_SECOND;
     this.windMax = options.windMax ?? WIND_MAX;
-    this.turnMode = options.turnMode ?? 'einzeln';
-    this.roundLimit = Math.max(0, options.roundLimit ?? 0);
+    this.modus = options.modus ?? 'normal';
+    world.modus.art = this.modus;
+    // Juggernaut: Jäger ziehen einzeln nacheinander; Spielarten brauchen ein Rundenlimit
+    this.turnMode = this.modus === 'juggernaut' ? 'einzeln' : (options.turnMode ?? 'einzeln');
+    const limit = Math.max(0, options.roundLimit ?? 0);
+    this.roundLimit = this.modus !== 'normal' && limit === 0 ? STANDARD_PUNKTE_RUNDEN : limit;
     this.teams = [...new Set(world.tanks.map((t) => t.team))].sort((a, b) => a - b);
-    this.ffa = this.teams.length === world.tanks.length;
+    this.ffa = this.modus === 'juggernaut' || this.teams.length === world.tanks.length;
     this.timer = this.turnTicks;
     if (restore) {
       this.phase = restore.phase;
@@ -119,16 +144,26 @@ export class Match {
       this.hadTurn = new Set(restore.hadTurn);
       this.lastOfTeam = new Map(restore.lastOfTeam);
       this.locked = restore.locked.map((l) => ({ ...l }));
+      this.jaegerZuege = restore.jaegerZuege;
+      this.lastJaeger = restore.lastJaeger;
       return;
     }
     this.world.newWind(this.windMax);
-    // Wer anfängt, entscheidet der Spiel-Zufall
-    const alive = this.alive();
+    // Wer anfängt, entscheidet der Spiel-Zufall; im Juggernaut-Modus erst, wer Juggernaut wird
+    if (this.modus === 'juggernaut') starteJuggernaut(world, world.rng.below(world.tanks.length));
+    const alive = this.alive().filter((t) => t.id !== world.modus.juggernaut);
     this.beginTurn(alive[world.rng.below(alive.length)]!);
   }
 
   static create(seed: number, setups: TankSetup[], options?: MatchOptions): Match {
-    return new Match(World.create(seed, setups), options);
+    return new Match(World.create(seed, setups, options?.map), options);
+  }
+
+  /** So viele Waffen zieht der Panzer im Verhältnis zum Normalfall (Juggernaut doppelt, ab 2.8). */
+  waffenFaktor(id: number): number {
+    return this.modus === 'juggernaut' && id === this.world.modus.juggernaut
+      ? JUGGERNAUT_WAFFEN_FAKTOR
+      : 1;
   }
 
   alive(): Tank[] {
@@ -221,6 +256,7 @@ export class Match {
   }
 
   private endResolve(): void {
+    if (this.modus === 'juggernaut' && juggernautNachZug(this.world)) this.jaegerZuege = 0;
     const teams = new Set(this.alive().map((t) => t.team));
     if (teams.size <= 1) {
       this.phase = 'over';
@@ -230,14 +266,11 @@ export class Match {
     this.nextTurn();
   }
 
-  /** Rundenlimit erreicht: Es gewinnt das Team mit den meisten Rest-Leben plus Rüstung (2.3). */
-  private finishByLife(): void {
-    const rest = new Map<number, number>();
-    for (const t of this.alive()) rest.set(t.team, (rest.get(t.team) ?? 0) + t.hp + t.armor);
-    const best = Math.max(...rest.values());
-    const top = [...rest.entries()].filter(([, v]) => v === best);
+  /** Rundenlimit erreicht: Es gewinnt, wer die meisten Punkte hat, sonst das Team mit den meisten Rest-Leben (2.3). */
+  private finishByLimit(): void {
     this.phase = 'over';
-    this.winner = top.length === 1 ? top[0]![0] : -1;
+    this.winner =
+      this.modus === 'normal' ? siegerNachLeben(this.world) : siegerNachPunkten(this.world);
   }
 
   /**
@@ -245,20 +278,16 @@ export class Match {
    * dran war. Waren alle lebenden Panzer in dieser Runde schon dran, beginnt eine neue Runde.
    */
   private nextTurn(): void {
-    const team = this.world.tank(this.current)!.team;
-    const start = this.teams.indexOf(team);
-    let next: Tank | undefined;
-    for (let k = 1; k <= this.teams.length && !next; k++) {
-      const tm = this.teams[(start + k) % this.teams.length]!;
-      const members = this.alive().filter((t) => t.team === tm);
-      if (members.length === 0) continue;
-      const last = this.lastOfTeam.get(tm) ?? -1;
-      next = members.find((t) => t.id > last) ?? members[0];
-    }
+    const jug = this.modus === 'juggernaut';
+    const next = jug
+      ? naechsterImJuggernaut(this.world, this.jaegerZuege, this.lastJaeger)
+      : this.naechstesTeam();
     if (!next) return;
-    if (this.alive().every((t) => this.hadTurn.has(t.id))) {
+    // Im Juggernaut-Modus zählt eine Runde, wenn alle Jäger dran waren (er selbst kommt öfter)
+    const juggernaut = this.world.modus.juggernaut;
+    if (this.alive().every((t) => this.hadTurn.has(t.id) || (jug && t.id === juggernaut))) {
       if (this.roundLimit > 0 && this.round >= this.roundLimit) {
-        this.finishByLife();
+        this.finishByLimit();
         return;
       }
       this.round++;
@@ -266,6 +295,19 @@ export class Match {
       this.world.newWind(this.windMax);
     }
     this.beginTurn(next);
+  }
+
+  /** Das nächste Team mit lebenden Panzern, darin der nächste nach dem, der zuletzt dran war. */
+  private naechstesTeam(): Tank | undefined {
+    const start = this.teams.indexOf(this.world.tank(this.current)!.team);
+    for (let k = 1; k <= this.teams.length; k++) {
+      const tm = this.teams[(start + k) % this.teams.length]!;
+      const members = this.alive().filter((t) => t.team === tm);
+      if (members.length === 0) continue;
+      const last = this.lastOfTeam.get(tm) ?? -1;
+      return members.find((t) => t.id > last) ?? members[0];
+    }
+    return undefined;
   }
 
   private beginTurn(first: Tank): void {
@@ -282,6 +324,11 @@ export class Match {
     }
     this.current = this.active[0]!;
     if (this.turnMode === 'einzeln') this.lastOfTeam.set(first.team, first.id);
+    if (this.modus === 'juggernaut') {
+      const istJug = first.id === this.world.modus.juggernaut;
+      this.jaegerZuege = istJug ? 0 : this.jaegerZuege + 1;
+      if (!istJug) this.lastJaeger = first.id;
+    }
     for (const id of this.active) {
       this.hadTurn.add(id);
       refuel(this.world.tank(id)!);
@@ -307,6 +354,8 @@ export class Match {
       hadTurn: [...this.hadTurn].sort((a, b) => a - b),
       lastOfTeam: [...this.lastOfTeam.entries()].sort((a, b) => a[0] - b[0]),
       locked: this.locked.map((l) => ({ ...l })),
+      jaegerZuege: this.jaegerZuege,
+      lastJaeger: this.lastJaeger,
     };
   }
 
@@ -315,6 +364,7 @@ export class Match {
     h.int(this.world.hash()).string(this.phase).int(this.current).int(this.round);
     h.int(this.turn).int(this.timer).int(this.quietTicks).int(this.winner);
     h.string(this.turnMode).int(this.roundLimit).ints(this.active);
+    h.string(this.modus).int(this.jaegerZuege).int(this.lastJaeger);
     h.ints([...this.hadTurn].sort((a, b) => a - b));
     for (const [team, id] of [...this.lastOfTeam.entries()].sort((a, b) => a[0] - b[0])) {
       h.int(team).int(id);

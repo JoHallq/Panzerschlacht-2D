@@ -13,6 +13,7 @@ import type { Explosion, Projectile } from './projectile';
 import { Rng } from './rng';
 import type { Tank } from './tank';
 import { Terrain } from './terrain';
+import type { ModusZustand, SpielModus } from './modus';
 import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
@@ -29,6 +30,7 @@ export interface MatchSave {
     windMax: number;
     turnMode: TurnMode;
     roundLimit: number;
+    modus: SpielModus;
   };
   world: {
     seed: number;
@@ -36,6 +38,8 @@ export interface MatchSave {
     rng: number;
     wind: number;
     shotsFired: number;
+    /** Spielart-Zustand: Punkte, Juggernaut (2.12). */
+    modus: ModusZustand;
     terrain: {
       width: number;
       height: number;
@@ -95,6 +99,7 @@ export function saveMatch(m: Match): MatchSave {
       windMax: m.windMax,
       turnMode: m.turnMode,
       roundLimit: m.roundLimit,
+      modus: m.modus,
     },
     world: {
       seed: w.seed,
@@ -102,6 +107,7 @@ export function saveMatch(m: Match): MatchSave {
       rng: w.rng.getState(),
       wind: w.wind,
       shotsFired: w.shotsFired,
+      modus: { ...w.modus, punkte: [...w.modus.punkte] },
       terrain: {
         width: t.width,
         height: t.height,
@@ -145,6 +151,7 @@ export function loadMatch(s: MatchSave): Match {
   world.tick = ws.tick;
   world.wind = ws.wind;
   world.shotsFired = ws.shotsFired;
+  world.modus = { ...ws.modus, punkte: [...ws.modus.punkte] };
   world.explosions = ws.explosions.map((e) => ({ ...e }));
   world.wallFlashes = ws.wallFlashes.map((f) => ({ ...f }));
   for (const [id, list] of ws.trails)
@@ -160,6 +167,6 @@ export function loadMatch(s: MatchSave): Match {
     trail: world.trails.get(rest.owner)?.[trailIndex] ?? [...trail],
   }));
 
-  const { turnSeconds, windMax, turnMode, roundLimit, ...state } = s.match;
-  return new Match(world, { turnSeconds, windMax, turnMode, roundLimit }, state);
+  const { turnSeconds, windMax, turnMode, roundLimit, modus, ...state } = s.match;
+  return new Match(world, { turnSeconds, windMax, turnMode, roundLimit, modus }, state);
 }

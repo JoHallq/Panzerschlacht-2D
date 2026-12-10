@@ -11,6 +11,7 @@
  */
 import type { Hasher } from './hash';
 import { ANGLE_FULL, clamp, isqrt, mulSin, slopeAngle } from './fixed';
+import { formVersatz, type MapForm } from './mapform';
 import { Rng } from './rng';
 
 export const WORLD_W = 1600;
@@ -24,6 +25,30 @@ export const ROCK = 2;
 
 /** So viele Pixel fällt nachrutschende Erde pro Tick (60 Ticks pro Sekunde). */
 export const SETTLE_SPEED = 4;
+
+/**
+ * Parameter des Gelände-Generators (2.15). Die Standardwerte erzeugen genau das alte Gelände;
+ * vorgefertigte Maps stehen in maps.ts.
+ */
+export interface MapParams {
+  /** Grundhöhe der Oberfläche in Prozent der Höhe (35 bis 85). */
+  basis: number;
+  /** Stärke der Hügel in Prozent (0 bis 300). */
+  hoehe: number;
+  /** Wellenlänge der Hügel in Prozent (40 bis 300): kleiner heißt unruhiger. */
+  welle: number;
+  form: MapForm;
+  /** Größe der Form (Berg, Schlucht …) in Prozent der Höhe (0 bis 60). */
+  staerke: number;
+}
+
+export const STANDARD_MAP: MapParams = {
+  basis: 60,
+  hoehe: 100,
+  welle: 100,
+  form: 'frei',
+  staerke: 0,
+};
 
 export class Terrain {
   readonly width: number;
@@ -44,12 +69,14 @@ export class Terrain {
    * Neues Gelände aus einem Seed: Höhenprofil aus 3 bis 5 Sinus-Schichten (Wellenlänge, Amplitude
    * und Phase aus dem Rng). An den Rändern (je 10 % der Breite) wird es zu einer flachen Ebene
    * ausgeblendet, damit dort Panzer stehen können. Die Oberfläche bleibt zwischen 35 % und 85 % der Höhe.
-   * Ganz unten liegen ROCK_H Pixel Fels, darüber Erde.
+   * Ganz unten liegen ROCK_H Pixel Fels, darüber Erde. Mit map ändern sich Grundhöhe, Hügelstärke
+   * und -wellenlänge, dazu kommt eine große Form (MapParams).
    */
-  static generate(seed: number, width = WORLD_W, height = WORLD_H): Terrain {
+  static generate(seed: number, width = WORLD_W, height = WORLD_H, map = STANDARD_MAP): Terrain {
     const t = new Terrain(width, height);
     const rng = new Rng(seed);
-    const base = Math.floor((height * 6) / 10);
+    const base = Math.floor((height * map.basis) / 100);
+    const formH = Math.floor((height * map.staerke) / 100);
     const minTop = Math.floor((height * 35) / 100);
     const maxTop = Math.floor((height * 85) / 100);
     const layers = rng.int(3, 5);
@@ -63,15 +90,20 @@ export class Terrain {
     const phase: number[] = [];
     for (let i = 0; i < layers; i++) {
       const top = Math.floor((height * ampMax[i]!) / 1000);
-      amp.push(rng.int(Math.floor(top / 2), top));
-      wave.push(Math.floor((width * rng.int(waveMin[i]!, waveMax[i]!)) / WORLD_W));
+      amp.push(Math.floor((rng.int(Math.floor(top / 2), top) * map.hoehe) / 100));
+      wave.push(
+        Math.max(
+          8,
+          Math.floor((width * rng.int(waveMin[i]!, waveMax[i]!) * map.welle) / (WORLD_W * 100)),
+        ),
+      );
       phase.push(rng.int(0, ANGLE_FULL - 1));
     }
 
     const edge = Math.max(1, Math.floor(width / 10));
     const fade = Math.floor(width / 8);
     for (let x = 0; x < width; x++) {
-      let h = 0;
+      let h = formVersatz(map.form, Math.floor((x * 1000) / width), formH);
       for (let i = 0; i < layers; i++) {
         h += mulSin(amp[i]!, Math.floor((x * ANGLE_FULL) / wave[i]!) + phase[i]!);
       }
