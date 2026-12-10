@@ -198,7 +198,7 @@ Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen
 Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei den Schritten unter „Entschieden“ und im Design-Dokument.
 
 **Arbeit in Wellen** (vom Nutzer am 10.12. gewünscht): Die Schritte laufen parallel mit bis zu drei Subagents, je in einem eigenen Worktree. Der Hauptagent führt die Zweige zusammen, prüft Tests, Build und Determinismus, trägt Entscheidungen ins Design-Dokument ein und erhöht `SAVE_VERSION`. Der Nutzer sieht nach jeder Welle alles Neue auf einmal.
-- Welle 1: A = 2.4 + 2.5, B = 2.7, C = 2.12 + 2.15.
+- Welle 1 ✅ (10.12.): A = 2.4 + 2.5, B = 2.7, C = 2.12 + 2.15.
 - Welle 2: A = 2.6, B = 2.9 + 2.10 + 2.13, C = 2.8 + 2.11.
 - Danach 2.14 Bots, dann 2.16 Abnahme.
 - Vorbereitet durch den „Umbau für parallele Arbeit“ (Details in docs/umgesetzt.md): Waffen je Paket in eigener Datei, Bausteine mit Haken in `src/sim/bausteine/`, Effekte, `World.hurt`.
@@ -212,21 +212,18 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.3 Game Creator, erste Fassung ✅
 - Umsetzung zu 2.1 bis 2.3: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitte 2.1 bis 2.3.
 
-### 2.4 Waffen, Paket 1: vorhandene Bausteine
-- Alle Stufen der Familien, die mit den Bausteinen aus 1.8 auskommen: Knallerbse, Dreierpack, Hüpfer, Beule, Erbsenpistole, Rinnsal, Dauerfeuer, Adlerauge (Stufe I).
-- Jede Stufe bekommt einen Test, der ihren Ablauf prüft.
-
-### 2.5 Waffen, Paket 2: Aufteilen und Rollen
-- Neue Bausteine: Aufteilen am Ende oder kurz vor dem Boden (auch mehrfach), Rollen am Boden, Rutschen, Funken am Einschlag.
-- Familien: Ananas (ohne Ananasregen), Bruchpilot, Stachelbeere (ohne Kakteenhagel), Kullerkeks, Rückwärtsrolle, Bananenschale, Glühwürmchen, Hüpfburg.
+### 2.4 Waffen, Paket 1: vorhandene Bausteine ✅
+### 2.5 Waffen, Paket 2: Aufteilen und Rollen ✅
+### 2.7 Waffen, Paket 4: Sonderfälle ✅
+### 2.12 Juggernaut und Punkte-Modus ✅
+### 2.15 Maps ✅
+- Welle 1, Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 1“.
+- Noch offen aus Welle 1: `src/sim/turn.ts` hat 375 Zeilen, beim nächsten passenden Schritt aufteilen. „Alle 28 Familien mit 87 Stufen“ (früher Fertig-Bedingung von 2.7) ist erst nach 2.6 erfüllt.
+- Vorläufig bis 2.8: Die Leiste unten blättert mit Q/E durch alle Waffen (`src/ui/waffenSeite.ts`), der Bot nutzt nur `LEISTE` (die ersten fünf).
 
 ### 2.6 Waffen, Paket 3: Graben, Untergrund, Leuchtsignal
 - Neue Bausteine: Graben (mehrere Explosionen an einer Stelle), Explosionen im Boden, Flug durch den Boden mit umgekehrter Schwerkraft, Leuchtsignal (Angriff von oben oder unten), Anhalten über dem Gegner.
 - Familien: Maulwurf, Erdloch, Wühlmaus, Luftpost, Amboss, dazu Ananasregen, Kakteenhagel, Maulwurfsauge, Spürnase.
-
-### 2.7 Waffen, Paket 4: Sonderfälle
-- Neue Bausteine: Flammen, die mehrmals brennen, waagerechte Wirkung, Explosionen im Kreis, Beben mit Ebnen, Schlange, Pendeln am Boden, Gestankwolke.
-- Familien: Funke, Horizont, Gänseblümchen, Rüttelplatte, Blindschleiche, Reißverschluss, Schmied.
 - Fertig, wenn alle 28 Familien mit 87 Stufen spielbar und getestet sind.
 
 ### 2.8 Einmal-Waffen und Waffen-Einstellungen
@@ -246,19 +243,12 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 - Items in der Leiste unten: Schild, Sprung, Reparatur, Radar.
 - Entschieden: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 % der maximalen Leben zurück. Radar zeigt beim nächsten Schuss die ganze Flugbahn als Vorschau, nur dieses eine Mal.
 
-### 2.12 Juggernaut und Punkte-Modus
-- Juggernaut nach dem Vorschlag im Design-Dokument.
-- Entschieden: Im Punkte-Modus geht niemand kaputt. Jeder Treffer bringt so viele Punkte, wie er Schaden gemacht hätte; die Leben sinken nicht. Gespielt wird mit Rundenlimit, danach gewinnt, wer die meisten Punkte hat.
-
 ### 2.13 Portale
 - Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.
 
 ### 2.14 Bots werden schlauer
 - Bots fahren an bessere Stellen, rechnen Wind ein, zielen durch x2-Felder und holen Kisten. Persönlichkeiten: Scharfschütze, Baumeister, Raufbold.
 - Das Planen wird teurer: in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
-
-### 2.15 Maps
-- 8 bis 10 vorgefertigte Maps (z. B. Hügelland, Schlucht, Plateau, Doppelberg, Senke) als Generator-Parameter plus der Zufalls-Generator. Map-Code zum Teilen (Seed plus Parameter).
 
 ### 2.16 Abnahme mit dem Nutzer
 - Link schicken, Feedback einholen, Werte justieren, Entscheidungen ins Design-Dokument.

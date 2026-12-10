@@ -202,3 +202,51 @@ Ursprünglicher Auftrag 2.1 bis 2.3:
 - Entschieden: Das Rundenlimit ist im Game Creator an- und abschaltbar, die Rundenzahl einstellbar. Ist es erreicht, gewinnt das Team mit den meisten Rest-Leben (plus Rüstung). Ohne Limit wird gespielt, bis nur noch ein Team steht.
 - Fertig, wenn sich jede Kombination einstellen und spielen lässt.
 
+
+## Welle 1 (10.12.): 2.4, 2.5, 2.7, 2.12, 2.15 ✅ erledigt
+
+Parallel gebaut von drei Subagents (Sonnet) in eigenen Worktrees, danach zusammengeführt. Die festgelegten Werte stehen im Design-Dokument (Abschnitt Waffen „Festgelegt in 2.4/2.5/2.7“, Juggernaut „Umgesetzt in 2.12“, Spielregeln „Maps (2.15)“). `SAVE_VERSION` 4.
+
+### 2.4 und 2.5 Waffen, Pakete 1 und 2
+- Daten: `src/sim/weapons/paket1.ts`, `paket2.ts`. Bausteine in `src/sim/bausteine/`: `aufteilen` (wann aufschlag/boden, teile, schalen, stufen, behalten, verteilung …), `rollen` (tempo, weg, rueckwaerts, Schneeball über schadenStart/radiusStart), `rutschen` (nur Teile mit st `rutschen.schale`), `funken` (Effekt mit welt.rng), `springen` (Hüpfburg). Gemeinsame Bodenbewegung in `bodenlauf.ts`, Hilfen in `hilfe.ts`. Zeichner `render/effekte/funken.ts`.
+- Tests: `tests/paket1.test.ts`, `paket2.test.ts`, `paket2-bausteine.test.ts`, Hilfe `tests/waffen-hilfe.ts`.
+- Der Bot rechnet Rollen und Rutschen über die Haken mit, Aufteilen und Funken (Haken aufschlag) nicht.
+- `tests/teams.test.ts`: Die Platzierung wird nur bei einem Sieger gegen den Sieger geprüft (verschobene Waffen-ids ändern den Bot-Zufall, ein Lauf endete unentschieden).
+
+### 2.7 Waffen, Paket 4
+- Daten: `src/sim/weapons/paket4.ts`. Bausteine: `flammen`, `waagerecht` (kette/strahl), `kreis` (mehrfach eintragbar), `beben` (`ebneEin` schreibt direkt in die Maske), `schlange`, `pendeln`, `gestankwolke`, `ambossfall` (Effekt mit eigener Fallrechnung), `maennchen` (nur Zeichner). Hilfen in `p4hilfe.ts`. Zeichner in `src/render/effekte/`.
+- Rüttelplatte: `terrain: none`, Radius 0, die Wirkung steckt im Baustein. Familie des Schmieds heißt „Schmied“ (erste Stufe Garle).
+- Tests: `tests/paket4.test.ts`, `paket4-determinismus.test.ts`, Hilfe `tests/paket4-hilfe.ts`.
+
+### 2.12 Juggernaut und Punkte-Modus
+- Logik in `src/sim/modus.ts` (`MatchOptions.modus`: normal, punkte, juggernaut). `World.hurt` verzweigt nach Spielart, `World.modus` (in Prüfsumme und Spielstand), `World.feinde(a, b)` statt Team-Vergleich (Bot, Statistik). Im Match: `jaegerZuege`, `lastJaeger`, `waffenFaktor(id)` für 2.8.
+- Konstanten: `JAEGER_ZUEGE` 2, `JUGGERNAUT_PUNKTE_FAKTOR` 2, `JUGGERNAUT_WAFFEN_FAKTOR` 2, `STANDARD_PUNKTE_RUNDEN` 10.
+- Anzeige: `src/render/punkte.ts` (Punktetafel), Zeile „Punkte“ im Ergebnis.
+- Tests: `tests/modus.test.ts`, Determinismus-Test mit Punkte- und Juggernaut-Lauf.
+
+### 2.15 Maps
+- `src/sim/maps.ts` (MAPS, Map-Code `FORM-BASIS-HOEHE-WELLE-STAERKE-SEED`, `mapVon`), `src/sim/mapform.ts` (Formen frei, berg, doppelberg, senke, schlucht, plateau), `Terrain.generate` mit `MapParams`; `STANDARD_MAP` erzeugt das alte Gelände. `sichereStartspalten` läuft in `World.create` nur mit Map.
+- Game Creator: Zeilen SPIELART, MAP, SEED, MAP-CODE (Tippen, Strg+V). Alte Einstellung `mapZufall` wird übersetzt.
+- Tests: `tests/maps.test.ts`, Erweiterungen in `creator.test.ts`, `einstellungen.test.ts`.
+
+### Ursprünglicher Auftrag
+
+#### Auftrag 2.4 Waffen, Paket 1: vorhandene Bausteine
+- Alle Stufen der Familien, die mit den Bausteinen aus 1.8 auskommen: Knallerbse, Dreierpack, Hüpfer, Beule, Erbsenpistole, Rinnsal, Dauerfeuer, Adlerauge (Stufe I).
+- Jede Stufe bekommt einen Test, der ihren Ablauf prüft.
+
+#### Auftrag 2.5 Waffen, Paket 2: Aufteilen und Rollen
+- Neue Bausteine: Aufteilen am Ende oder kurz vor dem Boden (auch mehrfach), Rollen am Boden, Rutschen, Funken am Einschlag.
+- Familien: Ananas (ohne Ananasregen), Bruchpilot, Stachelbeere (ohne Kakteenhagel), Kullerkeks, Rückwärtsrolle, Bananenschale, Glühwürmchen, Hüpfburg.
+
+#### Auftrag 2.7 Waffen, Paket 4: Sonderfälle
+- Neue Bausteine: Flammen, die mehrmals brennen, waagerechte Wirkung, Explosionen im Kreis, Beben mit Ebnen, Schlange, Pendeln am Boden, Gestankwolke.
+- Familien: Funke, Horizont, Gänseblümchen, Rüttelplatte, Blindschleiche, Reißverschluss, Schmied.
+- Fertig, wenn alle 28 Familien mit 87 Stufen spielbar und getestet sind.
+
+#### Auftrag 2.12 Juggernaut und Punkte-Modus
+- Juggernaut nach dem Vorschlag im Design-Dokument.
+- Entschieden: Im Punkte-Modus geht niemand kaputt. Jeder Treffer bringt so viele Punkte, wie er Schaden gemacht hätte; die Leben sinken nicht. Gespielt wird mit Rundenlimit, danach gewinnt, wer die meisten Punkte hat.
+
+#### Auftrag 2.15 Maps
+- 8 bis 10 vorgefertigte Maps (z. B. Hügelland, Schlucht, Plateau, Doppelberg, Senke) als Generator-Parameter plus der Zufalls-Generator. Map-Code zum Teilen (Seed plus Parameter).
