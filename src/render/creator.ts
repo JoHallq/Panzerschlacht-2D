@@ -4,16 +4,24 @@
  * Alles in Welteinheiten (1600 × 900). Das Layout kennt nur die Einstellungen, nicht den Canvas.
  */
 import { CREATOR_TEXTE as T } from '../i18n/creator';
+import { MAPS, mapCode } from '../sim/maps';
 import { MAX_TANKS } from '../sim/setup';
-import { LEBEN_BASIS, problem, type Einstellungen } from '../ui/einstellungen';
+import {
+  LEBEN_BASIS,
+  hatRundenlimit,
+  istFfa,
+  mapWahl,
+  problem,
+  type Einstellungen,
+} from '../ui/einstellungen';
 import { type Knopf, abdunkeln, abgeschraegt, leuchtText, sperrung, zeichneKnopf } from './menu';
 import { NEON } from './neon';
 import type { Feld } from './panel';
 import { PANZER_FARBEN } from './tank';
 
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-const ZEILE_H = 46;
-const ZEILE_SCHRITT = 56;
+const ZEILE_H = 44;
+const ZEILE_SCHRITT = 50;
 const OBEN = 180;
 const LINKS = 80;
 const RECHTS = 840;
@@ -63,16 +71,37 @@ function pfeile(feld: string, x: number, y: number, wertB: number, b = PFEIL_B):
   return [f(`${feld}:-`, x, '‹'), f(`${feld}:+`, x + b + wertB + 8, '›')];
 }
 
+/** Felder ohne ‹ ›: Der Map-Code wird getippt oder nur angezeigt. */
+const OHNE_PFEILE = ['mapcode'];
+
+/** Anzeigename der Map-Auswahl für die Zeile MAP. */
+function mapText(e: Einstellungen): string {
+  if (e.mapArt === 'karte') return T.mapNamen[MAPS[e.mapIndex]!.id]!;
+  return T.mapArten[e.mapArt];
+}
+
+/** Text der Zeile MAP-CODE: eingegebener Code, Code der gewählten Map oder der zuletzt gespielten. */
+function codeText(e: Einstellungen): string {
+  if (e.mapArt === 'code') return e.mapCode ? `${e.mapCode}▌` : T.codeEingeben;
+  if (e.mapArt === 'karte' || e.mapArt === 'seed') return mapCode(mapWahl(e, 1));
+  return e.letzterCode ? `${T.zuletzt} ${e.letzterCode}` : '—';
+}
+
 function wertTexte(e: Einstellungen): [string, string, string, boolean?][] {
-  const ffa = e.modus === 'ffa';
+  const ffa = istFfa(e);
+  const jug = e.spielart === 'juggernaut';
+  const seedAn = e.mapArt === 'karte' || e.mapArt === 'seed';
   return [
-    ['modus', T.felder.modus, T.modus[e.modus]],
-    ['zugsystem', T.felder.zugsystem, T.zugsystem[e.zugsystem]],
+    ['spielart', T.felder.spielart, T.spielart[e.spielart]],
+    ['modus', T.felder.modus, jug ? T.einerGegenAlle : T.modus[e.modus], jug],
+    ['zugsystem', T.felder.zugsystem, T.zugsystem[jug ? 'einzeln' : e.zugsystem], jug],
     ['zugzeit', T.felder.zugzeit, `${e.zugzeit} ${T.sekunden}`],
-    ['rundenlimit', T.felder.rundenlimit, e.rundenLimit ? String(e.runden) : T.aus],
+    ['rundenlimit', T.felder.rundenlimit, hatRundenlimit(e) ? String(e.runden) : T.aus],
     ['leben', T.felder.leben, `×${e.leben} · ${LEBEN_BASIS * e.leben}`],
     ['startplaetze', T.felder.startplaetze, ffa ? '—' : T.anordnung[e.anordnung], ffa],
-    ['map', T.felder.map, e.mapZufall ? T.zufaellig : `${T.seed} ${e.seed}`],
+    ['map', T.felder.map, mapText(e)],
+    ['seed', T.felder.seed, seedAn ? String(e.seed) : '—', !seedAn],
+    ['mapcode', T.felder.mapcode, codeText(e)],
     ['wind', T.felder.wind, e.wind ? String(e.windMax) : T.aus],
   ];
 }
@@ -83,8 +112,8 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
   const zeilen: WertZeile[] = wertTexte(e).map(([feld, label, wert, aus], i) => {
     const y = OBEN + i * ZEILE_SCHRITT;
     const x = LINKS + 220;
-    if (!aus) knoepfe.push(...pfeile(feld, x, y, wertB));
-    if (feld === 'map') {
+    if (!aus && !OHNE_PFEILE.includes(feld)) knoepfe.push(...pfeile(feld, x, y, wertB));
+    if (feld === 'seed' && !aus) {
       const f: Feld = { x: x + 2 * PFEIL_B + wertB + 24, y, b: 100, h: ZEILE_H };
       knoepfe.push({ id: 'map:wuerfeln', feld: f, text: T.wuerfeln });
     }
@@ -98,7 +127,7 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     };
   });
 
-  const ffa = e.modus === 'ffa';
+  const ffa = istFfa(e);
   const bots: BotZeile[] = e.bots.map((b, i) => {
     const y = OBEN + (i + 1) * ZEILE_SCHRITT;
     const tx = RECHTS + 110;
@@ -129,13 +158,13 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
   knoepfe.push(
     {
       id: 'zurueck',
-      feld: { x: 480, y: 760, b: 240, h: 70 },
+      feld: { x: 480, y: 780, b: 240, h: 70 },
       text: T.zurueck,
       taste: T.tasteEsc,
     },
     {
       id: 'spielen',
-      feld: { x: 760, y: 760, b: 360, h: 70 },
+      feld: { x: 760, y: 780, b: 360, h: 70 },
       text: T.spielen,
       taste: T.tasteEnter,
     },
@@ -145,7 +174,7 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     zeilen,
     du: { y: OBEN, team: ffa ? null : T.teamNamen[0] },
     bots,
-    hinweis: grund ? T.hinweise.keinGegner : null,
+    hinweis: grund ? T.hinweise[grund] : null,
     spielenAktiv: grund === null,
   };
 }
@@ -221,7 +250,15 @@ export function zeichneCreator(
     const my = z.y + ZEILE_H / 2;
     text(c, z.label, LINKS, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
     zeichneRahmen(c, z.wertFeld, z.aus ? 0.12 : 0.3);
-    text(c, z.wert, mitte(z.wertFeld), my, 18, z.aus ? '#6a7085' : '#ffffff', 'center');
+    text(
+      c,
+      z.wert,
+      mitte(z.wertFeld),
+      my,
+      z.wert.length > 24 ? 12 : z.wert.length > 17 ? 14 : 18,
+      z.aus ? '#6a7085' : '#ffffff',
+      'center',
+    );
   }
 
   // du
@@ -244,7 +281,7 @@ export function zeichneCreator(
     text(c, b.stufe, mitte(b.stufeFeld), my, 14, '#ffffff', 'center');
   }
 
-  if (l.hinweis) text(c, l.hinweis, 800, 722, 18, NEON.pink, 'center');
+  if (l.hinweis) text(c, l.hinweis, 800, 752, 18, NEON.pink, 'center');
 
   for (const k of l.knoepfe) {
     if (k.id === 'spielen' && !l.spielenAktiv) {

@@ -1,8 +1,10 @@
 import { Statistik } from '../app/statistik';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
+import { SEED_MAX } from '../sim/maps';
 import { startColumns } from '../sim/setup';
 import { Match } from '../sim/turn';
 import {
+  codeAus,
   ladeEinstellungen,
   matchAus,
   speichereEinstellungen,
@@ -101,7 +103,11 @@ export class App {
   private naechstesMatch(): Match {
     if (this.art === 'schnell') return neuesMatch(zufallsSeed());
     const e = this.einstellungen;
-    return rohreAusrichten(matchAus(e, e.mapZufall ? zufallsSeed() : e.seed));
+    const wurf = 1 + Math.floor(Math.random() * SEED_MAX);
+    // der Code der gespielten Map bleibt im Game Creator zum Weitergeben stehen
+    e.letzterCode = codeAus(e, wurf);
+    speichereEinstellungen(e);
+    return rohreAusrichten(matchAus(e, wurf));
   }
 
   /** Vom Home-Bildschirm in den Game Creator. */

@@ -79,7 +79,7 @@ export function evaluateShot(
         for (const t of world.tanks) {
           if (t.hp <= 0) continue;
           const d = distanceToTank(t, r.x, r.y);
-          if (t.team !== tank.team) {
+          if (world.feinde(tank, t)) {
             if (d < p.radius) damage += Math.min(dmg, t.hp + t.armor);
             nearest = Math.min(nearest, d);
           } else if (d < p.radius) {
@@ -104,7 +104,7 @@ export function chooseTarget(world: World, tank: Tank): Tank | undefined {
   let best: Tank | undefined;
   let bestScore = Infinity;
   for (const t of world.tanks) {
-    if (t.hp <= 0 || t.team === tank.team) continue;
+    if (t.hp <= 0 || !world.feinde(tank, t)) continue;
     const score = Math.abs(t.x - tank.x) / FP_ONE + TARGET_HP_WEIGHT * (t.hp + t.armor);
     if (score < bestScore) {
       bestScore = score;

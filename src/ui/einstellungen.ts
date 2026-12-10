@@ -6,10 +6,19 @@
  */
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
+import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
+import { SPIEL_MODI, type SpielModus } from '../sim/modus';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
 import { Match, type TurnMode } from '../sim/turn';
 
 export type Modus = 'ffa' | 'teams';
+
+/**
+ * Woher die Map kommt: ganz zufällig (Zufalls-Generator), zufällige vorgefertigte, eine feste
+ * vorgefertigte (mapIndex, mit Seed), der Zufalls-Generator mit festem Seed oder ein Map-Code.
+ */
+export type MapArt = 'zufall' | 'zufallMap' | 'karte' | 'seed' | 'code';
+export const MAP_ARTEN: readonly MapArt[] = ['zufall', 'zufallMap', 'karte', 'seed', 'code'];
 
 export interface BotEintrag {
   /** Team im Modus „teams“ (0 = dein Team, 1 bis 3); im Alle-gegen-alle ohne Bedeutung. */
@@ -18,6 +27,8 @@ export interface BotEintrag {
 }
 
 export interface Einstellungen {
+  /** Spielart: normal, Punkte-Modus oder Juggernaut (2.12). */
+  spielart: SpielModus;
   modus: Modus;
   zugsystem: TurnMode;
   /** Zeit zum Fahren und Zielen in Sekunden, 20 bis 40. */
@@ -31,9 +42,15 @@ export interface Einstellungen {
   bots: BotEintrag[];
   /** Startplätze der Teams: gemischt oder in Blöcken (nur im Modus „teams“). */
   anordnung: Anordnung;
-  /** Map: zufällig oder fester Seed. */
-  mapZufall: boolean;
+  mapArt: MapArt;
+  /** Fest gewählte vorgefertigte Map (Index in MAPS), bei mapArt „karte“. */
+  mapIndex: number;
+  /** Seed bei den Map-Arten „karte“ und „seed“. */
   seed: number;
+  /** Eingegebener Map-Code bei mapArt „code“. */
+  mapCode: string;
+  /** Code der Map des zuletzt gestarteten Matches, zum Weitergeben. */
+  letzterCode: string;
   wind: boolean;
   /** Höchste Windstärke 1 bis WIND_MAX. */
   windMax: number;
@@ -43,9 +60,12 @@ export const MAX_TEAMS = 4;
 export const ZUGZEIT = { min: 20, max: 40, schritt: 5 } as const;
 export const RUNDEN = { min: 3, max: 30 } as const;
 export const LEBEN_BASIS = 200;
+/** Längster Map-Code, der eingegeben werden kann. */
+export const MAP_CODE_MAX = 30;
 
 export function standardEinstellungen(): Einstellungen {
   return {
+    spielart: 'normal',
     modus: 'teams',
     zugsystem: 'gleichzeitig',
     zugzeit: 30,
@@ -58,8 +78,11 @@ export function standardEinstellungen(): Einstellungen {
       { team: 1, stufe: 'mittel' },
     ],
     anordnung: 'gemischt',
-    mapZufall: true,
+    mapArt: 'zufall',
+    mapIndex: 0,
     seed: 1,
+    mapCode: '',
+    letzterCode: '',
     wind: true,
     windMax: WIND_MAX,
   };
@@ -71,10 +94,23 @@ function ganz(v: unknown, min: number, max: number, std: number): number {
 }
 
 /** Bringt (auch fremde oder alte) Werte in gültige Grenzen; fehlende Felder bekommen den Standard. */
-export function bereinigen(roh: Partial<Einstellungen>): Einstellungen {
+export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }): Einstellungen {
   const s = standardEinstellungen();
+  // ältere Einstellungen kannten nur „zufällig“ oder „fester Seed“
+  const alteArt: MapArt | undefined =
+    typeof roh.mapZufall === 'boolean' ? (roh.mapZufall ? 'zufall' : 'seed') : undefined;
   const bots = Array.isArray(roh.bots) ? roh.bots : s.bots;
+  const text = (v: unknown, max: number): string =>
+    typeof v === 'string'
+      ? v
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, '')
+          .slice(0, max)
+      : '';
   return {
+    spielart: SPIEL_MODI.includes(roh.spielart as SpielModus)
+      ? (roh.spielart as SpielModus)
+      : s.spielart,
     modus: roh.modus === 'ffa' ? 'ffa' : roh.modus === 'teams' ? 'teams' : s.modus,
     zugsystem:
       roh.zugsystem === 'einzeln' || roh.zugsystem === 'gleichzeitig' ? roh.zugsystem : s.zugsystem,
@@ -87,39 +123,83 @@ export function bereinigen(roh: Partial<Einstellungen>): Einstellungen {
       stufe: BOT_LEVELS.includes(b?.stufe) ? b.stufe : 'mittel',
     })),
     anordnung: roh.anordnung === 'bloecke' ? 'bloecke' : 'gemischt',
-    mapZufall: typeof roh.mapZufall === 'boolean' ? roh.mapZufall : s.mapZufall,
-    seed: ganz(roh.seed, 1, 999999, s.seed),
+    mapArt: MAP_ARTEN.includes(roh.mapArt as MapArt)
+      ? (roh.mapArt as MapArt)
+      : (alteArt ?? s.mapArt),
+    mapIndex: ganz(roh.mapIndex, 0, MAPS.length - 1, s.mapIndex),
+    seed: ganz(roh.seed, 1, SEED_MAX, s.seed),
+    mapCode: text(roh.mapCode, MAP_CODE_MAX),
+    letzterCode: text(roh.letzterCode, MAP_CODE_MAX),
     wind: typeof roh.wind === 'boolean' ? roh.wind : s.wind,
     windMax: ganz(roh.windMax, 1, WIND_MAX, s.windMax),
   };
 }
 
+/** Spielt jeder für sich? Im Alle-gegen-alle und im Juggernaut-Modus (einer gegen alle). */
+export function istFfa(e: Einstellungen): boolean {
+  return e.modus === 'ffa' || e.spielart === 'juggernaut';
+}
+
+/** Hat das Match ein Rundenlimit? Punkte-Modus und Juggernaut spielen immer mit Limit. */
+export function hatRundenlimit(e: Einstellungen): boolean {
+  return e.rundenLimit || e.spielart !== 'normal';
+}
+
 /** Team je Panzer (Index = Panzer-id; 0 ist der Mensch). */
 export function teamsDerPanzer(e: Einstellungen): number[] {
-  if (e.modus === 'ffa') return [0, ...e.bots.map((_, i) => i + 1)];
+  if (istFfa(e)) return [0, ...e.bots.map((_, i) => i + 1)];
   return [0, ...e.bots.map((b) => b.team)];
 }
 
 /**
  * Lässt sich so spielen? Gibt einen Grund zurück, wenn nicht: Im Modus „teams“ braucht es
- * mindestens ein gegnerisches Team.
+ * mindestens ein gegnerisches Team, ein eingegebener Map-Code muss gültig sein.
  */
-export function problem(e: Einstellungen): 'keinGegner' | null {
+export function problem(e: Einstellungen): 'keinGegner' | 'codeUngueltig' | null {
+  if (e.mapArt === 'code' && mapAusCode(e.mapCode) === null) return 'codeUngueltig';
   return new Set(teamsDerPanzer(e)).size < 2 ? 'keinGegner' : null;
 }
 
-/** Neues Match aus den Einstellungen; seed ist die Map (bei mapZufall vom Aufrufer gewürfelt). */
-export function matchAus(e: Einstellungen, seed: number): Match {
+/**
+ * Die Map zu den Einstellungen. wurf ist der Zufallswert (1 bis SEED_MAX) für die zufälligen
+ * Arten; mit ihm wird auch die vorgefertigte Map gewürfelt.
+ */
+export function mapWahl(e: Einstellungen, wurf: number): MapWahl {
+  switch (e.mapArt) {
+    case 'zufallMap':
+      return { params: MAPS[wurf % MAPS.length]!.params, seed: wurf };
+    case 'karte':
+      return { params: MAPS[e.mapIndex]!.params, seed: e.seed };
+    case 'seed':
+      return zufallsMap(e.seed);
+    case 'code':
+      return mapAusCode(e.mapCode) ?? zufallsMap(wurf);
+    default:
+      return zufallsMap(wurf);
+  }
+}
+
+/** Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map. */
+export function matchAus(e: Einstellungen, wurf: number): Match {
   const teams = teamsDerPanzer(e);
-  const setups = aufstellung(teams, e.modus === 'ffa' ? 'gemischt' : e.anordnung, seed).map(
-    (s) => ({ ...s, hp: LEBEN_BASIS * e.leben }),
-  );
-  return Match.create(seed, setups, {
+  const wahl = mapWahl(e, wurf);
+  const setups = aufstellung(teams, istFfa(e) ? 'gemischt' : e.anordnung, wahl.seed).map((s) => ({
+    ...s,
+    hp: LEBEN_BASIS * e.leben,
+  }));
+  return Match.create(wahl.seed, setups, {
     turnSeconds: e.zugzeit,
     windMax: e.wind ? e.windMax : 0,
     turnMode: e.zugsystem,
-    roundLimit: e.rundenLimit ? e.runden : 0,
+    roundLimit: hatRundenlimit(e) ? e.runden : 0,
+    modus: e.spielart,
+    map: wahl.params,
   });
+}
+
+/** Der Map-Code der Map, die matchAus(e, wurf) benutzt. */
+export function codeAus(e: Einstellungen, wurf: number): string {
+  return mapCode(mapWahl(e, wurf));
 }
 
 const SCHLUESSEL = 'panzerschlacht.creator';

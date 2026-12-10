@@ -27,9 +27,11 @@ import {
   unbury,
   type Tank,
 } from './tank';
-import { Terrain } from './terrain';
+import { sichereStartspalten } from './maps';
+import { Terrain, WORLD_H, WORLD_W, type MapParams } from './terrain';
 import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
+import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
 
 export const TICKS_PER_SECOND = 60;
 /** So lange bleibt eine Explosion in der Liste (für die Anzeige), in Ticks. */
@@ -96,17 +98,30 @@ export class World {
    * Sie bleiben stehen, bis derselbe Panzer erneut schießt. Nur für die Anzeige, nicht in der Prüfsumme.
    */
   readonly trails = new Map<number, number[][]>();
+  /** Spielart, Punkte und Juggernaut (2.12), siehe modus.ts. Teil der Prüfsumme. */
+  modus: ModusZustand;
 
   constructor(
     readonly seed: number,
     readonly terrain: Terrain,
     readonly tanks: Tank[],
     readonly rng: Rng,
-  ) {}
+  ) {
+    this.modus = neuerModus(tanks.length);
+  }
 
-  static create(seed: number, setups: TankSetup[]): World {
-    const terrain = Terrain.generate(seed);
-    const tanks = setups.map((s, i) => createTank(i, s.team, s.col, terrain, s.hp));
+  /** Mit map: Gelände nach den Map-Parametern, die Startspalten werden auf sicheren Boden gelegt (2.15). */
+  static create(seed: number, setups: TankSetup[], map?: MapParams): World {
+    const terrain = Terrain.generate(seed, WORLD_W, WORLD_H, map);
+    const cols = map
+      ? sichereStartspalten(
+          terrain,
+          setups.map((s) => s.col),
+        )
+      : null;
+    const tanks = setups.map((s, i) =>
+      createTank(i, s.team, cols ? cols[i]! : s.col, terrain, s.hp),
+    );
     // eigener Zufallsstrom für das Spiel, getrennt vom Gelände-Generator
     const w = new World(seed, terrain, tanks, new Rng((seed ^ 0x5bd1e995) >>> 0));
     w.newWind();
@@ -152,9 +167,18 @@ export class World {
    */
   hurt(t: Tank, damage: number, cause: Cause): void {
     if (t.hp <= 0 || damage <= 0) return;
+    // Punkte-Modus: Der Treffer bringt Punkte, der Panzer verliert nichts
+    const punkte = this.modus.art === 'punkte';
     const before = t.hp + t.armor;
-    takeDamage(t, damage);
-    this.observer?.damage?.(cause, t, before - t.hp - t.armor);
+    if (!punkte) takeDamage(t, damage);
+    const loss = punkte ? damage : before - t.hp - t.armor;
+    if (this.modus.art !== 'normal') schadenBuchen(this, t, loss, cause);
+    this.observer?.damage?.(cause, t, loss);
+  }
+
+  /** Sind a und b Gegner? (Teams, im Juggernaut-Modus: einer von beiden ist der Juggernaut.) */
+  feinde(a: Tank, b: Tank): boolean {
+    return sindFeinde(this.modus, a, b);
   }
 
   /** Neues Geschoss mitten im Flug (Teile, Splitter …); fliegt ab dem nächsten Tick. */
@@ -256,6 +280,7 @@ export class World {
     this.terrain.addToHash(h);
     h.int(this.tanks.length);
     for (const t of this.tanks) addTankToHash(t, h);
+    addModusToHash(this.modus, h);
     h.int(this.projectiles.length);
     for (const p of this.projectiles) addProjectileToHash(p, h);
     h.int(this.effekte.length);
