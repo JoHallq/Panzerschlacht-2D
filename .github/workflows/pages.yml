@@ -28,8 +28,9 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          VITE_METERED_APP: ${{ secrets.METERED_APP }}
-          VITE_METERED_KEY: ${{ secrets.METERED_KEY }}
+          VITE_TURN_URL: ${{ secrets.TURN_URL }}
+          VITE_TURN_USER: ${{ secrets.TURN_USER }}
+          VITE_TURN_PASS: ${{ secrets.TURN_PASS }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
