@@ -333,3 +333,26 @@ Wünsche des Nutzers nach dem Ansehen von Welle 1 und 2. Regeln im Design-Dokume
 - `src/bot/` aufgeteilt: `bewertung.ts` (`evaluateShot` mit `Sicht` für x2 und Kisten, `KISTE_WERT` 25, `landePunkt`, Zielwahl, `botWaffen`), `plan.ts` (`planSchritte` als Generator, ein yield pro Probeschuss; `planShot` rechnet alles; Baumeister-Deckung `DECKUNG_ABSTAND` 70), `platz.ts` (`platzSchritte`, `probefahrt` auf einer Panzerkopie, `PLATZ_SCHWELLE` 8000), `persoenlichkeit.ts`, `bot.ts` (`BotPlayer` mit Phasen denken → platz → fahren → planen → zielen, `VERHALTEN` je Stufe, `itemWahl`, `SCHRITTE_PRO_TICK` 12, bei knapper Zugzeit rechnet er den Rest auf einmal).
 - Gemessen vorher: `planShot` etwa 400 ms am Stück. Jetzt höchstens ein Bruchteil pro Tick (Test in `tests/botverhalten.test.ts`: unter 120 ms im langsamsten Tick, meist wenige ms).
 - Bots setzen den Sprung und das Radar nicht ein.
+
+## Etappe 3, Welle 1 (10.12.)
+
+Vorbereitet vom Hauptagenten: `src/net/protokoll.ts` (Nachrichten, `NETZ_VERSION`), `src/net/transport.ts` (`Transport`, `LoopbackHub`), Paket `peerjs`.
+
+### A Verbindung (3.1, 3.4)
+- `src/net/peer.ts`: `hosten(name)`, `beitreten(code, name)`, `neuerCode()`, `NetzFehler { grund }`; Teile in `peer-host.ts`, `peer-gast.ts`, `peer-gemeinsam.ts`. Host-Peer-id `panzerschlacht-2d-<code>`, bis 5 neue Codes bei Kollision, STUN von Google.
+- Draht: `{t:'n', von?, an?, n}` und `{t:'peers', liste}`. Der Host setzt `von` selbst, reicht weiter (erst weiterreichen, dann selbst verwenden: braucht der Lockstep) und schickt Peer-Listen.
+- Handschlag: beide `hallo` mit `NETZ_VERSION`, sonst `abgelehnt` + `NetzFehler`. Zeitüberschreitung/unbekannter Code → `'host-weg'`. Gast verbindet sich 30 s lang selbst wieder (gleiche Peer-id).
+- Tests: `tests/netz-peer.test.ts` mit PeerJS-Fake `tests/netz-fake.ts`; dieselben Verhaltenstests laufen gegen `LoopbackHub`.
+
+### B Lockstep (3.3, 3.5 Simulation)
+- `src/net/lockstep.ts` (`Lockstep`: `eingabe`, `aufgeben`, `takt`, `wartetAuf`, `zustand`, `grund`), `lockstepPruefen.ts`. `VERZOEGERUNG` 6, höchstens 4 Schritte pro `takt()`, Rückstand bis 30 Ticks, Eingaben höchstens 14 Ticks voraus.
+- Prüfsumme nach jeder Runde und am Ende (n-te gegen n-te), sonst Abbruch `'pruefsumme'`; unmögliche Eingaben → `'eingabe'`; doppelte gleiche Eingaben werden ignoriert.
+- Getrennt: nur der Host zählt 1800 `takt()`; Aufgabe an Tick A = letzter empfangener Tick + 1, Eingaben ab A verworfen; Gast ohne Host → `'host-weg'`.
+- Simulation: `Input.aufgeben` (`src/sim/aufgeben.ts`, in `Match.step` zuerst): hp und Rüstung 0, ohne `hurt` und Punkte; beendet den Zug, wenn der einzige Aktive oder der Juggernaut aufgibt. Kein neuer Zustand.
+- Tests: `tests/netz-lockstep.test.ts` (Stern nachgebaut, zufällige Verzögerung), `tests/aufgeben.test.ts`.
+
+### C Lobby und Oberfläche (3.2, 3.6)
+- `src/net/lobby.ts`: `LobbyHost`/`LobbyGast`, `baueMatch(start, peer)` (gleiches Match auf allen Browsern, Steuerer lokal/fern/bot), ohne Training und „Alle Waffen“. `src/net/code.ts`, `src/net/fabrik.ts` (`NetzFabrik`, `keineVerbindung`, `loopbackFabrik`), `src/net/chat.ts` (`ChatKanal`).
+- Mehrere Menschen: `Spieler.lokal` (offline 0), Steuerer `fern`; Seite und Namen richten sich nach dem lokalen Panzer und den Lobby-Namen.
+- Bildschirme: Home-Knopf ONLINE (Taste O), Online-Menü mit Code-Eingabe, Lobby (Einstellungen über `einstellungsZeilen(e, lesen)`). `?netz=loopback` zeigt die Online-Bildschirme mit Test-Gast ANNA; `tools/screenshot.mjs` kann `{ "adresse": "?netz=loopback" }`.
+- Schnell-Chat: 8 Sätze in `src/i18n/online.ts`, Taste T, 1–8, Blase 3 s; offline aus.

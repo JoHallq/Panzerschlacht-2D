@@ -260,7 +260,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 **Vorbereitet** (Hauptagent, 10.12.): `src/net/protokoll.ts` (alle Nachrichten, `NETZ_VERSION`, Typen `Platz`, `LobbyZustand`, `StartDaten`), `src/net/transport.ts` (Interface `Transport`, `LoopbackHub` als Netz im Speicher für Tests), Paket `peerjs`.
 
 **Wellen** (Wunsch des Nutzers: je 2 bis 3 Sonnet-Subagents, Arbeitsweise wie in Etappe 2):
-- Welle 1, parallel:
+- Welle 1 ✅ (10.12.), parallel (Umsetzung: docs/umgesetzt.md, „Etappe 3, Welle 1“):
   - A **Verbindung** (3.1, 3.4): `src/net/peer.ts`, Transport über PeerJS; Host öffnet mit Code, Gast tritt bei, Weiterreichen beim Host, Hallo mit Versionsvergleich, Verbindungsmeldungen. Ohne Oberfläche.
   - B **Lockstep** (3.3, 3.5 Simulation): `src/net/lockstep.ts`; Eingaben mit Verzögerung austauschen, warten wenn etwas fehlt, Prüfsumme je Runde, unmögliche Eingaben erkennen, Aufgabe als Eingabe in der Simulation (`Input.aufgeben`), Getrennte nach 30 s aufgeben lassen.
   - C **Lobby und Oberfläche** (3.2, 3.6): Lobby-Logik `src/net/lobby.ts`, Bildschirme ONLINE / Lobby, Schnell-Chat, „Mensch ist Panzer 0“ verallgemeinern (lokaler Panzer, Steuerer „fern“).
