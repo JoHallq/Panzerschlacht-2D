@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { SchadenZahlen, ZAHL_DAUER, ZAHL_SAMMELN, beobachte } from '../src/app/schadenZahlen';
+import {
+  SchadenZahlen,
+  ZAHL_BELEGT,
+  ZAHL_DAUER,
+  ZAHL_REIHEN,
+  beobachte,
+} from '../src/app/schadenZahlen';
 import { Statistik } from '../src/app/statistik';
 import { BotPlayer } from '../src/bot/bot';
 import { loadMatch, saveMatch } from '../src/sim/save';
@@ -97,23 +103,27 @@ describe('Training gegen Dummys', () => {
 });
 
 describe('Schadenszahlen', () => {
-  it('Treffer kurz hintereinander am selben Panzer werden eine Zahl', () => {
+  it('jeder Treffer ist eine eigene Zahl, kurz hintereinander in freien Reihen', () => {
     const m = Match.create(11, setups(3));
     const z = new SchadenZahlen(m.world);
     const [a, b] = [m.world.tanks[1]!, m.world.tanks[2]!];
     z.damage({ shooter: 0 }, a, 10);
-    m.world.tick += ZAHL_SAMMELN - 1;
+    m.world.tick += 5;
     z.damage({ shooter: 0 }, a, 5);
     z.damage({ shooter: 0 }, b, 7);
-    expect(z.sichtbar().map((s) => [s.tankId, s.wert])).toEqual([
-      [1, 15],
-      [2, 7],
+    expect(z.sichtbar().map((s) => [s.tankId, s.wert, s.reihe])).toEqual([
+      [1, 10, 0],
+      [1, 5, 1],
+      [2, 7, 0],
     ]);
-    // später: eine neue Zahl
-    m.world.tick += ZAHL_SAMMELN + 1;
+    // alle Reihen belegt: es geht reihum weiter, keine Zahl geht verloren
+    for (let i = 0; i < ZAHL_REIHEN; i++) z.damage({ shooter: 0 }, a, 1);
+    expect(z.sichtbar().filter((s) => s.tankId === 1)).toHaveLength(2 + ZAHL_REIHEN);
+    // später ist Reihe 0 wieder frei
+    m.world.tick += ZAHL_BELEGT;
     z.damage({ shooter: 0 }, a, 3);
-    expect(z.sichtbar().filter((s) => s.tankId === 1)).toHaveLength(2);
-    // nach ZAHL_DAUER ohne Treffer verschwindet alles
+    expect(z.sichtbar().at(-1)!.reihe).toBe(0);
+    // nach ZAHL_DAUER verschwindet alles
     m.world.tick += ZAHL_DAUER;
     expect(z.sichtbar()).toHaveLength(0);
   });

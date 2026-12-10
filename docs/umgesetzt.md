@@ -310,7 +310,7 @@ Wünsche des Nutzers nach dem Ansehen von Welle 1 und 2. Regeln im Design-Dokume
 - Tests: `tests/training.test.ts` (auch Determinismus mit Speichern und Laden).
 
 ### Schadenszahlen
-- `src/app/schadenZahlen.ts`: `SchadenZahlen` sammelt Treffer je Panzer (`ZAHL_SAMMELN` 30 Ticks, sichtbar `ZAHL_DAUER` 90 Ticks), `beobachte(match, statistik)` hängt Statistik und Zahlen zugleich an `World.observer`. Zeichnen: `zeichneSchadenszahl` in `src/render/hud.ts`, aufgerufen in `MatchAnsicht.szene`.
+- `src/app/schadenZahlen.ts`: `SchadenZahlen` legt für jeden Treffer eine eigene Zahl an (sichtbar `ZAHL_DAUER` 90 Ticks). Kurz hintereinander (`ZAHL_BELEGT` 24 Ticks) bekommt jede Zahl eine freie von `ZAHL_REIHEN` 4 Reihen, je 15 px höher. `beobachte(match, statistik)` hängt Statistik und Zahlen zugleich an `World.observer`. Zeichnen: `zeichneSchadenszahl` in `src/render/hud.ts`, aufgerufen in `MatchAnsicht.szene`.
 
 ### Leiste: Treibstoff unten, WAFFE und ITEMS klappen auf
 - `src/render/panel.ts`: Balken Leben, Rüstung, Treibstoff links; Knöpfe `waffenKnopf`, `itemsKnopf` (230 × 62 wie FEUER). `waffenBereich` und `items` liegen über der Leiste. `panelTreffer(l, raster, offen, x, y)` trifft Raster und Items nur aufgeklappt; `imAufgeklappten` für Klicks daneben.

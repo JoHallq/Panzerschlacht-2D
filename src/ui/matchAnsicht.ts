@@ -166,7 +166,7 @@ export class MatchAnsicht {
         if (!t || t.exploded) continue;
         const a = app.spieler.ansicht(t);
         const alter = welt.tick - z.start;
-        zeichneSchadenszahl(c, z.wert, a.x, a.y, alter, (welt.tick - z.zuletzt) / ZAHL_DAUER);
+        zeichneSchadenszahl(c, z.wert, a.x, a.y - z.reihe * 15, alter, alter / ZAHL_DAUER);
       }
     }
   }
