@@ -109,11 +109,12 @@ export class HostTransport extends Basis implements Transport {
   private vonGast(id: string, d: Draht): void {
     if (d.t !== 'n') return;
     const an = d.an ?? 'alle';
-    if (an === this.ich || an === 'alle') this.meldeNachricht(id, d.n);
-    // weiterreichen, mit von = Absender (nicht dem Gast glauben)
+    // erst weiterreichen, dann selbst verwenden: Der Lockstep verlässt sich darauf, dass die anderen
+    // Gäste eine Eingabe vor allem bekommen, was der Host daraufhin schickt (z. B. eine Aufgabe)
     const ziele = an === 'alle' ? [...this.gaeste.keys()] : [an];
     for (const z of ziele)
       if (z !== id && z !== this.ich) this.schicke(this.gaeste.get(z), { t: 'n', von: id, n: d.n });
+    if (an === this.ich || an === 'alle') this.meldeNachricht(id, d.n);
   }
 
   private schickePeers(): void {
