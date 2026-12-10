@@ -149,7 +149,8 @@ src/
     world.ts      Spielzustand, Tick, Prüfsumme
     tank.ts       Fahren, Steigung, Fallen, Leben, Schild
     projectile.ts Flug, Wind, Abprallen, Aufschlag
-    weapons/      Verhaltensbausteine + Waffendaten
+    weapons/      Waffendaten je Paket (paket1.ts …)
+    bausteine/    Verhaltensbausteine mit Haken, Regeln in typ.ts
     turn.ts       Zugablauf (Phase Planen → Auflösen → Nächster)
   render/    Canvas-Zeichnen im Neon-Vektor-Stil
   ui/        Bildschirme (Home, Game Creator, Match, Ergebnis …)
@@ -196,6 +197,13 @@ Ziel: eigene Matches mit mehreren Panzern, Teams und Bots, allen 87 Waffenstufen
 
 Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei den Schritten unter „Entschieden“ und im Design-Dokument.
 
+**Arbeit in Wellen** (vom Nutzer am 10.12. gewünscht): Die Schritte laufen parallel mit bis zu drei Subagents, je in einem eigenen Worktree. Der Hauptagent führt die Zweige zusammen, prüft Tests, Build und Determinismus, trägt Entscheidungen ins Design-Dokument ein und erhöht `SAVE_VERSION`. Der Nutzer sieht nach jeder Welle alles Neue auf einmal.
+- Welle 1: A = 2.4 + 2.5, B = 2.7, C = 2.12 + 2.15.
+- Welle 2: A = 2.6, B = 2.9 + 2.10 + 2.13, C = 2.8 + 2.11.
+- Danach 2.14 Bots, dann 2.16 Abnahme.
+- Vorbereitet durch den „Umbau für parallele Arbeit“ (Details in docs/umgesetzt.md): Waffen je Paket in eigener Datei, Bausteine mit Haken in `src/sim/bausteine/`, Effekte, `World.hurt`.
+
+### Umbau für parallele Arbeit ✅
 ### 2.0 Nachbesserungen aus der Abnahme von Etappe 1 ✅
 - Umsetzung und Messwerte: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt 2.0.
 

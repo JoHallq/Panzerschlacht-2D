@@ -8,6 +8,7 @@
  * Die Gelände-Maske ist zeilenweise lauflängenkodiert: [Wert, Anzahl, Wert, Anzahl, …] über die
  * ganze Maske. Hügel bestehen aus langen gleichen Strecken, so bleibt der Spielstand klein.
  */
+import type { Effekt } from './bausteine';
 import type { Explosion, Projectile } from './projectile';
 import { Rng } from './rng';
 import type { Tank } from './tank';
@@ -16,7 +17,7 @@ import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
 /** Steigt, wenn sich das Format ändert; ältere Spielstände werden dann abgelehnt. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Gespeichertes Geschoss; trailIndex zeigt in die Schussspuren seines Besitzers (-1 = keine). */
 export type SavedProjectile = Omit<Projectile, 'trail'> & { trail: number[]; trailIndex: number };
@@ -44,6 +45,7 @@ export interface MatchSave {
     };
     tanks: Tank[];
     projectiles: SavedProjectile[];
+    effekte: Effekt[];
     explosions: Explosion[];
     wallFlashes: { side: number; y: number; tick: number }[];
     /** Schussspuren je Panzer: [Panzer-id, Spuren]. */
@@ -110,9 +112,11 @@ export function saveMatch(m: Match): MatchSave {
       tanks: w.tanks.map((tank) => ({ ...tank })),
       projectiles: w.projectiles.map((p) => ({
         ...p,
+        st: { ...p.st },
         trail: [...p.trail],
         trailIndex: w.trails.get(p.owner)?.indexOf(p.trail) ?? -1,
       })),
+      effekte: w.effekte.map((e) => ({ ...e, st: { ...e.st } })),
       explosions: w.explosions.map((e) => ({ ...e })),
       wallFlashes: w.wallFlashes.map((f) => ({ ...f })),
       trails,
@@ -149,8 +153,10 @@ export function loadMatch(s: MatchSave): Match {
       list.map((tr) => [...tr]),
     );
   // Geschosse hängen ihre Flugbahn an dieselbe Liste wie die Schussspur des Besitzers
+  world.effekte = ws.effekte.map((e) => ({ ...e, st: { ...e.st } }));
   world.projectiles = ws.projectiles.map(({ trailIndex, trail, ...rest }) => ({
     ...rest,
+    st: { ...rest.st },
     trail: world.trails.get(rest.owner)?.[trailIndex] ?? [...trail],
   }));
 

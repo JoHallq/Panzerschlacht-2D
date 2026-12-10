@@ -10,7 +10,7 @@ import {
 } from '../render/menu';
 import { panelTreffer } from '../render/panel';
 import type { Stage } from '../render/stage';
-import { WEAPONS } from '../sim/weapons';
+import { LEISTE } from '../sim/weapons';
 import type { App } from './app';
 import { LAYOUTS } from './matchAnsicht';
 import { MENSCH } from './spieler';
@@ -121,7 +121,7 @@ export class Eingabe {
     const p = panelTreffer(LAYOUTS.panel, w.x, w.y);
     if (p) {
       if (!app.ichDran()) return;
-      if (p.art === 'waffe') app.spieler.waffeWaehlen(MENSCH, p.index);
+      if (p.art === 'waffe') app.spieler.waffeWaehlen(MENSCH, LEISTE[p.index]!);
       else if (p.art === 'feuer') app.spieler.feuern = true;
       return;
     }
@@ -175,7 +175,7 @@ export class Eingabe {
         if (!e.repeat) sp.feuern = true;
         break;
       default:
-        if (Number(taste) <= WEAPONS.length) sp.waffeWaehlen(id, Number(taste) - 1);
+        if (Number(taste) <= LEISTE.length) sp.waffeWaehlen(id, LEISTE[Number(taste) - 1]!);
     }
     return true;
   }

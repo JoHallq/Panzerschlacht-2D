@@ -3,7 +3,8 @@ import { BOT_LEVELS } from '../bot/bot';
 import { SUB_ONE, wallTop } from '../sim/projectile';
 import { FUEL_MAX, type Tank } from '../sim/tank';
 import { WORLD_H, WORLD_W } from '../sim/terrain';
-import { WEAPONS } from '../sim/weapons';
+import { LEISTE, weapon } from '../sim/weapons';
+import { geschossZeichner, zeichneEffekt } from '../render/effekte';
 import { EXPLOSION_TICKS, WALL_FLASH_TICKS } from '../sim/world';
 import { zeichneZielanzeige } from '../render/aim';
 import { Hintergrund } from '../render/background';
@@ -39,11 +40,11 @@ import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
 import { MENSCH, nameVon, seiteVon } from './spieler';
 
-const WAFFEN_NAMEN = WEAPONS.map((w) => w.name);
+const WAFFEN_NAMEN = LEISTE.map((id) => weapon(id).name);
 
 /** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
 export const LAYOUTS = {
-  panel: panelLayout(WORLD_W, TEXTE.items.length, WEAPONS.length),
+  panel: panelLayout(WORLD_W, TEXTE.items.length, LEISTE.length),
   home: homeLayout(
     BOT_LEVELS,
     BOT_LEVELS.map((l) => TEXTE.botStufen[l]),
@@ -126,8 +127,12 @@ export class MatchAnsicht {
         zeichneName(c, nameVon(t, anzahl), a.x, a.y - 39, farbe, amZug);
       }
     }
+    for (const e of welt.effekte) zeichneEffekt(c, e, welt.tick);
     for (const p of welt.projectiles) {
-      if (p.wait === 0) zeichneGeschoss(c, p.x / SUB_ONE, p.y / SUB_ONE);
+      if (p.wait !== 0) continue;
+      const eigen = geschossZeichner((weapon(p.weapon).bausteine ?? []).map((b) => b.art));
+      if (eigen) eigen(c, p, welt.tick);
+      else zeichneGeschoss(c, p.x / SUB_ONE, p.y / SUB_ONE);
     }
     for (const f of welt.wallFlashes) {
       zeichneWandblitz(
@@ -165,7 +170,7 @@ export class MatchAnsicht {
       itemNamen: TEXTE.items,
       itemAnzahl: TEXTE.items.map(() => 0),
       waffenNamen: WAFFEN_NAMEN,
-      waffe: spieler.waffeVon(fokus.id),
+      waffe: LEISTE.indexOf(spieler.waffeVon(fokus.id)),
       aktiv: app.ichDran(),
       texte: {
         leben: TEXTE.leben,

@@ -94,8 +94,8 @@ export class Spieler {
   waffeVon(id: number): number {
     return this.waffen.get(id) ?? 0;
   }
-  waffeWaehlen(id: number, index: number): void {
-    this.waffen.set(id, index);
+  waffeWaehlen(id: number, waffe: number): void {
+    this.waffen.set(id, waffe);
   }
 
   /** Darstellung eines Panzers aus dem Simulationszustand. */

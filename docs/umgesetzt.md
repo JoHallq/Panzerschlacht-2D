@@ -149,6 +149,15 @@ Ursprünglicher Auftrag:
 - Bot „Leicht“ ist viel zu gut: höchstens etwa jeder zehnte Schuss trifft, Fehler auch bei der Kraft, von Zug zu Zug nicht genauer. Mittel etwas schwächer. Messen und im Test festhalten.
 - Trifft eine Waffe, die nicht in erster Linie eine Sprengwaffe ist, direkt einen Panzer, wird kein Gelände abgetragen (Knallerbse nein, Ananas ja). Der Krater bei einem Aufschlag im Boden bleibt.
 
+### Umbau für parallele Arbeit (vor 2.4) ✅ erledigt
+- Waffendaten je Paket in `src/sim/weapons/paket1.ts` bis `paket4.ts` (ohne id), Typen und `BASIS` in `weapons/typ.ts`. `WEAPONS` hängt die Pakete aneinander, die id ist die Stelle. Neue Felder `familie`, `stufe`, `bausteine`. Tests suchen Waffen über `waffeNamens(name)`.
+- Verhaltensbausteine in `src/sim/bausteine/`: Schnittstelle und Regeln in `typ.ts` (Haken `abschuss`, `flug`, `boden`, `aufschlag`, `effekt`), Liste je Paket in `paket2.ts` bis `paket4.ts`. `flug` und `boden` ändern nur das Geschoss (der Bot rechnet damit voraus), alles mit Welt-Wirkung kommt in `aufschlag` oder `effekt`.
+- `Projectile.st` (Bausteinzustand, ganze Zahlen) und `Projectile.boost` (Schadensfaktor fürs x2-Feld, Teile erben ihn). `World.effekte` mit `addEffekt`, `World.spawn` für neue Geschosse, beide rechnen ab dem nächsten Tick. Solange Effekte laufen, ist die Welt nicht ruhig.
+- `World.hurt(t, schaden, ursache)` ist der einzige Weg, auf dem Panzer Schaden nehmen (Punkte-Modus, Statistik). `explode` bekommt dafür einen Rückruf.
+- Zeichnen: `src/render/effekte/` mit Zeichnern je Effekt-art und eigenen Geschoss-Zeichnern je Baustein-art, Listen je Paket.
+- Vorläufig `LEISTE` in `weapons/index.ts`: die Waffen in der Leiste unten und beim Bot, bis 2.8 die gezogenen Einmal-Waffen bringt.
+- `SAVE_VERSION` 3 (Effekte und `st`). Test: `tests/bausteine.test.ts` mit einem Test-Baustein (`testBaustein`).
+
 ### 2.1 Mehrere Panzer und Teams ✅ erledigt
 - `src/sim/setup.ts`: `startColumns(n)` (8 % bis 92 % der Breite, gleichmäßig), `aufstellung(teams, 'gemischt' | 'bloecke', seed)` mischt Teams und Plätze im Team mit eigenem Zufall aus dem Seed. `MAX_TANKS = 8`.
 - `src/sim/turn.ts`: `Match.teams`, `Match.ffa` (jedes Team ein Panzer), `active` (wer planen darf), `turn` (Zugzähler), `lastOfTeam` (Reihum im Team), `isActive(id)`. `nextTurn` nimmt das nächste Team mit Lebenden und darin den nächsten nach dem letzten; neue Runde, wenn alle Lebenden in `hadTurn` sind. Rundenlimit (`roundLimit`, `finishByLife`) und Leben je Panzer (`TankSetup.hp`) gehören zu 2.3.

@@ -10,7 +10,7 @@ import { MAX_FLIGHT, distanceToTank, fire, impactDamage, stepProjectile } from '
 import { Rng } from '../sim/rng';
 import type { Tank } from '../sim/tank';
 import type { Match } from '../sim/turn';
-import { WEAPONS, type WeaponDef } from '../sim/weapons';
+import { LEISTE, WEAPONS, weapon, type WeaponDef } from '../sim/weapons';
 import type { Input, World } from '../sim/world';
 
 export type BotLevel = 'leicht' | 'mittel' | 'schwer' | 'unmoeglich';
@@ -157,7 +157,8 @@ export function planShot(world: World, tankId: number): ShotPlan {
   best = beste[0] ?? best;
   // 2. jede Waffe an den besten Kandidaten bewerten; Waffen mit fester Geschwindigkeit
   //    (gerade Schüsse) bekommen eine eigene Suche über den Winkel
-  for (const w of WEAPONS) {
+  for (const id of LEISTE) {
+    const w = weapon(id);
     if (w.id === basis.id) continue;
     if (w.speed > 0) {
       for (let a = 0; a <= 900; a += 15) consider(side(a, dir), 50, w);

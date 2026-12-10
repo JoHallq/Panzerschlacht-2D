@@ -7,6 +7,7 @@ import { Hasher } from './hash';
 import {
   WIND_MAX,
   addProjectileToHash,
+  addStateToHash,
   explode,
   fire,
   impactDamage,
@@ -21,12 +22,14 @@ import {
   applyGravity,
   createTank,
   drive,
+  takeDamage,
   isSupported,
   unbury,
   type Tank,
 } from './tank';
 import { Terrain } from './terrain';
 import { WEAPONS, weapon } from './weapons';
+import { baustein, bausteineVon, type Effekt } from './bausteine';
 
 export const TICKS_PER_SECOND = 60;
 /** So lange bleibt eine Explosion in der Liste (für die Anzeige), in Ticks. */
@@ -77,6 +80,11 @@ export class World {
   /** Wind von -WIND_MAX (nach links) bis WIND_MAX (nach rechts). Ab 1.7 neu pro Runde. */
   wind = 0;
   projectiles: Projectile[] = [];
+  /** Effekte, die eine Weile bleiben (Flammen, Wolken …), siehe bausteine/typ.ts. */
+  effekte: Effekt[] = [];
+  /** In diesem Tick neu entstandene Geschosse, fliegen ab dem nächsten Tick mit. */
+  private spawned: Projectile[] = [];
+  private neueEffekte: Effekt[] = [];
   /** Wie viele Schüsse bisher abgefeuert wurden. Auch ein Schuss, der sofort aufschlägt, zählt. */
   shotsFired = 0;
   /** Letzte Explosionen, für die Anzeige; verschwinden nach EXPLOSION_TICKS. */
@@ -134,16 +142,52 @@ export class World {
 
   /** Explosion bei (x, y) in Pixeln: Schaden, Geländewirkung, Anzeige. */
   explodeAt(blast: Blast, x: number, y: number, cause: Cause): void {
-    const obs = this.observer;
-    explode(
-      blast,
+    explode(blast, x, y, this.terrain, this.tanks, (t, dmg) => this.hurt(t, dmg, cause));
+    this.explosions.push({ x, y, r: blast.radius, tick: this.tick });
+  }
+
+  /**
+   * Der einzige Weg, auf dem ein Panzer Schaden nimmt (Explosionen, Flammen, Wolken …):
+   * erst Rüstung, dann Leben; die Statistik erfährt den Verlust.
+   */
+  hurt(t: Tank, damage: number, cause: Cause): void {
+    if (t.hp <= 0 || damage <= 0) return;
+    const before = t.hp + t.armor;
+    takeDamage(t, damage);
+    this.observer?.damage?.(cause, t, before - t.hp - t.armor);
+  }
+
+  /** Neues Geschoss mitten im Flug (Teile, Splitter …); fliegt ab dem nächsten Tick. */
+  spawn(p: Projectile): void {
+    this.spawned.push(p);
+    this.trails.get(p.owner)?.push(p.trail);
+  }
+
+  /** Neuer Effekt (Flammen, Wolke …); rechnet ab dem nächsten Tick. */
+  addEffekt(e: Omit<Effekt, 'age' | 'st' | 'boost'> & Partial<Effekt>): void {
+    this.neueEffekte.push({ age: 0, boost: 1, st: {}, ...e });
+  }
+
+  /** Aufschlag eines Geschosses: erst die Bausteine, dann (wenn keiner abwinkt) die Explosion. */
+  private impact(p: Projectile, x: number, y: number, tank: boolean): void {
+    let explodieren = true;
+    for (const [b, ref] of bausteineVon(weapon(p.weapon).bausteine)) {
+      if (b.aufschlag?.(p, ref, this, x, y, tank) === false) explodieren = false;
+    }
+    if (!explodieren) return;
+    // Direkter Panzertreffer einer Waffe, die keine Sprengwaffe ist: Schaden ja, Krater nein,
+    // damit der Panzer nicht eingegraben wird (2.0). Aufbauen bleibt.
+    const keepGround = tank && p.terrain === 'destroy' && !weapon(p.weapon).blastOnTank;
+    this.explodeAt(
+      {
+        radius: p.radius,
+        damage: impactDamage(p, x) * p.boost,
+        terrain: keepGround ? 'none' : p.terrain,
+      },
       x,
       y,
-      this.terrain,
-      this.tanks,
-      obs?.damage ? (t, loss) => obs.damage!(cause, t, loss) : undefined,
+      { shooter: p.owner },
     );
-    this.explosions.push({ x, y, r: blast.radius, tick: this.tick });
   }
 
   /**
@@ -171,22 +215,19 @@ export class World {
         if (r.wall) this.wallFlashes.push({ ...r.wall, tick: this.tick });
       } else if (r.kind === 'hit') {
         p.trail.push(r.x, r.y);
-        // Direkter Panzertreffer einer Waffe, die keine Sprengwaffe ist: Schaden ja, Krater nein,
-        // damit der Panzer nicht eingegraben wird (2.0). Aufbauen bleibt.
-        const keepGround = r.tank && p.terrain === 'destroy' && !weapon(p.weapon).blastOnTank;
-        this.explodeAt(
-          {
-            radius: p.radius,
-            damage: impactDamage(p, r.x),
-            terrain: keepGround ? 'none' : p.terrain,
-          },
-          r.x,
-          r.y,
-          { shooter: p.owner },
-        );
+        this.impact(p, r.x, r.y, r.tank);
       }
     }
-    this.projectiles = flying;
+    this.effekte = this.effekte.filter((e) => {
+      const weiter = baustein(e.art).effekt?.(e, this) ?? false;
+      e.age++;
+      return weiter;
+    });
+    // Neues aus diesem Tick (aus Aufschlägen und Effekten) rechnet ab dem nächsten Tick mit
+    this.projectiles = flying.concat(this.spawned);
+    this.effekte = this.effekte.concat(this.neueEffekte);
+    this.spawned = [];
+    this.neueEffekte = [];
     this.explosions = this.explosions.filter((e) => this.tick - e.tick < EXPLOSION_TICKS);
     this.wallFlashes = this.wallFlashes.filter((f) => this.tick - f.tick < WALL_FLASH_TICKS);
 
@@ -203,6 +244,7 @@ export class World {
   isQuiet(): boolean {
     return (
       this.projectiles.length === 0 &&
+      this.effekte.length === 0 &&
       this.terrain.isSettled() &&
       this.tanks.every((t) => t.vy === 0)
     );
@@ -216,6 +258,11 @@ export class World {
     for (const t of this.tanks) addTankToHash(t, h);
     h.int(this.projectiles.length);
     for (const p of this.projectiles) addProjectileToHash(p, h);
+    h.int(this.effekte.length);
+    for (const e of this.effekte) {
+      h.string(e.art).int(e.owner).int(e.weapon).int(e.x).int(e.y).int(e.age).int(e.boost);
+      addStateToHash(e.st, h);
+    }
     return h.digest();
   }
 }

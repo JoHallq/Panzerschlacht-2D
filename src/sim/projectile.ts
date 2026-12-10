@@ -3,15 +3,18 @@
  * oder Panzer, Explosion mit voller Wirkung für jeden Panzer im Radius.
  * Was ein Geschoss kann, kommt aus den Waffendaten (weapons/index.ts): Anzahl und Streuung,
  * Salve, ohne Schwerkraft, windfest, Abpraller, Geländewirkung, Schaden nach Flugweite.
+ * Alles Weitere steuern Verhaltensbausteine (sim/bausteine/) über ihre Haken abschuss, flug, boden.
  *
  * Geschosse rechnen feiner als der Rest von sim/: Position und Geschwindigkeit in 1/4096 Pixel
  * (SUB_ONE), damit auch schwacher Wind ganzzahlig wirkt. Nach außen gehen nur ganze Pixel.
  */
+import { bausteineVon } from './bausteine';
 import { FP_ONE, clamp, isqrt, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
-import { TANK_HALF_W, takeDamage, tankCol, tankFoot, type Tank } from './tank';
+import { TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
 import type { Terrain } from './terrain';
-import { FAR_DISTANCE, type TerrainEffect, type WeaponDef } from './weapons';
+import type { BodenErgebnis } from './bausteine';
+import { FAR_DISTANCE, weapon, type TerrainEffect, type WeaponDef } from './weapons';
 
 export const SUB_ONE = 4096;
 /** Schwerkraft in 1/4096 Pixel pro Tick² (etwa 0,05 px). Halbiert für doppelte Flugweite (Wunsch des Nutzers). */
@@ -68,6 +71,13 @@ export interface Projectile {
   damage: number;
   damageFar: number;
   terrain: TerrainEffect;
+  /**
+   * Verstärkung aus einem x2- oder x3-Feld (2.10): Faktor für den Schaden, 1 = keine.
+   * Teile, die aus dem Geschoss entstehen, erben ihn.
+   */
+  boost: number;
+  /** Zustand der Verhaltensbausteine, nur ganze Zahlen (siehe bausteine/typ.ts). */
+  st: Record<string, number>;
   /** Flugbahn in ganzen Pixeln: x0, y0, x1, y1, … */
   trail: number[];
 }
@@ -125,8 +135,11 @@ export function fire(t: Tank, w: WeaponDef): Projectile[] {
       damage: w.damage,
       damageFar: w.damageFar ?? w.damage,
       terrain: w.terrain,
+      boost: 1,
+      st: {},
       trail: [],
     };
+    for (const [b, ref] of bausteineVon(w.bausteine)) b.abschuss?.(p, ref, i, w);
     p.trail.push(subToPx(p.x), subToPx(p.y));
     out.push(p);
   }
@@ -198,6 +211,12 @@ export function stepProjectile(
     p.wait--;
     return { kind: 'fly' };
   }
+  const haken = bausteineVon(weapon(p.weapon).bausteine);
+  const umg = { terrain, tanks, wind };
+  for (const [b, ref] of haken) {
+    const r = b.flug?.(p, ref, umg);
+    if (r) return r;
+  }
   if (p.gravity) p.vy += GRAVITY;
   if (!p.windproof) p.vx += wind * WIND_ACCEL;
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy)) / SUB_ONE));
@@ -237,6 +256,20 @@ export function stepProjectile(
       if (inHitbox(t, x, y)) return { kind: 'hit', x, y, tank: true };
     }
     if (terrain.isSolid(x, y)) {
+      let boden: BodenErgebnis;
+      for (const [b, ref] of haken) {
+        boden = b.boden?.(p, ref, umg, x, y);
+        if (boden) break;
+      }
+      if (boden === 'aufschlag') return { kind: 'hit', x, y, tank: false };
+      if (boden === 'halt') {
+        // der Baustein hat das Tempo neu gesetzt: zurück auf den letzten freien Punkt
+        p.x -= dx;
+        p.y -= dy;
+        p.trail.push(subToPx(p.x), subToPx(p.y));
+        break;
+      }
+      if (boden === 'durch') continue;
       if (p.bouncesLeft <= 0) return { kind: 'hit', x, y, tank: false };
       // harmlos abprallen: zurück auf den letzten freien Punkt, Tempo spiegeln
       p.bouncesLeft--;
@@ -279,8 +312,8 @@ export function damageAt(blast: Blast, distance: number): number {
 
 /**
  * Explosion bei (x, y): Schaden für alle Panzer im Radius (auch den eigenen), dann Krater,
- * Hügel oder nichts, je nach Geländewirkung. onLoss erfährt, wie viel Leben plus Rüstung
- * jeder getroffene Panzer verloren hat (für die Statistik).
+ * Hügel oder nichts, je nach Geländewirkung. Den Schaden macht hurt (World.hurt), damit es
+ * nur eine Stelle gibt, an der Panzer Leben verlieren (Punkte-Modus, Statistik).
  */
 export function explode(
   blast: Blast,
@@ -288,15 +321,12 @@ export function explode(
   y: number,
   terrain: Terrain,
   tanks: readonly Tank[],
-  onLoss?: (t: Tank, loss: number) => void,
+  hurt: (t: Tank, damage: number) => void,
 ): void {
   for (const t of tanks) {
     if (t.hp <= 0) continue;
     const dmg = damageAt(blast, distanceToTank(t, x, y));
-    if (dmg <= 0) continue;
-    const before = t.hp + t.armor;
-    takeDamage(t, dmg);
-    onLoss?.(t, before - t.hp - t.armor);
+    if (dmg > 0) hurt(t, dmg);
   }
   if (blast.terrain === 'destroy') terrain.carve(x, y, blast.radius);
   else if (blast.terrain === 'build') terrain.fill(x, y, blast.radius);
@@ -305,5 +335,13 @@ export function explode(
 export function addProjectileToHash(p: Projectile, h: Hasher): void {
   h.int(p.owner).int(p.weapon).int(p.x).int(p.y).int(p.vx).int(p.vy).int(p.wait).int(p.age);
   h.bool(p.leftOwner).bool(p.gravity).bool(p.windproof).int(p.bouncesLeft).int(p.startX);
-  h.int(p.radius).int(p.damage).int(p.damageFar).string(p.terrain);
+  h.int(p.radius).int(p.damage).int(p.damageFar).string(p.terrain).int(p.boost);
+  addStateToHash(p.st, h);
+}
+
+/** Bausteinzustand in die Prüfsumme, Schlüssel sortiert (unabhängig von der Einfügereihenfolge). */
+export function addStateToHash(st: Record<string, number>, h: Hasher): void {
+  const keys = Object.keys(st).sort();
+  h.int(keys.length);
+  for (const k of keys) h.string(k).int(st[k]!);
 }
