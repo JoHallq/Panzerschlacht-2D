@@ -3,13 +3,19 @@ import { fire, impactDamage } from '../src/sim/projectile';
 import { Rng } from '../src/sim/rng';
 import { createTank, tankCol, tankFoot } from '../src/sim/tank';
 import { DIRT, ROCK, ROCK_H, Terrain } from '../src/sim/terrain';
-import { FAR_DISTANCE, WEAPONS } from '../src/sim/weapons';
+import { FAR_DISTANCE, WEAPONS, waffeNamens } from '../src/sim/weapons';
 import { World } from '../src/sim/world';
 
 const B = 1600;
 const H = 900;
 const BODEN = 700;
-const [KNALLERBSE, DREIERPACK, HUEPFER, BEULE, ERBSENPISTOLE] = WEAPONS;
+const [KNALLERBSE, DREIERPACK, HUEPFER, BEULE, ERBSENPISTOLE] = [
+  'Knallerbse',
+  'Dreierpack',
+  'Hüpfer',
+  'Beule',
+  'Erbsenpistole',
+].map(waffeNamens);
 
 function eben(): Terrain {
   const t = new Terrain(B, H);
@@ -48,15 +54,10 @@ function ende(spur: number[]): { x: number; y: number } {
 }
 
 describe('Waffendaten', () => {
-  it('fünf Waffen, die id ist der Index', () => {
-    expect(WEAPONS.map((w) => w.name)).toEqual([
-      'Knallerbse',
-      'Dreierpack',
-      'Hüpfer',
-      'Beule',
-      'Erbsenpistole',
-    ]);
+  it('die id ist der Index, Namen sind eindeutig, die Knallerbse ist die erste', () => {
     WEAPONS.forEach((w, i) => expect(w.id).toBe(i));
+    expect(new Set(WEAPONS.map((w) => w.name)).size).toBe(WEAPONS.length);
+    expect(WEAPONS[0]!.name).toBe('Knallerbse');
   });
 
   it('die Waffe kommt aus der Eingabe, ungültige Werte werden begrenzt', () => {
@@ -73,7 +74,7 @@ describe('Waffendaten', () => {
 describe('Knallerbse', () => {
   it('ein Projektil, eine Explosion, ein Krater mit ihrem Radius', () => {
     const w = welt([200]);
-    expect(schuss(w, 0, 450, 60)).toBe(1);
+    expect(schuss(w, KNALLERBSE!.id, 450, 60)).toBe(1);
     const e = ende(w.trails.get(0)![0]!);
     expect(w.terrain.surfaceY(e.x)).toBeGreaterThan(BODEN + KNALLERBSE!.radius / 2);
     expect(w.terrain.surfaceY(e.x + KNALLERBSE!.radius + 2)).toBe(BODEN);
@@ -83,7 +84,7 @@ describe('Knallerbse', () => {
 describe('Dreierpack', () => {
   it('drei Projektile im Fächer; bei 45° landen die beiden äußeren am selben Punkt', () => {
     const w = welt([200]);
-    expect(schuss(w, 1, 450, 60)).toBe(3);
+    expect(schuss(w, DREIERPACK!.id, 450, 60)).toBe(3);
     const spuren = w.trails.get(0)!;
     expect(spuren.length).toBe(3);
     const [links, mitte, rechts] = spuren.map((s) => ende(s).x);
@@ -108,7 +109,7 @@ describe('Dreierpack', () => {
 describe('Hüpfer', () => {
   it('prallt einmal harmlos ab und explodiert beim nächsten Bodenkontakt', () => {
     const w = welt([200]);
-    w.step([{ tankId: 0, move: 0, angle: 450, power: 50, weaponId: 2, confirm: true }]);
+    w.step([{ tankId: 0, move: 0, angle: 450, power: 50, weaponId: HUEPFER!.id, confirm: true }]);
     const p = w.projectiles[0]!;
     let abprallX = -1;
     let explosionen = 0;
@@ -132,7 +133,7 @@ describe('Hüpfer', () => {
 describe('Beule', () => {
   it('schüttet einen Hügel auf, statt einen Krater zu sprengen', () => {
     const w = welt([200]);
-    schuss(w, 3, 450, 60);
+    schuss(w, BEULE!.id, 450, 60);
     const e = ende(w.trails.get(0)![0]!);
     expect(w.terrain.surfaceY(e.x)).toBeLessThan(BODEN - BEULE!.radius / 2);
     expect(w.terrain.surfaceY(e.x + BEULE!.radius + 3)).toBe(BODEN);
@@ -143,7 +144,7 @@ describe('Beule', () => {
     schuss(probe, 3, 450, 60);
     const ziel = ende(probe.trails.get(0)![0]!).x;
     const w = welt([200, ziel]);
-    schuss(w, 3, 450, 60);
+    schuss(w, BEULE!.id, 450, 60);
     const gegner = w.tanks[1]!;
     expect(gegner.hp).toBe(200 - BEULE!.damage);
     expect(tankFoot(gegner)).toBeLessThan(BODEN);
@@ -156,7 +157,7 @@ describe('Erbsenpistole', () => {
   it('drei gerade Schüsse nacheinander, ohne Schwerkraft und windfest, Gelände bleibt heil', () => {
     const w = welt([200, 600], 20);
     const version = w.terrain.version;
-    expect(schuss(w, 4, 0, 10)).toBe(3);
+    expect(schuss(w, ERBSENPISTOLE!.id, 0, 10)).toBe(3);
     const spuren = w.trails.get(0)!;
     expect(spuren.length).toBe(3);
     for (const s of spuren) {
@@ -169,7 +170,9 @@ describe('Erbsenpistole', () => {
 
   it('feuert als Salve: die Projektile starten nacheinander', () => {
     const w = welt([200]);
-    w.step([{ tankId: 0, move: 0, angle: 300, power: 50, weaponId: 4, confirm: true }]);
+    w.step([
+      { tankId: 0, move: 0, angle: 300, power: 50, weaponId: ERBSENPISTOLE!.id, confirm: true },
+    ]);
     const waits = w.projectiles.map((p) => p.wait);
     expect(waits[0]).toBe(0);
     expect(waits[1]! - waits[0]!).toBe(ERBSENPISTOLE!.interval - 1);
@@ -178,7 +181,7 @@ describe('Erbsenpistole', () => {
 
   it('verschwindet, wenn sie das Feld verlässt', () => {
     const w = welt([200]);
-    expect(schuss(w, 4, 900, 50)).toBe(0);
+    expect(schuss(w, ERBSENPISTOLE!.id, 900, 50)).toBe(0);
     expect(w.projectiles.length).toBe(0);
   });
 });
@@ -212,7 +215,7 @@ describe('Direkter Treffer am Panzer (2.0)', () => {
   });
 
   it('Knallerbse und Dreierpack: Schaden ja, Krater nein', () => {
-    for (const id of [0, 1]) {
+    for (const id of [KNALLERBSE!.id, DREIERPACK!.id]) {
       const r = fallAufPanzer(id);
       expect(r.hp).toBeGreaterThan(0);
       expect(r.boden).toBe(r.vorher);
@@ -220,13 +223,13 @@ describe('Direkter Treffer am Panzer (2.0)', () => {
   });
 
   it('der Hüpfer sprengt auch am Panzer einen Krater', () => {
-    const r = fallAufPanzer(2);
+    const r = fallAufPanzer(HUEPFER!.id);
     expect(r.hp).toBe(HUEPFER!.damage);
     expect(r.boden).toBeLessThan(r.vorher);
   });
 
   it('die Beule baut auch am Panzer auf', () => {
-    const r = fallAufPanzer(3);
+    const r = fallAufPanzer(BEULE!.id);
     expect(r.hp).toBe(BEULE!.damage);
     expect(r.boden).toBeGreaterThan(r.vorher);
   });
