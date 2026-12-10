@@ -1,7 +1,7 @@
 /**
  * Platzierung der Map-Objekte (2.9, 2.10, 2.13) aus dem Spiel-Zufall der Welt (world.rng).
  *
- * Jedes Objekt hält genau eine Runde (vom Nutzer am 10.12. so festgelegt). Zu Beginn jeder Runde,
+ * Kisten folgen eigenen Regeln (kisten.ts). Jedes andere Objekt hält genau eine Runde (vom Nutzer am 10.12. so festgelegt). Zu Beginn jeder Runde,
  * auch der ersten, verschwindet alles und wird neu gewürfelt:
  * - Bumper: BUMPER_WUERFE Würfe zu je BUMPER_CHANCE %, jeder Treffer halb Strich, halb Kreis.
  *   Höchstens BUMPER_WUERFE Bumper. Kreise sind im Durchmesser größer als jeder Strich lang ist.
@@ -13,6 +13,7 @@
  * darüber) und andere Objekte Abstand halten. Findet sich nach VERSUCHE kein Platz, entfällt das Objekt.
  */
 import { isqrt, mulCos, mulSin } from './fixed';
+import { kistenNeueRunde } from './kisten';
 import type { Objekte, Portal } from './objekte';
 import { STRICH_HALB } from './objekte';
 import { tankCol } from './tank';
@@ -176,4 +177,5 @@ export function objekteNeueRunde(w: World): void {
   if (o.optionen.bumper) setzeBumper(w);
   if (o.optionen.portale) setzePortal(w);
   if (o.optionen.felder) wuerfleFeld(w);
+  kistenNeueRunde(w); // Kisten bleiben liegen, es kommt höchstens eine dazu
 }

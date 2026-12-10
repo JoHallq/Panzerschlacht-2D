@@ -201,16 +201,16 @@ describe('Determinismus: Punkte-Modus und Juggernaut', { timeout: 120000 }, () =
   }
 });
 
-/** Map-Objekte (2.9, 2.10, 2.13): Bumper, Felder und zufällige Portale, Bots, Speichern und Laden. */
+/** Map-Objekte (2.9, 2.10, 2.13) und Kisten: Bumper, Felder, Portale, Bots, Speichern und Laden. */
 describe('Determinismus: Map-Objekte', { timeout: 120000 }, () => {
-  const map = mapAusCode('SCH-50-60-100-35-48213')!;
+  const map = mapAusCode('SCH-50-60-100-35-48215')!;
   const aufbau = aufstellung([0, 1, 2], 'gemischt', map.seed);
   const optionen: MatchOptions = {
     windMax: 10,
     roundLimit: 4,
     map: map.params,
     turnSeconds: 20,
-    objekte: { bumper: true, felder: true, portale: true },
+    objekte: { bumper: true, felder: true, portale: true, kisten: true },
   };
 
   it('gleiche Eingaben ergeben dieselbe Prüfsumme, auch mit Speichern und Laden', () => {
@@ -222,12 +222,14 @@ describe('Determinismus: Map-Objekte', { timeout: 120000 }, () => {
     let letzte = JSON.stringify(m.world.objekte);
     let bumper = 0;
     let portale = 0;
+    let kisten = 0;
     while (m.phase !== 'over' && eingaben.length < 300000) {
       const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
       eingaben.push(inputs.map((x) => ({ ...x })));
       m.step(inputs);
       bumper = Math.max(bumper, m.world.objekte.bumper.length);
       portale = Math.max(portale, m.world.objekte.portale.length);
+      kisten = Math.max(kisten, m.world.objekte.kisten.length);
       const jetzt = JSON.stringify(m.world.objekte);
       if (jetzt !== letzte) rundenAenderung++;
       letzte = jetzt;
@@ -238,6 +240,7 @@ describe('Determinismus: Map-Objekte', { timeout: 120000 }, () => {
     expect(rundenAenderung).toBeGreaterThan(0);
     expect(bumper).toBeGreaterThan(0);
     expect(portale).toBeGreaterThan(0);
+    expect(kisten).toBeGreaterThan(0);
 
     let n = Match.create(map.seed, aufbau, optionen);
     eingaben.forEach((inputs, tick) => {

@@ -1,6 +1,7 @@
 /**
  * Typen der Welt (world.ts): Eingaben, Startaufstellung, Verursacher und Beobachter.
  */
+import type { KistenInhalt } from './kisten';
 import type { Tank } from './tank';
 
 /** Eingabe eines Spielers für einen Tick. Andere Eingaben gibt es nicht. */
@@ -41,4 +42,6 @@ export interface WorldObserver {
   shot?(tankId: number): void;
   /** Der Panzer target hat durch die Explosion loss Leben plus Rüstung verloren. */
   damage?(cause: Cause, target: Tank, loss: number): void;
+  /** Der Panzer hat eine Kiste geholt. */
+  kiste?(tankId: number, inhalt: readonly KistenInhalt[]): void;
 }

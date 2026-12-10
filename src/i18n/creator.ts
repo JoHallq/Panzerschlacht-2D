@@ -21,6 +21,7 @@ export const CREATOR_TEXTE = {
     portale: 'PORTALE',
     waffen: 'WAFFEN',
     items: 'ITEMS',
+    kisten: 'KISTEN',
   },
   spielart: { normal: 'NORMAL', punkte: 'PUNKTE', juggernaut: 'JUGGERNAUT', training: 'TRAINING' },
   modus: { ffa: 'ALLE GEGEN ALLE', teams: 'TEAMS' },

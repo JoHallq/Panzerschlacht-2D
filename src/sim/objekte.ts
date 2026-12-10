@@ -1,5 +1,6 @@
 /**
- * Map-Objekte in der Luft (2.9, 2.10, 2.13): Bumper, x2-/x3-Felder und Portale.
+ * Map-Objekte in der Luft (2.9, 2.10, 2.13): Bumper, x2-/x3-Felder und Portale; dazu die
+ * Versorgungskisten (Regeln in kisten.ts).
  * Zustand und Flugregeln; die Platzierung steht in objektePlatz.ts.
  *
  * Alles in ganzen Pixeln und ganzen Zahlen, ohne Zufall im Flug. Geschosse lesen die Objekte nur:
@@ -7,6 +8,7 @@
  * Schüsse deshalb mit denselben Objekten voraus, ohne etwas zu verändern.
  */
 import type { Hasher } from './hash';
+import { addKistenToHash, kopiereKiste, type Kiste } from './kisten';
 import type { Projectile } from './projectile';
 import { SUB_ONE } from './projectile';
 
@@ -43,6 +45,7 @@ export interface ObjekteOptionen {
   bumper: boolean;
   felder: boolean;
   portale: boolean;
+  kisten: boolean;
 }
 
 export interface Objekte {
@@ -50,7 +53,9 @@ export interface Objekte {
   bumper: Bumper[];
   felder: Feld[];
   portale: Portal[];
-  /** Zähler für die ids neuer Felder. */
+  /** Versorgungskisten: bleiben, bis jemand sie holt. */
+  kisten: Kiste[];
+  /** Zähler für die ids neuer Felder und Kisten. */
   naechsteId: number;
 }
 
@@ -62,7 +67,12 @@ const PRALL_DEN = 10;
 /** Merker im Geschoss: Index des Portals + 1, das es gerade verlassen hat (0 = keins). */
 const PORTAL_MERKER = 'portal.drin';
 
-export const KEINE_OBJEKTE: ObjekteOptionen = { bumper: false, felder: false, portale: false };
+export const KEINE_OBJEKTE: ObjekteOptionen = {
+  bumper: false,
+  felder: false,
+  portale: false,
+  kisten: false,
+};
 
 export function neueObjekte(optionen: Partial<ObjekteOptionen> = {}): Objekte {
   return {
@@ -70,6 +80,7 @@ export function neueObjekte(optionen: Partial<ObjekteOptionen> = {}): Objekte {
     bumper: [],
     felder: [],
     portale: [],
+    kisten: [],
     naechsteId: 1,
   };
 }
@@ -81,18 +92,21 @@ export function kopiere(o: Objekte): Objekte {
     bumper: o.bumper.map((b) => ({ ...b })),
     felder: o.felder.map((f) => ({ ...f })),
     portale: o.portale.map((p) => ({ ...p })),
+    kisten: o.kisten.map(kopiereKiste),
     naechsteId: o.naechsteId,
   };
 }
 
 export function addObjekteToHash(o: Objekte, h: Hasher): void {
-  h.bool(o.optionen.bumper).bool(o.optionen.felder).bool(o.optionen.portale).int(o.naechsteId);
+  h.bool(o.optionen.bumper).bool(o.optionen.felder).bool(o.optionen.portale);
+  h.bool(o.optionen.kisten).int(o.naechsteId);
   h.int(o.bumper.length);
   for (const b of o.bumper) h.string(b.art).int(b.x).int(b.y).int(b.x2).int(b.y2).int(b.r);
   h.int(o.felder.length);
   for (const f of o.felder) h.int(f.id).int(f.faktor).int(f.x).int(f.y).int(f.r);
   h.int(o.portale.length);
   for (const p of o.portale) h.int(p.paar).int(p.ende).int(p.x).int(p.y).int(p.r);
+  addKistenToHash(o.kisten, h);
 }
 
 /** Liegt der Punkt (x, y) im Feld? x2 ist rund, x3 eine Raute. */

@@ -122,6 +122,7 @@ function wertTexte(e: Einstellungen): [string, string, string, boolean?][] {
     ['wind', T.felder.wind, e.wind ? String(e.windMax) : T.aus],
     ['waffen', T.felder.waffen, T.waffenPools[tr ? 'alle' : e.waffen], tr],
     ['items', T.felder.items, e.items ? T.itemsWerte.an : T.itemsWerte.aus],
+    ['kisten', T.felder.kisten, e.kisten ? T.an : T.aus],
   ];
 }
 

@@ -9,6 +9,7 @@
  * (SUB_ONE), damit auch schwacher Wind ganzzahlig wirkt. Nach außen gehen nur ganze Pixel.
  */
 import { bausteineVon } from './bausteine';
+import { inKiste } from './kisten';
 import { objekteSchritt, type Objekte } from './objekte';
 import { FP_ONE, clamp, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
@@ -240,6 +241,8 @@ export function stepProjectile(
       if (!t.schild) return { kind: 'hit', x, y, tank: true };
       abgeprallt = schildPrallAb(p, t, x, y, dx, dy) || abgeprallt; // Item Schild (2.11)
     }
+    // Versorgungskiste getroffen: das Geschoss schlägt dort auf, die Explosion holt die Kiste
+    if (objekte?.kisten.some((k) => inKiste(k, x, y))) return { kind: 'hit', x, y, tank: false };
     if (abgeprallt) {
       p.trail.push(subToPx(p.x), subToPx(p.y));
       break;

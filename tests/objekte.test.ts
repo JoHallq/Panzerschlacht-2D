@@ -340,7 +340,12 @@ describe('Platzierung', () => {
       {},
     );
     expect(v.objekte.bumper).toHaveLength(0);
-    expect(w.objekte.optionen).toEqual({ bumper: false, felder: false, portale: false });
+    expect(w.objekte.optionen).toEqual({
+      bumper: false,
+      felder: false,
+      portale: false,
+      kisten: false,
+    });
     expect(v.rng.getState()).toBe(w.rng.getState());
   });
 
@@ -521,7 +526,12 @@ describe('Game Creator: Objekte', () => {
     e.felder = true;
     e.portale = true;
     const m = matchAus(e, 5);
-    expect(m.world.objekte.optionen).toEqual({ bumper: true, felder: true, portale: true });
+    expect(m.world.objekte.optionen).toEqual({
+      bumper: true,
+      felder: true,
+      portale: true,
+      kisten: true,
+    });
     const aus = matchAus(standardEinstellungen(), 5);
     expect(aus.world.objekte.bumper).toHaveLength(0);
   });

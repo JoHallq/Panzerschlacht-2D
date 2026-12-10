@@ -171,6 +171,9 @@ export class Creator {
       case 'waffen':
         e.waffen = reihum(WAFFEN_POOLS, e.waffen, dir);
         break;
+      case 'kisten':
+        e.kisten = !e.kisten;
+        break;
       case 'items':
         e.items = !e.items;
         break;

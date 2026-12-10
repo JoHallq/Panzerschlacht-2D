@@ -27,6 +27,7 @@ import {
   zeichnePauseKnopf,
 } from '../render/menu';
 import { NEON } from '../render/neon';
+import { zeichneKisten } from '../render/kisten';
 import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { zeichneSchild } from '../render/items';
@@ -116,6 +117,7 @@ export class MatchAnsicht {
       }
     }
     zeichneObjekte(c, welt.objekte, welt.tick);
+    zeichneKisten(c, welt.objekte.kisten, welt.tick);
     const anzahl = welt.tanks.length;
     const training = match.modus === 'training';
     for (const t of welt.tanks) {
@@ -166,7 +168,9 @@ export class MatchAnsicht {
         if (!t || t.exploded) continue;
         const a = app.spieler.ansicht(t);
         const alter = welt.tick - z.start;
-        zeichneSchadenszahl(c, z.wert, a.x, a.y - z.reihe * 15, alter, alter / ZAHL_DAUER);
+        const wert = z.text ?? z.wert;
+        const farbe = z.text ? NEON.cyan : NEON.gelb;
+        zeichneSchadenszahl(c, wert, a.x, a.y - z.reihe * 15, alter, alter / ZAHL_DAUER, farbe);
       }
     }
   }

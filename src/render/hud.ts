@@ -137,11 +137,12 @@ export function zeichneName(
  */
 export function zeichneSchadenszahl(
   c: CanvasRenderingContext2D,
-  wert: number,
+  wert: number | string,
   x: number,
   y: number,
   alter: number,
   anteil: number,
+  farbe: string = NEON.gelb,
 ): void {
   const steigen = Math.min(24, alter * 0.4);
   c.save();
@@ -153,7 +154,7 @@ export function zeichneSchadenszahl(
   const ty = y - 18 - steigen;
   c.fillStyle = 'rgba(2, 3, 10, 0.8)';
   c.fillText(`${wert}`, tx + 1, ty + 1);
-  c.fillStyle = NEON.gelb;
+  c.fillStyle = farbe;
   c.fillText(`${wert}`, tx, ty);
   c.restore();
 }

@@ -34,6 +34,7 @@ import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
 import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
 import { objekteNeueRunde } from './objektePlatz';
+import { kistenExplosion, kistenSchritt } from './kisten';
 import { nutzeItem } from './items';
 import { hatWaffe, verbrauche } from './vorrat';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
@@ -143,6 +144,7 @@ export class World {
   /** Explosion bei (x, y) in Pixeln: Schaden, Geländewirkung, Anzeige. */
   explodeAt(blast: Blast, x: number, y: number, cause: Cause): void {
     explode(blast, x, y, this.terrain, this.tanks, (t, dmg) => this.hurt(t, dmg, cause));
+    if ('shooter' in cause) kistenExplosion(this, x, y, blast.radius, cause.shooter);
     this.explosions.push({ x, y, r: blast.radius, tick: this.tick });
   }
 
@@ -253,6 +255,7 @@ export class World {
       unbury(t, this.terrain);
       applyGravity(t, this.terrain);
     }
+    kistenSchritt(this);
     this.tick++;
   }
 

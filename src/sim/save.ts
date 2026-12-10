@@ -20,7 +20,7 @@ import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
 /** Steigt, wenn sich das Format ändert; ältere Spielstände werden dann abgelehnt. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Gespeichertes Geschoss; trailIndex zeigt in die Schussspuren seines Besitzers (-1 = keine). */
 export type SavedProjectile = Omit<Projectile, 'trail'> & { trail: number[]; trailIndex: number };

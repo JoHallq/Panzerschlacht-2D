@@ -61,8 +61,10 @@ export interface Einstellungen {
   portale: boolean;
   /** Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen (2.8). */
   waffen: WaffenPool;
-  /** Jeder startet mit je einem Stück von jedem Item (2.11), bis es Kisten gibt. */
+  /** Jeder startet mit je einem Stück von jedem Item (2.11). */
   items: boolean;
+  /** Versorgungskisten (Rest von 2.11) an/aus. */
+  kisten: boolean;
 }
 
 export const MAX_TEAMS = 4;
@@ -99,6 +101,7 @@ export function standardEinstellungen(): Einstellungen {
     portale: false,
     waffen: 'eigen',
     items: true,
+    kisten: true,
   };
 }
 
@@ -159,6 +162,7 @@ export function bereinigen(
           : s.portale,
     waffen: WAFFEN_POOLS.includes(roh.waffen as WaffenPool) ? (roh.waffen as WaffenPool) : s.waffen,
     items: typeof roh.items === 'boolean' ? roh.items : s.items,
+    kisten: typeof roh.kisten === 'boolean' ? roh.kisten : s.kisten,
   };
 }
 
@@ -222,7 +226,7 @@ export function matchAus(e: Einstellungen, wurf: number): Match {
     roundLimit: hatRundenlimit(e) ? e.runden : 0,
     modus: e.spielart,
     map: wahl.params,
-    objekte: { bumper: e.bumper, felder: e.felder, portale: e.portale },
+    objekte: { bumper: e.bumper, felder: e.felder, portale: e.portale, kisten: e.kisten },
     waffen: e.waffen,
     items: e.items,
   });

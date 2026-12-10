@@ -5,7 +5,12 @@
  *
  * Liegt außerhalb von sim/ und geht nicht in die Prüfsumme. Die Zeit läuft über die Ticks der Welt,
  * in der Pause bleiben die Zahlen also stehen.
+ *
+ * Holt ein Panzer eine Kiste, erscheint ihr Inhalt genauso, als Text in Cyan (+Waffe, +Item, +Rüstung).
  */
+import { TEXTE } from '../i18n/de';
+import type { KistenInhalt } from '../sim/kisten';
+import { weapon } from '../sim/weapons';
 import type { Statistik } from './statistik';
 import type { Tank } from '../sim/tank';
 import type { Match } from '../sim/turn';
@@ -21,6 +26,8 @@ export const ZAHL_BELEGT = 24;
 export interface SchadenZahl {
   tankId: number;
   wert: number;
+  /** Inhalt einer Kiste statt einer Schadenszahl. */
+  text?: string;
   /** Tick des Treffers. */
   start: number;
   /** Reihe 0 bis ZAHL_REIHEN - 1: die Zahl beginnt so viele Zeilen höher. */
@@ -33,15 +40,23 @@ export class SchadenZahlen {
   constructor(private readonly world: World) {}
 
   damage(_cause: Cause, target: Tank, loss: number): void {
-    if (loss <= 0) return;
+    if (loss > 0) this.neu(target.id, loss);
+  }
+
+  /** Inhalt einer geholten Kiste, ein Teil pro Zeile. */
+  kiste(tankId: number, inhalt: readonly KistenInhalt[]): void {
+    for (const teil of inhalt) this.neu(tankId, 0, kistenText(teil));
+  }
+
+  private neu(tankId: number, wert: number, text?: string): void {
     const tick = this.world.tick;
     const belegt = this.zahlen
-      .filter((s) => s.tankId === target.id && tick - s.start < ZAHL_BELEGT)
+      .filter((s) => s.tankId === tankId && tick - s.start < ZAHL_BELEGT)
       .map((s) => s.reihe);
     let reihe = 0;
     while (reihe < ZAHL_REIHEN && belegt.includes(reihe)) reihe++;
     if (reihe === ZAHL_REIHEN) reihe = belegt.length % ZAHL_REIHEN;
-    this.zahlen.push({ tankId: target.id, wert: loss, start: tick, reihe });
+    this.zahlen.push({ tankId, wert, start: tick, reihe, ...(text ? { text } : {}) });
   }
 
   /** Die Zahlen, die gerade zu sehen sind (alte werden dabei weggeräumt). */
@@ -50,6 +65,13 @@ export class SchadenZahlen {
     this.zahlen = this.zahlen.filter((z) => tick - z.start < ZAHL_DAUER);
     return this.zahlen;
   }
+}
+
+/** Anzeige eines Kisten-Teils: „+Kanonenkugel“, „+Schild“, „+40 RÜSTUNG“. */
+export function kistenText(teil: KistenInhalt): string {
+  if (teil.art === 'waffe') return `+${weapon(teil.id).name}`;
+  if (teil.art === 'item') return `+${TEXTE.items[teil.id] ?? ''}`;
+  return `+${teil.menge} ${TEXTE.ruestung}`;
 }
 
 /** Hängt Statistik und Schadenszahlen zugleich als Beobachter an die Welt des Matches. */
@@ -61,6 +83,7 @@ export function beobachte(m: Match, statistik: Statistik): SchadenZahlen {
       statistik.damage(cause, target, loss);
       zahlen.damage(cause, target, loss);
     },
+    kiste: (id, inhalt) => zahlen.kiste(id, inhalt),
   };
   return zahlen;
 }

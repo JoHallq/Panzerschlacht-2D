@@ -234,11 +234,8 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 - Map-Objekte je eine Runde mit neuen Chancen, Spielart Training gegen Dummys, Schadenszahlen, Leiste mit Treibstoff unten und aufklappbaren Knöpfen WAFFE und ITEMS. Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Nachbesserungen nach Welle 2“.
 - Später (Wunsch des Nutzers): eigene Schuss-Animationen je Waffe, auch für neue Waffen. Die Ideen liefert der Nutzer.
 
-### 2.11 Kisten und Items (Items ✅, Kisten offen)
-- Für die Kisten gibt es `gibWaffe` und `gibItem` in `src/sim/vorrat.ts`; Kollision im Flug geht wie bei den Map-Objekten (`src/sim/objekte.ts`).
-- Kisten komplett zufällig, 50/50 liegend oder am Fallschirm (treibt im Wind). Inhalt 2 bis 3 Dinge: Waffen jeder Stufe, Schild-Leiste oder Items.
-- Items in der Leiste unten: Schild, Sprung, Reparatur, Radar.
-- Entschieden: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 % der maximalen Leben zurück. Radar zeigt beim nächsten Schuss die ganze Flugbahn als Vorschau, nur dieses eine Mal.
+### 2.11 Kisten und Items ✅ (Kisten 10.12., Welle 3)
+- Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 3“.
 
 ### 2.14 Bots werden schlauer
 - Bots fahren an bessere Stellen, rechnen Wind ein, zielen durch x2-Felder und holen Kisten. Persönlichkeiten: Scharfschütze, Baumeister, Raufbold.

@@ -315,3 +315,16 @@ Wünsche des Nutzers nach dem Ansehen von Welle 1 und 2. Regeln im Design-Dokume
 ### Leiste: Treibstoff unten, WAFFE und ITEMS klappen auf
 - `src/render/panel.ts`: Balken Leben, Rüstung, Treibstoff links; Knöpfe `waffenKnopf`, `itemsKnopf` (230 × 62 wie FEUER). `waffenBereich` und `items` liegen über der Leiste. `panelTreffer(l, raster, offen, x, y)` trifft Raster und Items nur aufgeklappt; `imAufgeklappten` für Klicks daneben.
 - Zustand `Spieler.leisteOffen` (`'waffen' | 'items' | null`). Zu klappen: Wahl, Klick daneben, Esc, Schuss. Die alte Treibstoffanzeige oben links (`zeichneTreibstoff`) ist weg.
+
+## Welle 3 (10.12.)
+
+### Lange Dateien aufgeteilt
+- `sim/matchRegeln.ts` (Regeln aus den Optionen, `naechstesTeam`) und `sim/gleichzeitig.ts` aus `turn.ts`; `sim/treffer.ts` (Trefferfläche, Wand, Normale, Explosion) aus `projectile.ts`; `sim/worldTypen.ts` aus `world.ts`; `render/creatorLayout.ts` und `render/panelLayout.ts`. Die alten Dateien exportieren weiter.
+
+### 2.11 Kisten
+- `src/sim/kisten.ts`: Typen `Kiste`/`KistenInhalt`, `kistenNeueRunde` (aus `objekteNeueRunde`, `KISTE_CHANCE` 40, `KISTEN_MAX` 3, Inhalt beim Erscheinen gewürfelt), `kistenSchritt` (am Ende von `World.step`: Fallschirm sinkt `SCHIRM_SINKEN`, Drift `SCHIRM_DRIFT` je Wind, Aufsetzen, Nachfallen, Hochschieben, Abholen durch Fahren), `kistenExplosion` (aus `World.explodeAt`, nur mit `cause.shooter`), `inKiste` (Flug-Kollision in `stepProjectile`, Ergebnis `hit` ohne Panzer).
+- Kisten liegen in `objekte.kisten` (Option `objekte.optionen.kisten`), damit Speichern, Prüfsumme und Bot-Vorausrechnung sie kennen. `SAVE_VERSION` 7.
+- Anzeige: `render/kisten.ts`; Inhalt als Text über `WorldObserver.kiste` und `SchadenZahlen.kiste` (`kistenText`).
+- Game Creator: Zeile KISTEN links unter ITEMS (`Einstellungen.kisten`, Standard an).
+- Tests: `tests/kisten.test.ts`; der Determinismus-Test „Map-Objekte“ spielt mit Kisten (Map-Code `SCH-50-60-100-35-48215`, dort kommen Bumper, Portale und Kisten vor).
+- Schadenszahlen: jeder Treffer einzeln, bis zu 4 Reihen (`ZAHL_REIHEN`, `ZAHL_BELEGT`), auf Wunsch des Nutzers am 10.12.
