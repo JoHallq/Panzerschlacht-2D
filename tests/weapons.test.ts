@@ -219,6 +219,7 @@ describe('Direkter Treffer am Panzer (2.0)', () => {
       'Ananas',
       'Ananas-Trio',
       'Obstsalat',
+      'Ananasregen',
     ]);
   });
 
