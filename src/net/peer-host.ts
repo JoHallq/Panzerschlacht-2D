@@ -1,0 +1,123 @@
+/**
+ * Host-Seite des PeerJS-Transports: nimmt Gäste an (Handschlag), reicht Nachrichten weiter und
+ * schickt allen Gästen die Liste der verbundenen Gäste.
+ *
+ * Handschlag: Der Gast schickt „hallo“. Passt die Version nicht, antwortet der Host mit
+ * „abgelehnt“ (grund 'version') und trennt. Sonst antwortet er mit seinem „hallo“; erst dann gilt
+ * der Gast als verbunden. Das hallo des Gastes wird an beiNachricht weitergegeben (die Lobby
+ * braucht den Namen), und zwar vor der Meldung beiVerbindung(gast, true).
+ */
+import type { DataConnection, Peer } from 'peerjs';
+import { Basis, type Draht, type Zeiten } from './peer-gemeinsam';
+import { NETZ_VERSION, type NetzNachricht } from './protokoll';
+import type { Transport } from './transport';
+
+export class HostTransport extends Basis implements Transport {
+  readonly host: string;
+  /** Verbundene Gäste (nach dem Handschlag). */
+  private readonly gaeste = new Map<string, DataConnection>();
+
+  constructor(
+    private readonly peer: Peer,
+    readonly ich: string,
+    private readonly name: string,
+    private readonly zeiten: Zeiten,
+  ) {
+    super();
+    this.host = ich;
+    peer.on('connection', (conn) => this.neueVerbindung(conn));
+    // Verbindung zum Vermittler weg: neu anmelden, die Datenverbindungen bleiben bestehen
+    peer.on('disconnected', () => {
+      if (!peer.destroyed) peer.reconnect();
+    });
+  }
+
+  peers(): string[] {
+    return [...this.gaeste.keys()];
+  }
+
+  sende(an: string | 'alle', n: NetzNachricht): void {
+    const ziele = an === 'alle' ? [...this.gaeste.keys()] : [an];
+    for (const z of ziele)
+      if (z !== this.ich) this.schicke(this.gaeste.get(z), { t: 'n', von: this.ich, n });
+  }
+
+  schliessen(): void {
+    this.gaeste.clear();
+    this.peer.destroy();
+  }
+
+  private schicke(conn: DataConnection | undefined, d: Draht): void {
+    if (!conn?.open) return;
+    try {
+      conn.send(d);
+    } catch {
+      // Verbindung bricht gerade weg; das meldet ihr close-Ereignis
+    }
+  }
+
+  private neueVerbindung(conn: DataConnection): void {
+    const id = conn.peer;
+    let angenommen = false;
+    const frist = setTimeout(() => {
+      if (!angenommen) conn.close();
+    }, this.zeiten.handschlagMs);
+    conn.on('data', (roh) => {
+      const d = roh as Draht;
+      if (!angenommen) {
+        if (d.t === 'n' && d.n.art === 'hallo') {
+          angenommen = this.handschlag(conn, d.n);
+          if (angenommen) clearTimeout(frist);
+        }
+      } else if (this.gaeste.get(id) === conn) {
+        this.vonGast(id, d);
+      }
+    });
+    conn.on('close', () => {
+      clearTimeout(frist);
+      if (this.gaeste.get(id) !== conn) return; // ersetzt oder nie angenommen
+      this.gaeste.delete(id);
+      this.meldeVerbindung(id, false);
+      this.schickePeers();
+    });
+  }
+
+  /** Prüft das hallo; true, wenn der Gast angenommen ist. */
+  private handschlag(conn: DataConnection, hallo: NetzNachricht): boolean {
+    if (hallo.art !== 'hallo') return false;
+    const id = conn.peer;
+    if (hallo.version !== NETZ_VERSION) {
+      this.schicke(conn, { t: 'n', von: this.ich, n: { art: 'abgelehnt', grund: 'version' } });
+      // kurz warten, damit die Ablehnung noch ankommt
+      setTimeout(() => conn.close(), 500);
+      return false;
+    }
+    const alt = this.gaeste.get(id);
+    this.gaeste.set(id, conn);
+    if (alt && alt !== conn) alt.close(); // Wiederkehrer mit neuer Datenverbindung
+    this.schicke(conn, {
+      t: 'n',
+      von: this.ich,
+      n: { art: 'hallo', version: NETZ_VERSION, name: this.name },
+    });
+    this.meldeNachricht(id, hallo);
+    if (!alt) this.meldeVerbindung(id, true);
+    this.schickePeers();
+    return true;
+  }
+
+  private vonGast(id: string, d: Draht): void {
+    if (d.t !== 'n') return;
+    const an = d.an ?? 'alle';
+    if (an === this.ich || an === 'alle') this.meldeNachricht(id, d.n);
+    // weiterreichen, mit von = Absender (nicht dem Gast glauben)
+    const ziele = an === 'alle' ? [...this.gaeste.keys()] : [an];
+    for (const z of ziele)
+      if (z !== id && z !== this.ich) this.schicke(this.gaeste.get(z), { t: 'n', von: id, n: d.n });
+  }
+
+  private schickePeers(): void {
+    const liste = [...this.gaeste.keys()];
+    for (const c of this.gaeste.values()) this.schicke(c, { t: 'peers', liste });
+  }
+}
