@@ -35,7 +35,7 @@ interface Browser {
 
 /**
  * Baut aus den Startdaten das Match und den Lockstep dieses Browsers (so wie die App es tut):
- * Menschen = Plätze mit art 'mensch', Bots rechnet (heute) jeder Browser selbst.
+ * Menschen = Plätze mit art 'mensch', Bots rechnet nur der Host (botIds).
  */
 function baueLockstep(b: Browser, daten: StartDaten): void {
   const om = baueMatch(daten, b.peer);
@@ -48,9 +48,16 @@ function baueLockstep(b: Browser, daten: StartDaten): void {
   b.match = om.match;
   b.lokal = om.lokal;
   b.lenker = new BotPlayer(om.lokal, 'mittel');
-  b.lockstep = new Lockstep(om.match, b.transport, menschen, (m) =>
-    bots.map((bot) => bot.input(m)).filter((x): x is Input => x !== null),
+  const host = b.transport.ich === b.transport.host;
+  b.lockstep = new Lockstep(
+    om.match,
+    b.transport,
+    menschen,
+    (m) => (host ? bots.map((bot) => bot.input(m)).filter((x): x is Input => x !== null) : []),
+    { botIds: bots.map((bot) => bot.tankId), hostGnade: !host },
   );
+  // nach einem Wiedereinstieg ist das Match ein neues Objekt
+  b.lockstep.beiMatchErsetzt = (m) => (b.match = m);
 }
 
 /** Menschen-Eingabe für diesen Frame (hier der Bot-Lenker). */
@@ -160,13 +167,17 @@ describe('Dauertest Netzspiel', { timeout: 60000 }, () => {
     }
   });
 
-  // Gefundener Fehler (lockstep.ts): Baut jeder Browser seinen Lockstep erst beim Eintreffen von
-  // `start`, fehlen den später startenden Gästen die ersten Eingaben des Hosts (Ticks 6 bis 12), weil
-  // sie nicht noch einmal geschickt werden. Das Match steht dann still. it.fails, bis es behoben ist.
-  it.fails('Lockstep baut jeder beim Eintreffen von start (ohne Startschranke)', () => {
+  // Früher gefundener Fehler: Wer seinen Lockstep erst beim Eintreffen von `start` baut, verpasste
+  // die ersten Eingaben des Hosts. Jetzt schickt ein wartender Lockstep seine Eingaben erneut.
+  it('Lockstep baut jeder beim Eintreffen von start (ohne Startschranke)', () => {
     const l = new Lauf(11, false);
     l.lobbyBisStart();
-    l.lauf(() => l.browser.every((b) => l.fertig(b)), 20000);
+    l.lauf(() => l.browser.every((b) => l.fertig(b)), 120000);
+    const erster = l.browser[0]!;
+    for (const b of l.browser) {
+      expect(b.lockstep!.zustand, b.peer).toBe('beendet');
+      expect(b.match!.hash(), b.peer).toBe(erster.match!.hash());
+    }
   });
 
   it('ein Gast trennt sich dauerhaft: nach 30 s verliert er bei allen gleich', () => {

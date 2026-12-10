@@ -61,12 +61,23 @@ export type NetzNachricht =
   /** Eingabe eines Panzers für einen Tick (null = nichts tun). */
   | { art: 'eingabe'; tick: number; tankId: number; input: Input | null }
   /** Prüfsumme am Ende einer Runde (3.3). */
-  | { art: 'pruefsumme'; runde: number; tick: number; hash: number }
+  | { art: 'pruefsumme'; runde: number; tick: number; hash: number; ende?: boolean }
   /** Host → alle: dieser Panzer gibt ab diesem Tick auf (getrennt oder freiwillig, 3.5). */
   | { art: 'aufgabe'; tankId: number; tick: number }
   /** Schnell-Chat mit festem Satz (Index in den Chat-Texten, 3.6). */
   | { art: 'chat'; tankId: number; satz: number }
   /** Das Match wird abgebrochen, mit Grund. */
   | { art: 'abbruch'; grund: AbbruchGrund }
-  /** Host → Wiederkehrer: Spielstand zum Wiedereinstieg (3.5). */
-  | { art: 'stand'; tick: number; stand: MatchSave };
+  /**
+   * Host → Wiederkehrer: Spielstand zum Wiedereinstieg (3.5). stand gilt für den Tick tick (Rundenanfang),
+   * log sind alle seither gerechneten Eingaben je Tick (Index 0 = Tick tick), vorab die schon bekannten
+   * Eingaben für spätere Ticks, aufgaben die bisherigen Aufgaben (Panzer, ab Tick).
+   */
+  | {
+      art: 'stand';
+      tick: number;
+      stand: MatchSave;
+      log: Input[][];
+      vorab: { tick: number; tankId: number; input: Input | null }[];
+      aufgaben: { tankId: number; tick: number }[];
+    };

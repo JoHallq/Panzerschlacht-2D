@@ -48,6 +48,8 @@ export const ONLINE_TEXTE = {
       laeuft: 'Das Match läuft schon',
     } as Record<string, string>,
     hostWeg: 'Der Host ist weg',
+    keinNetz: 'Keine Verbindung zum Vermittler',
+    keineAntwort: 'Keine Antwort vom Host',
   },
 } as const;
 
@@ -74,4 +76,26 @@ export const LOBBY_TEXTE = {
     keinGegner: 'Mindestens zwei Teams nötig',
     codeUngueltig: 'Map-Code ungültig',
   },
+} as const;
+
+/** Hinweise im laufenden Online-Match (Warten, Abbruch, Wiedereinstieg). */
+export const MATCH_TEXTE = {
+  warteAuf: (namen: string) => `WARTE AUF ${namen} …`,
+  gibtAufIn: (sekunden: number) => `GIBT IN ${sekunden} S AUF`,
+  holtNach: 'SPIELSTAND WIRD NACHGEHOLT …',
+  hostWartet: 'VERBINDUNG ZUM HOST WEG …',
+  abbruchTitel: 'MATCH ABGEBROCHEN',
+  zurueck: 'ZURÜCK INS MENÜ',
+  tasteZurueck: 'ENTER',
+  pauseTitel: 'MENÜ',
+  pauseHinweis: 'Das Match läuft weiter',
+  abbruch: {
+    pruefsumme: 'Die Spielstände weichen ab',
+    eingabe: 'Unmögliche Eingabe empfangen',
+    version: 'Andere Spielversion',
+    'host-weg': 'Der Host ist weg',
+    getrennt: 'Verbindung zu lange weg',
+    voll: 'Das Match ist voll',
+    laeuft: 'Das Match läuft schon',
+  } as Record<string, string>,
 } as const;

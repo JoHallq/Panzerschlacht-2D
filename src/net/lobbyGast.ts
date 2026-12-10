@@ -16,12 +16,8 @@ export class LobbyGast implements LobbyQuelle {
   private readonly meldungen = new Meldungen();
   private readonly abmelden: (() => void)[] = [];
 
-  /** `_name` ohne Wirkung (der Name geht im Handschlag des Transports mit); bleibt für app.ts. */
-  constructor(
-    private readonly transport: Transport,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _name?: string,
-  ) {
+  /** Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten). */
+  constructor(private readonly transport: Transport) {
     this.abmelden.push(
       transport.beiNachricht((von, n) => {
         if (von !== transport.host) return;

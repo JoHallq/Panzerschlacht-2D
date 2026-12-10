@@ -8,7 +8,7 @@
  *
  * Die Seiten laufen in getrennten Browser-Kontexten (eigener localStorage) und werden mit
  * `?netz=peer&testhook` geöffnet:
- *   netz=peer   main.ts hängt `peerFabrik` (src/net/peerFabrik.ts) an app.fabrik
+ *   netz=peer   echtes PeerJS (peerFabrik ist ohnehin der Standard in main.ts)
  *   testhook    LobbyScreen legt die Lobby als `globalThis.__panzerLobby` ab (Code lesen, Zustand prüfen)
  * Steuerung wie in tools/screenshot.mjs über Mausklicks und Tasten (Fenster 1600 × 900).
  *

@@ -1,4 +1,5 @@
-import { loopbackFabrik } from './net/fabrik';
+import { loopbackMitSpielGast } from './ui/loopbackTest';
+import { peerFabrik } from './net/peerFabrik';
 import { WORLD_H, WORLD_W } from './sim/terrain';
 import { Stage } from './render/stage';
 import { App } from './ui/app';
@@ -11,10 +12,11 @@ if (!canvas) throw new Error('Canvas #spiel fehlt');
 
 const stage = new Stage(canvas, WORLD_W, WORLD_H);
 const app = new App();
-// Zum Ausprobieren ohne Netz: ?netz=loopback, Test-Gäste treten dem eigenen Match bei (Welle 2: PeerJS)
-if (new URLSearchParams(location.search).get('netz') === 'loopback') {
-  app.fabrik = loopbackFabrik({ testGaeste: ['ANNA'] });
-}
+// Standard: echtes Netz über PeerJS. Zum Ausprobieren ohne Netz: ?netz=loopback (Test-Gast ANNA)
+app.fabrik =
+  new URLSearchParams(location.search).get('netz') === 'loopback'
+    ? loopbackMitSpielGast()
+    : peerFabrik;
 const ansicht = new MatchAnsicht(stage);
 new Eingabe(canvas, stage, app).anmelden();
 

@@ -227,26 +227,43 @@ export class Spieler {
 
   /** Eingaben für den nächsten Tick: Bots bekommen jeden Tick den Zustand, der Mensch nur, wenn er planen darf. */
   eingaben(match: Match): Input[] {
+    const liste = this.botEingaben(match);
+    const ich = this.lokaleEingabe(match);
+    if (ich) liste.push(ich);
+    return liste;
+  }
+
+  /** Eingaben der Bots; mit anzeigen übernimmt die Anzeige ihre Zielwerte sofort (offline). */
+  botEingaben(match: Match, anzeigen = true): Input[] {
     const liste: Input[] = [];
-    for (const [id, s] of this.steuerer) {
+    for (const s of this.steuerer.values()) {
       if (s.art !== 'bot') continue;
       // auch wenn der Bot nicht dran ist, bekommt er den Zustand (dann setzt er sich zurück)
       const e = s.bot.input(match);
       if (!e) continue;
-      // seine Zielwerte anzeigen wie die eines Spielers
-      const z = this.zielVon(id);
-      z.winkel = e.angle / 10;
-      z.kraft = e.power;
-      if (e.weaponId !== undefined) this.waffen.set(id, e.weaponId);
-      if (e.confirm) this.letzteZiele.set(id, { ...z });
+      if (anzeigen) this.zielZeigen(e);
       liste.push(e);
     }
+    return liste;
+  }
+
+  /** Zielwerte, Waffe und letztes Ziel eines Panzers aus einer Eingabe für die Anzeige übernehmen. */
+  zielZeigen(e: Input): void {
+    const z = this.zielVon(e.tankId);
+    z.winkel = e.angle / 10;
+    z.kraft = e.power;
+    if (e.weaponId !== undefined) this.waffen.set(e.tankId, e.weaponId);
+    if (e.confirm) this.letzteZiele.set(e.tankId, { ...z });
+  }
+
+  /** Eingabe des lokalen Menschen für den nächsten Tick; null, wenn er nicht planen darf. */
+  lokaleEingabe(match: Match): Input | null {
     const ich = this.lokal;
     if (!this.istMensch(ich) || !match.isActive(ich)) {
       this.feuern = false;
       this.itemBefehle = [];
       this.sprungBereit = false;
-      return liste;
+      return null;
     }
     const move = (this.gedrueckt.has('d') ? 1 : 0) - (this.gedrueckt.has('a') ? 1 : 0);
     const confirm = this.feuern;
@@ -254,7 +271,7 @@ export class Spieler {
     const z = this.zielVon(ich);
     if (confirm) this.letzteZiele.set(ich, { ...z });
     const befehl = this.itemBefehle.shift();
-    liste.push({
+    return {
       tankId: ich,
       move,
       angle: Math.round(z.winkel * 10),
@@ -264,8 +281,7 @@ export class Spieler {
       item: befehl?.item,
       itemX: befehl?.x,
       itemY: befehl?.y,
-    });
-    return liste;
+    };
   }
 }
 

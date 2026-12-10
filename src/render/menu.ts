@@ -4,7 +4,7 @@
  * Knöpfe sind eckig mit abgeschrägten Ecken wie der Feuer-Knopf; rund sind nur Bumper und x2.
  */
 import { TEXTE } from '../i18n/de';
-import { ONLINE_TEXTE } from '../i18n/online';
+import { MATCH_TEXTE, ONLINE_TEXTE } from '../i18n/online';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
 
@@ -275,9 +275,12 @@ export function zeichnePause(
   c: CanvasRenderingContext2D,
   l: PauseLayout,
   hover: string | null,
+  /** Online hält nichts an: anderer Titel und ein Hinweis darunter. */
+  online = false,
 ): void {
-  abdunkeln(c, 0.6);
-  leuchtText(c, TEXTE.pause, MITTE, 240, 64, NEON.cyan, 14);
+  abdunkeln(c, online ? 0.35 : 0.6);
+  leuchtText(c, online ? MATCH_TEXTE.pauseTitel : TEXTE.pause, MITTE, 240, 64, NEON.cyan, 14);
+  if (online) leuchtText(c, MATCH_TEXTE.pauseHinweis, MITTE, 276, 20, NEON.gelb, 6);
   zeichneKnopf(c, l.weiter, { hover: hover === l.weiter.id, voll: true, groesse: 22 });
   zeichneKnopf(c, l.aufgeben, { hover: hover === l.aufgeben.id, groesse: 22 });
   zeichneSteuerung(c, MITTE - 340, 500, 680);
