@@ -9,15 +9,17 @@ import {
   type Knopf,
 } from '../render/menu';
 import { imAufgeklappten, panelTreffer } from '../render/panel';
+import { chatKnoepfe } from '../render/chat';
 import { imRaster } from '../render/waffenRaster';
 import { waffenListe } from '../sim/vorrat';
 import type { Stage } from '../render/stage';
 import { TEXTE } from '../i18n/de';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
+import type { LobbyAktion } from './lobbyScreen';
+import type { OnlineAktion } from './onlineMenue';
 import { LAYOUTS, fokusPanzer } from './matchAnsicht';
 import { rasterVon } from './leiste';
-import { MENSCH } from './spieler';
 
 const ITEM_TASTEN = TEXTE.itemTasten.map((t) => t.toLowerCase());
 
@@ -80,10 +82,12 @@ export class Eingabe {
       app.spieler.zielenAktiv = false;
     });
     window.addEventListener('keydown', (e) => this.tasteUnten(e));
-    // Map-Code im Game Creator einfügen (Strg+V)
+    // Map-Code im Game Creator, Match-Code im Online-Menü und Map-Code in der Lobby einfügen (Strg+V)
     window.addEventListener('paste', (e) => {
-      if (app.bildschirm === 'creator')
-        app.creator?.einfuegen(e.clipboardData?.getData('text') ?? '');
+      const text = e.clipboardData?.getData('text') ?? '';
+      if (app.bildschirm === 'creator') app.creator?.einfuegen(text);
+      else if (app.bildschirm === 'online') app.onlineMenue?.einfuegen(text);
+      else if (app.bildschirm === 'lobby') app.lobby?.einfuegen(text);
     });
     window.addEventListener('keyup', (e) => {
       app.spieler.gedrueckt.delete(e.key.toLowerCase());
@@ -105,9 +109,13 @@ export class Eingabe {
       case 'ergebnis':
         return ergebnisKnoepfe(LAYOUTS.ergebnis);
       case 'match':
-        return [PAUSE_KNOPF];
+        return this.app.chat ? [PAUSE_KNOPF, ...chatKnoepfe(this.app.chat.offen)] : [PAUSE_KNOPF];
       case 'creator':
         return this.app.creator?.knoepfe() ?? [];
+      case 'online':
+        return this.app.onlineMenue?.knoepfe() ?? [];
+      case 'lobby':
+        return this.app.lobby?.knoepfe() ?? [];
     }
   }
 
@@ -117,8 +125,23 @@ export class Eingabe {
       this.creatorErgebnis(app.creator?.klick(id) ?? null);
       return;
     }
+    if (app.bildschirm === 'online') {
+      this.onlineErgebnis(app.onlineMenue?.klick(id) ?? null);
+      return;
+    }
+    if (app.bildschirm === 'lobby') {
+      this.lobbyErgebnis(app.lobby?.klick(id) ?? null);
+      return;
+    }
+    if (app.chat && (id === 'chat' || id.startsWith('chat:'))) {
+      if (id === 'chat') app.chat.umschalten();
+      else app.chat.waehle(Number(id.slice(5)));
+      app.hover = null;
+      return;
+    }
     if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
+    else if (id === 'online') app.zumOnline();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
     else if (id === 'weiter') app.weiter();
     else if (id === 'aufgeben') app.aufgeben();
@@ -136,11 +159,26 @@ export class Eingabe {
     app.hover = null;
   }
 
+  /** Was das Online-Menü will: Match eröffnen, beitreten oder zurück. */
+  private onlineErgebnis(r: OnlineAktion): void {
+    const app = this.app;
+    if (r === 'hosten') void app.onlineHosten();
+    else if (r === 'beitreten') void app.onlineBeitreten();
+    else if (r === 'zurueck') app.bildschirm = 'home';
+    app.hover = null;
+  }
+
+  /** Was die Lobby will: nur zurück (Start und Bereit gehen über die Lobby selbst). */
+  private lobbyErgebnis(r: LobbyAktion): void {
+    if (r === 'zurueck') this.app.lobbyVerlassen();
+    this.app.hover = null;
+  }
+
   private zielenMitMaus(e: MouseEvent): void {
     const { app } = this;
     if (!app.ichDran()) return;
     const w = this.stage.zuWelt(e.clientX, e.clientY);
-    const t = app.match.world.tank(MENSCH)!;
+    const t = app.match.world.tank(app.spieler.lokal)!;
     Object.assign(app.spieler.zielVon(t.id), zielAusPunkt(app.spieler.ansicht(t), w.x, w.y));
   }
 
@@ -154,7 +192,7 @@ export class Eingabe {
       return;
     }
     if (app.bildschirm !== 'match') return;
-    const ich = app.match.world.tank(MENSCH)!;
+    const ich = app.match.world.tank(app.spieler.lokal)!;
     const sp = app.spieler;
     const raster = rasterVon(app, ich);
     const p = panelTreffer(LAYOUTS.panel, raster, sp.leisteOffen, w.x, w.y);
@@ -168,7 +206,7 @@ export class Eingabe {
       if (!app.ichDran()) return;
       if (p.art === 'waffe') {
         const id = waffenListe(ich)[p.index]?.id;
-        if (id !== undefined) sp.waffeWaehlen(MENSCH, id);
+        if (id !== undefined) sp.waffeWaehlen(sp.lokal, id);
         sp.leisteOffen = null;
       } else if (p.art === 'item') {
         if ((ich.items[p.index] ?? 0) > 0) sp.itemWaehlen(p.index);
@@ -205,6 +243,14 @@ export class Eingabe {
 
   private tasteImMatch(e: KeyboardEvent, taste: string): boolean {
     const { app } = this;
+    // Schnell-Chat (nur online): T öffnet die Liste, 1 bis 8 wählen einen Satz
+    if (app.chat) {
+      if (app.chat.taste(taste)) return true;
+      if (taste === 't') {
+        if (!e.repeat) app.chat.umschalten();
+        return true;
+      }
+    }
     if (taste === 'Escape') {
       // zuerst einen vorbereiteten Sprung abbrechen, dann Aufgeklapptes schließen
       if (app.spieler.sprungBereit) app.spieler.sprungBereit = false;
@@ -215,7 +261,7 @@ export class Eingabe {
     if (!STEUERUNG.includes(taste)) return false;
     if (!app.ichDran()) return true;
     const sp = app.spieler;
-    const id = MENSCH;
+    const id = sp.lokal;
     const z = sp.zielVon(id);
     const schritt = e.shiftKey ? 0.1 : 1;
     switch (taste) {
@@ -271,6 +317,7 @@ export class Eingabe {
         if (taste === 'Enter' || taste === ' ') {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
+        else if (taste === 'o') app.zumOnline();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
         else benutzt = false;
@@ -279,6 +326,22 @@ export class Eingabe {
         const r = e.repeat || e.ctrlKey || e.metaKey ? null : (app.creator?.taste(e.key) ?? null);
         benutzt = r !== null;
         this.creatorErgebnis(r);
+        break;
+      }
+      case 'online': {
+        const r =
+          e.repeat || e.ctrlKey || e.metaKey ? null : (app.onlineMenue?.taste(e.key) ?? null);
+        benutzt = !e.ctrlKey && !e.metaKey;
+        this.onlineErgebnis(r);
+        break;
+      }
+      case 'lobby': {
+        const r = e.repeat || e.ctrlKey || e.metaKey ? null : (app.lobby?.taste(e.key) ?? null);
+        benutzt =
+          !e.ctrlKey &&
+          !e.metaKey &&
+          (e.key === 'Enter' || e.key === 'Escape' || e.key === 'Backspace');
+        this.lobbyErgebnis(r);
         break;
       }
       case 'match':

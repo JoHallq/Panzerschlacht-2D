@@ -6,6 +6,8 @@ export const TEXTE = {
   treibstoff: 'TREIBSTOFF',
   /** Namen der Teams, Index = Team; Team 0 ist immer deins. */
   teams: ['DEIN TEAM', 'TEAM B', 'TEAM C', 'TEAM D'],
+  /** Online gibt es kein „dein“ Team: Teams heißen nach Buchstaben. */
+  teamsOnline: ['TEAM A', 'TEAM B', 'TEAM C', 'TEAM D'],
   /** Namen über den Panzern: du bist Panzer 0, die Bots sind durchnummeriert. */
   du: 'DU',
   bot: (n: number) => `BOT ${n}`,

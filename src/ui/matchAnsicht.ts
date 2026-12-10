@@ -31,6 +31,7 @@ import { zeichneKisten } from '../render/kisten';
 import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { zeichneSchild } from '../render/items';
+import { zeichneBlase, zeichneChat } from '../render/chat';
 import { LeistenAnsicht, PANEL_LAYOUT } from './leiste';
 import {
   zeichneExplosion,
@@ -43,7 +44,7 @@ import type { Stage } from '../render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from '../render/tank';
 import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
-import { MENSCH, nameVon, punkteZeilen, seiteVon } from './spieler';
+import { punkteZeilen } from './spieler';
 
 /** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
 export const LAYOUTS = {
@@ -78,6 +79,12 @@ export class MatchAnsicht {
       case 'creator':
         app.creator?.zeichne(c, app.hover);
         break;
+      case 'online':
+        app.onlineMenue?.zeichne(c, app.hover);
+        break;
+      case 'lobby':
+        app.lobby?.zeichne(c, app.hover);
+        break;
       case 'match':
         this.anzeigen(c, app, fokus);
         break;
@@ -105,7 +112,7 @@ export class MatchAnsicht {
 
     // Spuren: deine letzte bleibt immer stehen, dazu die der Panzer, die gerade dran sind
     if (app.bildschirm !== 'home') {
-      for (const id of new Set([MENSCH, ...match.active])) {
+      for (const id of new Set([app.spieler.lokal, ...match.active])) {
         for (const spur of welt.trails.get(id) ?? []) {
           const p = welt.projectiles.find((q) => q.trail === spur);
           zeichneSpur(
@@ -135,7 +142,7 @@ export class MatchAnsicht {
         const amZug = match.phase === 'plan' && match.active.includes(t.id);
         zeichneName(
           c,
-          nameVon(t, anzahl, training) + (welt.modus.juggernaut === t.id ? ' ★' : ''),
+          app.spieler.name(t, anzahl, training) + (welt.modus.juggernaut === t.id ? ' ★' : ''),
           a.x,
           a.y - 39,
           farbe,
@@ -143,6 +150,7 @@ export class MatchAnsicht {
         );
       }
     }
+    this.blasen(c, app);
     for (const e of welt.effekte) zeichneEffekt(c, e, welt.tick);
     for (const p of welt.projectiles) {
       if (p.wait !== 0) continue;
@@ -179,9 +187,9 @@ export class MatchAnsicht {
     const { match, spieler } = app;
     if (match.phase === 'plan') {
       // Zielkreis: deiner, wenn du planst; sonst die der Bots, die gerade dran sind
-      const ziele = match.isActive(MENSCH)
-        ? [MENSCH]
-        : match.active.filter((id) => !spieler.istMensch(id));
+      const ziele = match.isActive(spieler.lokal)
+        ? [spieler.lokal]
+        : match.active.filter((id) => spieler.istBot(id));
       for (const id of ziele) {
         const t = match.world.tank(id)!;
         zeichneZielanzeige(c, spieler.ansicht(t), spieler.zielVon(id), spieler.letztesZielVon(id));
@@ -191,7 +199,7 @@ export class MatchAnsicht {
     zeichneAnzeige(c, match.round, match.world.wind);
     if (match.modus !== 'normal') {
       const titel = match.modus === 'training' ? TEXTE.schaden : TEXTE.punkte;
-      zeichnePunkte(c, titel, punkteZeilen(match));
+      zeichnePunkte(c, titel, punkteZeilen(match, spieler));
     }
     const zug = zugText(app);
     zeichneZug(
@@ -205,12 +213,25 @@ export class MatchAnsicht {
       zeichneBotStufe(c, PAUSE_KNOPF.feld.x - 16, TEXTE.botStufe(TEXTE.botStufen[app.stufe]));
     }
     zeichnePauseKnopf(c, app.bildschirm === 'match' && app.hover === PAUSE_KNOPF.id);
+    if (app.chat) zeichneChat(c, app.chat.offen, app.hover);
+  }
+
+  /** Sprechblasen des Schnell-Chats über den Panzern. */
+  private blasen(c: CanvasRenderingContext2D, app: App): void {
+    for (const b of app.chat?.sichtbar() ?? []) {
+      const t = app.match.world.tank(b.tankId);
+      if (!t || t.exploded) continue;
+      const a = app.spieler.ansicht(t);
+      zeichneBlase(c, b.text, a.x, a.y - 56, PANZER_FARBEN[a.seite], b.alpha);
+    }
   }
 
   private ergebnis(c: CanvasRenderingContext2D, app: App): void {
     const { match, statistik } = app;
     const tanks = match.world.tanks;
     const sieger = match.winner;
+    // dein Team (offline immer 0; online das Team des lokalen Panzers)
+    const meins = app.spieler.ich().team;
     let titel: string = TEXTE.unentschieden;
     let farbe: string = NEON.gelb;
     const training = match.modus === 'training';
@@ -220,10 +241,10 @@ export class MatchAnsicht {
     } else if (app.aufgegeben) {
       titel = TEXTE.aufgegeben;
       farbe = NEON.pink;
-    } else if (sieger === 0) {
+    } else if (sieger === meins) {
       titel = TEXTE.sieg;
       farbe = NEON.cyan;
-    } else if (sieger > 0) {
+    } else if (sieger >= 0) {
       titel = TEXTE.niederlage;
       farbe = NEON.pink;
     }
@@ -231,20 +252,20 @@ export class MatchAnsicht {
     // Aufgegeben: Im 1 gegen 1 gewinnt der Bot, sonst bleibt es bei Runden und Stufe
     if (training) wer = '';
     else if (app.aufgegeben) wer = tanks.length === 2 ? TEXTE.gewinnt(TEXTE.derBot) : '';
-    else if (sieger === 0 && match.ffa) wer = TEXTE.duGewinnst;
+    else if (sieger === meins && match.ffa) wer = TEXTE.duGewinnst;
     else if (sieger >= 0 && match.ffa) {
       wer = TEXTE.gewinnt(
-        nameVon(
+        app.spieler.name(
           tanks.find((t) => t.team === sieger)!,
           tanks.length,
         ),
       );
-    } else if (sieger >= 0) wer = TEXTE.gewinnt(TEXTE.teams[sieger] ?? '');
+    } else if (sieger >= 0) wer = TEXTE.gewinnt(teamName(app, sieger));
     const stufe = app.art === 'schnell' ? TEXTE.botStufen[app.stufe] : undefined;
 
     // Spalten nach Platzierung der Teams, im Team nach id; wer aufgibt, landet hinten
     let platzierung = statistik.platzierung();
-    if (app.aufgegeben) platzierung = [...platzierung.filter((t) => t !== 0), 0];
+    if (app.aufgegeben) platzierung = [...platzierung.filter((t) => t !== meins), meins];
     const platz = (t: Tank): number => platzierung.indexOf(t.team) + 1;
     const reihe = [...tanks].sort((a, b) => platz(a) - platz(b) || a.id - b.id);
     const werte = (f: (t: Tank) => number | string): (number | string)[] => reihe.map(f);
@@ -256,8 +277,8 @@ export class MatchAnsicht {
         farbe,
         zeile: [wer, TEXTE.ergebnisZeile(match.round, stufe)].filter((x) => x).join(' · '),
         spalten: reihe.map((t) => ({
-          name: nameVon(t, tanks.length, training),
-          farbe: PANZER_FARBEN[seiteVon(t)],
+          name: app.spieler.name(t, tanks.length, training),
+          farbe: PANZER_FARBEN[app.spieler.seite(t)],
         })),
         tabelle: [
           { name: TEXTE.platz, werte: werte((t) => `${platz(t)}.`) },
@@ -283,24 +304,31 @@ export class MatchAnsicht {
 /** Der Panzer, dessen Werte Leiste und Treibstoff zeigen: deiner, wenn du dran bist, sonst der am Zug. */
 export function fokusPanzer(app: App): Tank {
   const m = app.match;
-  const ich = m.world.tank(MENSCH);
-  if (ich && ich.hp > 0 && m.active.includes(MENSCH)) return ich;
+  const ich = m.world.tank(app.spieler.lokal);
+  if (ich && ich.hp > 0 && m.active.includes(ich.id)) return ich;
   return m.currentTank();
+}
+
+/** Name eines Teams: offline „DEIN TEAM“ für Team 0, online nach dem Buchstaben. */
+function teamName(app: App, team: number): string {
+  if (app.art === 'online') return TEXTE.teamsOnline[team] ?? '';
+  return TEXTE.teams[team] ?? '';
 }
 
 /** Wer ist dran? Text und Farbe für die Anzeige oben in der Mitte. */
 function zugText(app: App): { text: string; farbe: string } {
   const m = app.match;
   const dran = m.currentTank();
-  const farbe = PANZER_FARBEN[seiteVon(dran)];
-  if (m.isActive(MENSCH)) return { text: TEXTE.duBistDran, farbe: PANZER_FARBEN.self };
-  if (m.phase === 'plan' && m.isLocked(MENSCH)) {
+  const lokal = app.spieler.lokal;
+  const farbe = PANZER_FARBEN[app.spieler.seite(dran)];
+  if (m.isActive(lokal)) return { text: TEXTE.duBistDran, farbe: PANZER_FARBEN.self };
+  if (m.phase === 'plan' && m.isLocked(lokal)) {
     return { text: TEXTE.warteAufAndere, farbe: PANZER_FARBEN.self };
   }
   if (m.turnMode === 'gleichzeitig') {
     if (m.ffa) return { text: TEXTE.alleZielen, farbe: NEON.cyan };
-    return { text: TEXTE.istDran(TEXTE.teams[dran.team] ?? ''), farbe };
+    return { text: TEXTE.istDran(teamName(app, dran.team)), farbe };
   }
-  if (dran.id === MENSCH) return { text: TEXTE.duBistDran, farbe };
-  return { text: TEXTE.istDran(nameVon(dran, m.world.tanks.length)), farbe };
+  if (dran.id === lokal) return { text: TEXTE.duBistDran, farbe };
+  return { text: TEXTE.istDran(app.spieler.name(dran, m.world.tanks.length)), farbe };
 }

@@ -13,7 +13,6 @@ import { WORLD_W } from '../sim/terrain';
 import { waffenListe } from '../sim/vorrat';
 import { weapon } from '../sim/weapons';
 import type { App } from './app';
-import { MENSCH, seiteVon } from './spieler';
 
 export const PANEL_LAYOUT = panelLayout(WORLD_W, TEXTE.items.length);
 
@@ -41,10 +40,10 @@ export class LeistenAnsicht {
       maxRuestung: fokus.maxArmor,
       treibstoff: Math.round((100 * fokus.fuel) / FUEL_MAX),
       // die Leiste des Gegners bleibt zu, nur deine klappt auf
-      offen: fokus.id === MENSCH ? spieler.leisteOffen : null,
+      offen: fokus.id === spieler.lokal ? spieler.leisteOffen : null,
       waffeName: platz ? weapon(platz.id).name : TEXTE.keineWaffen,
       waffeAnzahl: !platz ? '' : platz.anzahl === 0 ? '∞' : `×${platz.anzahl}`,
-      farbe: PANZER_FARBEN[seiteVon(fokus)],
+      farbe: PANZER_FARBEN[spieler.seite(fokus)],
       itemNamen: TEXTE.items,
       itemAnzahl: fokus.items,
       itemTasten: TEXTE.itemTasten,
@@ -79,7 +78,7 @@ export class LeistenAnsicht {
   /** Item Radar: Flugbahn des nächsten Schusses vorab zeichnen (nur im Planen, nur für dich). */
   private radar(c: CanvasRenderingContext2D, app: App, fokus: Tank): void {
     const { match, spieler } = app;
-    if (!fokus.radar || match.phase !== 'plan' || fokus.id !== MENSCH) return;
+    if (!fokus.radar || match.phase !== 'plan' || fokus.id !== spieler.lokal) return;
     const z = spieler.zielVon(fokus.id);
     const probe: Tank = {
       ...fokus,

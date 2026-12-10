@@ -13,29 +13,55 @@ import type { PunkteZeile } from '../render/punkte';
 import { SPALTEN, ZEILEN_MAX, scrollBegrenzen } from '../render/waffenRaster';
 import { PANZER_FARBEN, type PanzerAnsicht } from '../render/tank';
 
-/** Wer einen Panzer steuert: ein Mensch an Maus und Tastatur oder ein Bot. */
-export type Steuerer = { art: 'mensch' } | { art: 'bot'; bot: BotPlayer };
+/**
+ * Wer einen Panzer steuert: der Mensch an diesem Browser (Maus und Tastatur), ein Bot oder ein
+ * Mensch an einem anderen Browser (fern: keine lokale Eingabe, seine Eingaben kommen übers Netz).
+ */
+export type Steuerer = { art: 'mensch' } | { art: 'bot'; bot: BotPlayer } | { art: 'fern' };
 
 /** Index des Items Sprung in ITEM_ARTEN. */
 const SPRUNG = ITEM_ARTEN.indexOf('sprung');
 
-/** Der Mensch spielt immer Panzer 0 (Team 0). */
+/** Offline spielt der Mensch Panzer 0 (Team 0); online ist der lokale Panzer Spieler.lokal. */
 export const MENSCH = 0;
+
+/** Wer der lokale Panzer ist (id und Team), für Farbe und Namen. */
+export interface Ich {
+  id: number;
+  team: number;
+}
+const OFFLINE_ICH: Ich = { id: MENSCH, team: 0 };
+
+/** Namen aus der Lobby (online) und welcher Panzer lokal ist. */
+export interface NamenKontext {
+  lokal: number;
+  namen?: ReadonlyMap<number, string>;
+}
 
 /** Voreingestelltes Ziel (Winkel in Grad, Kraft in Prozent): links 52°, rechts 128°, zur Mitte hin. */
 export function startZiel(t: Tank): Zielwerte {
   return t.x / FP_ONE < WORLD_W / 2 ? { winkel: 52, kraft: 70 } : { winkel: 128, kraft: 70 };
 }
 
-/** Seite für die Farbe: du blau, dein Team hellblau, Gegner rot. */
-export function seiteVon(t: Tank): PanzerAnsicht['seite'] {
-  if (t.id === MENSCH) return 'self';
-  return t.team === 0 ? 'team' : 'enemy';
+/** Seite für die Farbe: du blau, dein Team hellblau, Gegner rot (ich = der lokale Panzer). */
+export function seiteVon(t: Tank, ich: Ich = OFFLINE_ICH): PanzerAnsicht['seite'] {
+  if (t.id === ich.id) return 'self';
+  return t.team === ich.team ? 'team' : 'enemy';
 }
 
-/** Name über dem Panzer: DU, BOT 1, BOT 2 …; im 1 gegen 1 nur BOT. */
-export function nameVon(t: Tank, anzahl: number, training = false): string {
-  if (t.id === MENSCH) return TEXTE.du;
+/**
+ * Name über dem Panzer: DU, BOT 1, BOT 2 …; im 1 gegen 1 nur BOT. Mit Namen aus der Lobby
+ * (online) zeigen alle außer dir ihren Namen.
+ */
+export function nameVon(
+  t: Tank,
+  anzahl: number,
+  training = false,
+  k: NamenKontext = { lokal: MENSCH },
+): string {
+  if (t.id === k.lokal) return TEXTE.du;
+  const lobbyName = k.namen?.get(t.id);
+  if (lobbyName) return lobbyName;
   if (training) return anzahl === 2 ? TEXTE.derDummy : TEXTE.dummy(t.id);
   return anzahl === 2 ? TEXTE.derBot : TEXTE.bot(t.id);
 }
@@ -68,19 +94,43 @@ export class Spieler {
   feuern = false;
   zielenAktiv = false;
 
-  /** Panzer 0 spielt der Mensch, alle anderen je ein Bot; stufeVon liefert seine Stufe. */
+  /** Namen aus der Lobby je Panzer (online); leer = DU / BOT n wie offline. */
+  readonly namen = new Map<number, string>();
+
+  /** Der lokale Panzer spielt der Mensch, alle anderen je ein Bot; stufeVon liefert seine Stufe. */
   constructor(
     private readonly match: Match,
     stufeVon: (id: number) => BotLevel,
+    /** Panzer, den dieser Browser steuert (offline 0). */
+    readonly lokal: number = MENSCH,
   ) {
     for (const t of match.world.tanks) {
       this.zuweisen(
         t.id,
-        t.id === MENSCH
+        t.id === lokal
           ? { art: 'mensch' }
           : { art: 'bot', bot: new BotPlayer(t.id, stufeVon(t.id)) },
       );
     }
+  }
+
+  /** Der lokale Panzer (id und Team) für Farben. */
+  ich(): Ich {
+    return { id: this.lokal, team: this.match.world.tank(this.lokal)?.team ?? 0 };
+  }
+  /** Namen-Kontext für nameVon. */
+  kontext(): NamenKontext {
+    return { lokal: this.lokal, namen: this.namen };
+  }
+  seite(t: Tank): PanzerAnsicht['seite'] {
+    return seiteVon(t, this.ich());
+  }
+  name(t: Tank, anzahl: number, training = false): string {
+    return nameVon(t, anzahl, training, this.kontext());
+  }
+  /** Steuert ein Bot diesen Panzer? (Nur dann zeigt die Anzeige sein Ziel.) */
+  istBot(id: number): boolean {
+    return this.steuerer.get(id)?.art === 'bot';
   }
 
   zuweisen(id: number, s: Steuerer): void {
@@ -191,7 +241,8 @@ export class Spieler {
       if (e.confirm) this.letzteZiele.set(id, { ...z });
       liste.push(e);
     }
-    if (!this.istMensch(MENSCH) || !match.isActive(MENSCH)) {
+    const ich = this.lokal;
+    if (!this.istMensch(ich) || !match.isActive(ich)) {
       this.feuern = false;
       this.itemBefehle = [];
       this.sprungBereit = false;
@@ -200,15 +251,15 @@ export class Spieler {
     const move = (this.gedrueckt.has('d') ? 1 : 0) - (this.gedrueckt.has('a') ? 1 : 0);
     const confirm = this.feuern;
     this.feuern = false;
-    const z = this.zielVon(MENSCH);
-    if (confirm) this.letzteZiele.set(MENSCH, { ...z });
+    const z = this.zielVon(ich);
+    if (confirm) this.letzteZiele.set(ich, { ...z });
     const befehl = this.itemBefehle.shift();
     liste.push({
-      tankId: MENSCH,
+      tankId: ich,
       move,
       angle: Math.round(z.winkel * 10),
       power: z.kraft,
-      weaponId: this.waffeSichern(match.world.tank(MENSCH)!),
+      weaponId: this.waffeSichern(match.world.tank(ich)!),
       confirm,
       item: befehl?.item,
       itemX: befehl?.x,
@@ -218,17 +269,24 @@ export class Spieler {
   }
 }
 
+/** Rohre zeigen von Anfang an so, wie der Zielkreis voreingestellt ist. */
+export function rohreAusrichten(m: Match): Match {
+  for (const t of m.world.tanks) t.angle = Math.round(startZiel(t).winkel * 10);
+  return m;
+}
+
 /** Punktestand für die Anzeige im Match: alle Panzer (im Training nur du), höchste Punkte zuerst. */
-export function punkteZeilen(match: Match): PunkteZeile[] {
+export function punkteZeilen(match: Match, spieler?: Spieler): PunkteZeile[] {
+  const ich = spieler?.lokal ?? MENSCH;
   const tanks = match.world.tanks;
   // im Training schießt nur der Mensch, die Dummys stünden immer bei 0
   const training = match.modus === 'training';
   return tanks
-    .filter((t) => !training || t.id === MENSCH)
+    .filter((t) => !training || t.id === ich)
     .map((t) => ({
-      name: nameVon(t, tanks.length, training),
+      name: spieler ? spieler.name(t, tanks.length, training) : nameVon(t, tanks.length, training),
       punkte: match.world.modus.punkte[t.id] ?? 0,
-      farbe: PANZER_FARBEN[seiteVon(t)],
+      farbe: PANZER_FARBEN[spieler ? spieler.seite(t) : seiteVon(t)],
       juggernaut: match.world.modus.juggernaut === t.id,
     }))
     .sort((a, b) => b.punkte - a.punkte);

@@ -6,12 +6,19 @@ import { type Knopf, abdunkeln, abgeschraegt, leuchtText, sperrung, zeichneKnopf
 import { NEON } from './neon';
 import type { Feld } from './panel';
 import { PANZER_FARBEN } from './tank';
-import { LINKS, RECHTS, SCHRIFT, ZEILE_H, type CreatorLayout } from './creatorLayout';
+import {
+  LINKS,
+  RECHTS,
+  SCHRIFT,
+  ZEILE_H,
+  type CreatorLayout,
+  type WertZeile,
+} from './creatorLayout';
 export { creatorLayout, type BotZeile, type CreatorLayout, type WertZeile } from './creatorLayout';
 
 // ---------- Zeichnen ----------
 
-function text(
+export function text(
   c: CanvasRenderingContext2D,
   t: string,
   x: number,
@@ -32,12 +39,12 @@ function text(
   c.restore();
 }
 
-function mitte(f: Feld): number {
+export function mitte(f: Feld): number {
   return f.x + f.b / 2;
 }
 
 /** Ausgegrauter Knopf (SPIELEN ohne gültiges Match). */
-function zeichneGedimmt(c: CanvasRenderingContext2D, k: Knopf): void {
+export function zeichneGedimmt(c: CanvasRenderingContext2D, k: Knopf): void {
   c.save();
   c.fillStyle = 'rgba(2, 3, 10, 0.7)';
   abgeschraegt(c, k.feld, 10);
@@ -56,6 +63,24 @@ function zeichneRahmen(c: CanvasRenderingContext2D, f: Feld, alpha: number): voi
   c.lineWidth = 1;
   c.strokeRect(f.x, f.y, f.b, f.h);
   c.restore();
+}
+
+/** Die Einstellungszeilen (auch in der Lobby): Beschriftung und Wert im Rahmen. */
+export function zeichneZeilen(c: CanvasRenderingContext2D, zeilen: readonly WertZeile[]): void {
+  for (const z of zeilen) {
+    const my = z.y + z.h / 2;
+    text(c, z.label, z.x, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
+    zeichneRahmen(c, z.wertFeld, z.aus ? 0.12 : 0.3);
+    text(
+      c,
+      z.wert,
+      mitte(z.wertFeld),
+      my,
+      z.wert.length > 24 ? 12 : z.wert.length > 17 ? 14 : 18,
+      z.aus ? '#6a7085' : '#ffffff',
+      'center',
+    );
+  }
 }
 
 export function zeichneCreator(
@@ -77,20 +102,7 @@ export function zeichneCreator(
   text(c, T.kopfTeilnehmer, RECHTS, 150, 13, NEON.cyan, 'left', 0.85);
   text(c, T.kopfObjekte, RECHTS, 584, 13, NEON.violett, 'left', 0.85);
 
-  for (const z of l.zeilen) {
-    const my = z.y + z.h / 2;
-    text(c, z.label, z.x, my, 16, '#dfe6f5', 'left', z.aus ? 0.35 : 0.9);
-    zeichneRahmen(c, z.wertFeld, z.aus ? 0.12 : 0.3);
-    text(
-      c,
-      z.wert,
-      mitte(z.wertFeld),
-      my,
-      z.wert.length > 24 ? 12 : z.wert.length > 17 ? 14 : 18,
-      z.aus ? '#6a7085' : '#ffffff',
-      'center',
-    );
-  }
+  zeichneZeilen(c, l.zeilen);
 
   // du
   const duY = l.du.y + ZEILE_H / 2;

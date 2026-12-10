@@ -103,7 +103,8 @@ export class Creator {
     zeichneCreator(c, creatorLayout(this.e), hover);
   }
 
-  private aendere(id: string): void {
+  /** Eine Änderung aus einem Knopf (z. B. „wind:+“) auf die Einstellungen anwenden. */
+  aendere(id: string): void {
     const e = this.e;
     if (id === 'bot+') {
       if (e.bots.length < MAX_TANKS - 1) e.bots.push({ team: 1, stufe: 'mittel' });

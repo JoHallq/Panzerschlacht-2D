@@ -213,7 +213,11 @@ export function mapWahl(e: Einstellungen, wurf: number): MapWahl {
 
 /** Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map. */
 export function matchAus(e: Einstellungen, wurf: number): Match {
-  const teams = teamsDerPanzer(e);
+  return matchAusTeams(e, teamsDerPanzer(e), wurf);
+}
+
+/** Wie matchAus, aber mit eigenen Teams je Panzer (online: mehrere Menschen, jeder mit Team). */
+export function matchAusTeams(e: Einstellungen, teams: readonly number[], wurf: number): Match {
   const wahl = mapWahl(e, wurf);
   const setups = aufstellung(teams, istFfa(e) ? 'gemischt' : e.anordnung, wahl.seed).map((s) => ({
     ...s,
