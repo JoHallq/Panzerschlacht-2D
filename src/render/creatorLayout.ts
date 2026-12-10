@@ -140,7 +140,14 @@ function objektTexte(e: Einstellungen): [string, string, string, boolean?][] {
 const OBJEKT_OBEN = 600;
 const OBJEKT_SCHRITT = 46;
 
-export function creatorLayout(e: Einstellungen): CreatorLayout {
+/**
+ * Die Einstellungszeilen (links) und die Karten-Objekte (rechts unten) mit ihren ‹ › Knöpfen.
+ * Mit lesen (Gast in der Lobby) gibt es nur die Zeilen, keine Knöpfe. Auch die Lobby nutzt das.
+ */
+export function einstellungsZeilen(
+  e: Einstellungen,
+  lesen = false,
+): { zeilen: WertZeile[]; knoepfe: Knopf[] } {
   const knoepfe: Knopf[] = [];
   const wertB = 260;
   const texte = wertTexte(e);
@@ -156,10 +163,10 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     const hoehe = links ? hoeheLinks : ZEILE_H;
     const lx = links ? LINKS : RECHTS;
     const x = lx + (links ? 220 : 170);
-    if (!aus && !OHNE_PFEILE.includes(feld)) {
+    if (!lesen && !aus && !OHNE_PFEILE.includes(feld)) {
       knoepfe.push(...pfeile(feld, x, y, wertB, PFEIL_B, hoehe));
     }
-    if (feld === 'seed' && !aus) {
+    if (!lesen && feld === 'seed' && !aus) {
       const f: Feld = { x: x + 2 * PFEIL_B + wertB + 24, y, b: 100, h: hoehe };
       knoepfe.push({ id: 'map:wuerfeln', feld: f, text: T.wuerfeln });
     }
@@ -175,6 +182,11 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     };
   });
 
+  return { zeilen, knoepfe };
+}
+
+export function creatorLayout(e: Einstellungen): CreatorLayout {
+  const { zeilen, knoepfe } = einstellungsZeilen(e);
   const ffa = istFfa(e);
   const tr = e.spielart === 'training';
   const bots: BotZeile[] = e.bots.map((b, i) => {

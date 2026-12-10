@@ -51,6 +51,7 @@ describe('Menü-Knöpfe', () => {
     expect(k.map((x) => x.id)).toEqual([
       'spielen',
       'eigenes',
+      'online',
       ...BOT_LEVELS.map((l) => `stufe:${l}`),
     ]);
     pruefe(k);

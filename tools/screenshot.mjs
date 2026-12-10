@@ -16,6 +16,7 @@
  *   { "bild": "home" }                     Foto als home.png, verkleinert auf die Hälfte
  *   { "bild": "detail", "massstab": 1, "ausschnitt": [0, 780, 800, 120] }   Ausschnitt in voller Größe
  *   { "neuladen": true }                   Seite neu laden
+ *   { "adresse": "?netz=loopback" }        Seite mit Abfrage-Text neu laden (Online mit Test-Gast)
  *   { "wiederhole": 5, "schritte": [ … ] } Schritte mehrmals
  *   { "speicherLeeren": true }             localStorage leeren und neu laden
  *
@@ -164,6 +165,9 @@ async function schritt(x) {
     const datei = join(ausgabe, `${x.bild}.png`);
     writeFileSync(datei, Buffer.from(r.data, 'base64'));
     fotos.push(datei);
+  } else if (x.adresse !== undefined) {
+    await sende('Page.navigate', { url: URL_SPIEL + x.adresse }, s);
+    await schlafe(2000);
   } else if (x.neuladen) {
     await sende('Page.reload', {}, s);
     await schlafe(1500);

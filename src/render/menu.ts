@@ -4,6 +4,7 @@
  * Knöpfe sind eckig mit abgeschrägten Ecken wie der Feuer-Knopf; rund sind nur Bumper und x2.
  */
 import { TEXTE } from '../i18n/de';
+import { ONLINE_TEXTE } from '../i18n/online';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
 
@@ -167,6 +168,7 @@ function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: 
 export interface HomeLayout {
   spielen: Knopf;
   eigenes: Knopf;
+  online: Knopf;
   stufen: Knopf[];
 }
 
@@ -177,14 +179,23 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
   return {
     spielen: knopfBei(
       'spielen',
-      MITTE - 380,
+      MITTE - 476,
       318,
-      440,
+      420,
       84,
       TEXTE.spielenGegenBot,
       TEXTE.spielenTaste,
     ),
-    eigenes: knopfBei('eigenes', MITTE + 80, 318, 300, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
+    eigenes: knopfBei('eigenes', MITTE - 40, 318, 280, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
+    online: knopfBei(
+      'online',
+      MITTE + 256,
+      318,
+      220,
+      84,
+      ONLINE_TEXTE.knopfHome,
+      ONLINE_TEXTE.tasteHome,
+    ),
     stufen: stufen.map((s, i) =>
       knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
     ),
@@ -192,7 +203,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
 }
 
 export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.spielen, l.eigenes, ...l.stufen];
+  return [l.spielen, l.eigenes, l.online, ...l.stufen];
 }
 
 export function zeichneHome(
@@ -225,6 +236,7 @@ export function zeichneHome(
 
   zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
   zeichneKnopf(c, l.eigenes, { hover: hover === l.eigenes.id, groesse: 22 });
+  zeichneKnopf(c, l.online, { hover: hover === l.online.id, groesse: 22 });
 
   c.save();
   c.font = `800 13px ${SCHRIFT}`;
