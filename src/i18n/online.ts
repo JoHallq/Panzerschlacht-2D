@@ -36,7 +36,7 @@ export const ONLINE_TEXTE = {
   nameKopf: 'DEIN NAME',
   nameHinweis: 'Bis 12 Zeichen: A–Z, 0–9, Leerzeichen',
   nameHinweisWahl: 'Tippen oder anklicken zum Ändern',
-  leerzeichen: 'LEERZEICHEN',
+  leerzeichen: 'LEER',
   fertig: 'FERTIG',
   fehler: {
     nichtVerfuegbar: 'Online ist noch nicht verbunden',
