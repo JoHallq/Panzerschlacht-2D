@@ -264,7 +264,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
   - A **Verbindung** (3.1, 3.4): `src/net/peer.ts`, Transport über PeerJS; Host öffnet mit Code, Gast tritt bei, Weiterreichen beim Host, Hallo mit Versionsvergleich, Verbindungsmeldungen. Ohne Oberfläche.
   - B **Lockstep** (3.3, 3.5 Simulation): `src/net/lockstep.ts`; Eingaben mit Verzögerung austauschen, warten wenn etwas fehlt, Prüfsumme je Runde, unmögliche Eingaben erkennen, Aufgabe als Eingabe in der Simulation (`Input.aufgeben`), Getrennte nach 30 s aufgeben lassen.
   - C **Lobby und Oberfläche** (3.2, 3.6): Lobby-Logik `src/net/lobby.ts`, Bildschirme ONLINE / Lobby, Schnell-Chat, „Mensch ist Panzer 0“ verallgemeinern (lokaler Panzer, Steuerer „fern“).
-- Welle 2, parallel:
+- Welle 2 ✅ (10.12.), parallel (Umsetzung: docs/umgesetzt.md, „Etappe 3, Welle 2“; zwei echte Browser über PeerJS liefen bis ins gemeinsame Match):
   - A **Zusammenbau**: PeerJS-Fabrik, Lockstep im Spielablauf (Home bis Ergebnis), Bots nur beim Host, Wiedereinstieg über Spielstand und Eingabe-Log vom Host, Hinweise für Warten und Abbruch, Aufgeben online. Teilt `app.ts`, `eingabe.ts`, `matchAnsicht.ts`, `lockstep.ts` auf.
   - B **Lobby-Fehler und Härtetest**: teilt `lobby.ts` auf, doppeltes Hallo weg, Host lehnt bei „voll“ oder „läuft“ ab, ein einziger Code-Erzeuger, Namensfeld, Dauertest Lobby → Match → Lockstep über den Fake mit Verzögerung und 3 Teilnehmern, Skript für zwei echte Browser in `tools/`.
 - Danach: Abnahme mit dem Nutzer an zwei Geräten. Punkt 7 (Lobby-Liste, TURN) erst nach Rückfrage, er braucht ein Konto beim Anbieter.

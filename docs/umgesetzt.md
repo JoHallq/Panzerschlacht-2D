@@ -356,3 +356,29 @@ Vorbereitet vom Hauptagenten: `src/net/protokoll.ts` (Nachrichten, `NETZ_VERSION
 - Mehrere Menschen: `Spieler.lokal` (offline 0), Steuerer `fern`; Seite und Namen richten sich nach dem lokalen Panzer und den Lobby-Namen.
 - Bildschirme: Home-Knopf ONLINE (Taste O), Online-Menü mit Code-Eingabe, Lobby (Einstellungen über `einstellungsZeilen(e, lesen)`). `?netz=loopback` zeigt die Online-Bildschirme mit Test-Gast ANNA; `tools/screenshot.mjs` kann `{ "adresse": "?netz=loopback" }`.
 - Schnell-Chat: 8 Sätze in `src/i18n/online.ts`, Taste T, 1–8, Blase 3 s; offline aus.
+
+## Etappe 3, Welle 2 (10.12.)
+
+Zwei Sonnet-Agents parallel (A Zusammenbau, B Lobby-Fehler und Härtetest), zusammengeführt vom Hauptagenten.
+
+### A Zusammenbau
+- `src/ui/onlineMatch.ts` (`OnlineSpiel`): baut Match, Spieler, Statistik und Chat aus den Startdaten, gibt die lokale Eingabe je Tick per `lockstep.eingabe` ab (App ruft es 60-mal pro Sekunde). Nach `beendet` rechnet `match.step([])` aus, dann Ergebnis. `wiedereinstiegErlaubt(peer, name)`, `onlineMatchLaeuft()`.
+- `src/ui/onlineAblauf.ts`: Menü, Fabrik, Lobby, Start. Beim Start setzt der Host `transport.annahme` auf Wiederkehrer dieses Matches (sonst „läuft“).
+- `src/net/peerFabrik.ts`: echte Fabrik, PeerJS wird dynamisch geladen, `uebersetzeFehler`. Standard in `main.ts`; `?netz=loopback` nutzt `src/ui/loopbackTest.ts` (Test-Gast ANNA spielt per eigenem Lockstep mit).
+- Lockstep aufgeteilt: `lockstep.ts` (Takt), `lockstepBasis.ts`, `lockstepTrennung.ts`, `lockstepStand.ts`, `lockstepSumme.ts`, `lockstepTypen.ts`. Konstruktor `new Lockstep(match, transport, menschen, bots, { botIds, hostGnade })`: mit `botIds` rechnet nur der Host Bots, ihre Eingaben gehen als seine übers Netz. `match` kann nach Wiedereinstieg ein neues Objekt sein (`beiMatchErsetzt`).
+- Wiedereinstieg: Host hält Spielstand vom Rundenanfang (`saveMatch`) plus Eingabe-Log, schickt `stand` bei hallo eines bekannten Peers oder nach ≥ 2 s Trennung; der Gast lädt und rechnet nach (120 Ticks pro Takt). Gäste warten bis 30 s auf einen weggefallenen Host (`hostGnade`).
+- Prüfsummen je Runde (Rundenanfang und Matchende getrennt), nicht nach Reihenfolge.
+- Wartender Lockstep schickt alle 30 Takte seine Eingaben erneut, ab dem frühesten Tick, an dem ein anderer (nicht getrennter) Teilnehmer noch stehen kann (letzte Eingabe − VERZOEGERUNG). Nötig für Gäste, die nach dem Host starten (vom Hauptagenten nach Bs Dauertest ergänzt).
+- Hinweise in `src/render/hinweis.ts`, Texte `MATCH_TEXTE`: „WARTE AUF …“ (ab 0,5 s, mit Sekunden bis zur Aufgabe), „VERBINDUNG ZUM HOST WEG“, „SPIELSTAND WIRD NACHGEHOLT“, Bildschirm `'abbruch'` mit Grund und Knopf ins Menü.
+- Online-Menü im Match: Weiter und Aufgeben (`lockstep.aufgeben`), keine Pause, keine Auto-Pause bei blur.
+- Aufgeteilt: `app.ts` 269, `eingabe.ts` 229 (+ `eingabeTasten.ts`, `eingabeMaus.ts`), `matchAnsicht.ts` 244 (+ `ergebnisAnsicht.ts`, `layouts.ts`). `spieler.ts` 309.
+- Tests: `tests/netz-wiedereinstieg.test.ts`, `tests/netz-fabrik.test.ts`.
+
+### B Lobby-Fehler und Härtetest
+- Lobby aufgeteilt: `lobbyGemeinsam.ts`, `lobbyHost.ts`, `lobbyGast.ts`, `lobbyMatch.ts` (`lobby.ts` re-exportiert). Namen in `src/net/name.ts` (`bereinigeName`, `gespeicherterName`, localStorage `panzerschlacht-2d.name`).
+- Ein Handschlag: Der Transport macht hallo (Version, Name); `LobbyGast` schickt keins, `LobbyHost` liest den Namen aus dem weitergereichten hallo. `src/net/loopbackHandschlag.ts` bildet das für Loopback nach (`loopbackHost`, `loopbackGast` mit `.handschlag`); `loopbackFabrik.beitreten` braucht `takt()`.
+- Annahme-Rückruf: `Transport.annahme?: Annahme | null` (`(peer, hallo) => AbbruchGrund | null`), beim Host im Handschlag nach der Versionsprüfung gefragt, auch für Wiederkehrer; wer zuletzt setzt, gilt. `LobbyHost` setzt ihn (voll, läuft).
+- Ein Code-Erzeuger: `zufallsCode` in `code.ts` (crypto), `peer-gemeinsam.ts` re-exportiert ihn als `neuerCode`.
+- Namensfeld im Online-Menü (Stufen `wahl`/`name`, Bildschirm-Tastatur, bis 12 Zeichen), `menue.meinName()` geht an `hosten`/`beitreten`.
+- `tests/netz-dauertest.test.ts`: Lobby, Start und Lockstep mit zufälliger Verzögerung für Host und 2 Gäste, mit und ohne Startschranke, dauerhafter Ausfall eines Gastes (Aufgabe nach 30 s bei allen gleich). Hilfsfunktion `baueLockstep`.
+- `tools/zweiBrowser.mjs`: zwei Edge-Kontexte über echtes PeerJS (braucht Internet), Test-Hook `__panzerLobby` bei `?testhook`. Lauf am 10.12.: Code gefunden, Lobby gleich, beide im Match mit gleicher Karte und Uhr.
