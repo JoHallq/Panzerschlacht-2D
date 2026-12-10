@@ -9,6 +9,7 @@
  * (SUB_ONE), damit auch schwacher Wind ganzzahlig wirkt. Nach außen gehen nur ganze Pixel.
  */
 import { bausteineVon } from './bausteine';
+import { objekteSchritt, type Objekte } from './objekte';
 import { FP_ONE, clamp, isqrt, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
 import { TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
@@ -206,6 +207,7 @@ export function stepProjectile(
   terrain: Terrain,
   tanks: readonly Tank[],
   wind: number,
+  objekte?: Objekte,
 ): FlightResult {
   if (p.wait > 0) {
     p.wait--;
@@ -229,6 +231,10 @@ export function stepProjectile(
     const dy = Math.floor((vy * (i + 1)) / steps) - Math.floor((vy * i) / steps);
     p.x += dx;
     p.y += dy;
+    if (objekte && objekteSchritt(p, objekte, dx, dy) === 'prall') {
+      p.trail.push(subToPx(p.x), subToPx(p.y));
+      break;
+    }
     const x = subToPx(p.x);
     const y = subToPx(p.y);
 

@@ -3,6 +3,7 @@ export const CREATOR_TEXTE = {
   titel: 'EIGENES MATCH',
   kopfEinstellungen: 'EINSTELLUNGEN',
   kopfTeilnehmer: 'TEILNEHMER',
+  kopfObjekte: 'KARTEN-OBJEKTE',
   felder: {
     spielart: 'SPIELART',
     modus: 'MODUS',
@@ -15,7 +16,11 @@ export const CREATOR_TEXTE = {
     seed: 'SEED',
     mapcode: 'MAP-CODE',
     wind: 'WIND',
+    bumper: 'BUMPER',
+    felder: 'X2 / X3-FELDER',
+    portale: 'PORTALE',
   },
+  portale: { aus: 'AUS', fest: 'FEST', zufall: 'ZUFÄLLIG' },
   spielart: { normal: 'NORMAL', punkte: 'PUNKTE', juggernaut: 'JUGGERNAUT' },
   modus: { ffa: 'ALLE GEGEN ALLE', teams: 'TEAMS' },
   /** Im Juggernaut-Modus steht die Aufteilung fest. */
@@ -41,6 +46,7 @@ export const CREATOR_TEXTE = {
   zugsystem: { einzeln: 'EINZELN', gleichzeitig: 'GLEICHZEITIG' },
   anordnung: { gemischt: 'GEMISCHT', bloecke: 'IN BLÖCKEN' },
   aus: 'AUS',
+  an: 'AN',
   zufaellig: 'ZUFÄLLIG',
   seed: 'SEED',
   zuletzt: 'ZULETZT',
