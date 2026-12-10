@@ -13,6 +13,7 @@
  * Steht nur noch ein Team, ist das Match vorbei. Sonst kommt der nächste Zug.
  * Eine Runde ist um, wenn jeder lebende Panzer einmal dran war; dann gibt es neuen Wind.
  */
+import { gibAuf } from './aufgeben';
 import { Hasher } from './hash';
 import { matchRegeln, naechstesTeam } from './matchRegeln';
 import {
@@ -163,6 +164,19 @@ export class Match {
   /** Ein Tick. Eingaben zählen nur in der Planungsphase und nur von aktiven Panzern. */
   step(inputs: readonly Input[] = []): void {
     const w = this.world;
+    if (this.phase !== 'over') {
+      const weg = gibAuf(w, inputs);
+      if (weg.length > 0) this.locked = this.locked.filter((l) => !weg.includes(l.tankId));
+      // der Juggernaut gibt auf: der Zug endet sofort, damit ein neuer Juggernaut bestimmt wird
+      if (
+        this.phase === 'plan' &&
+        weg.includes(w.modus.juggernaut) &&
+        this.modus === 'juggernaut'
+      ) {
+        feuereEingeloggte(w, this.locked);
+        this.startResolve();
+      }
+    }
     if (this.phase === 'plan') {
       if (this.turnMode === 'gleichzeitig') this.planTogether(inputs);
       else this.planSingle(inputs);
@@ -194,7 +208,7 @@ export class Match {
     w.step(inputs.filter((i) => i.tankId === this.current));
     // auch ein Schuss, der noch im selben Tick aufschlägt (z. B. direkt in den Boden), beendet den Zug
     if (w.shotsFired > shots) this.startResolve();
-    else if (--this.timer <= 0) this.startResolve();
+    else if (--this.timer <= 0 || w.tank(this.current)!.hp <= 0) this.startResolve(); // Zeit um oder aufgegeben
   }
 
   private planTogether(inputs: readonly Input[]): void {

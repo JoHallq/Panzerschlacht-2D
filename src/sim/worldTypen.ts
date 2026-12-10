@@ -21,6 +21,8 @@ export interface Input {
   item?: number;
   itemX?: number;
   itemY?: number;
+  /** Aufgeben: der Panzer ist sofort zerstört, auch wenn er nicht dran ist (3.5). */
+  aufgeben?: boolean;
 }
 
 export interface TankSetup {
