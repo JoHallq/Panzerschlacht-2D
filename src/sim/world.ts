@@ -3,6 +3,7 @@
  * deterministisch den nächsten Zustand. 60 Ticks pro Sekunde.
  */
 import { ANGLE_FULL, clamp } from './fixed';
+import type { Cause, Input, TankSetup, WorldObserver } from './worldTypen';
 import { Hasher } from './hash';
 import {
   WIND_MAX,
@@ -43,45 +44,7 @@ export const EXPLOSION_TICKS = 40;
 /** So lange leuchtet die Randwand nach einem Abpraller, in Ticks. */
 export const WALL_FLASH_TICKS = 45;
 
-/** Eingabe eines Spielers für einen Tick. Andere Eingaben gibt es nicht. */
-export interface Input {
-  tankId: number;
-  /** -1 links, 0 stehen, 1 rechts. */
-  move: number;
-  /** Zielwinkel in Zehntelgrad, 0 bis 3599. */
-  angle: number;
-  /** Kraft 0 bis 100. */
-  power: number;
-  /** Gewählte Waffe (Index in WEAPONS). */
-  weaponId?: number;
-  /** Schuss bestätigen: feuert mit Winkel und Kraft dieses Ticks. */
-  confirm?: boolean;
-  /** Item benutzen (Index in ITEM_ARTEN, 2.11); der Sprung braucht dazu den Zielpunkt in Pixeln. */
-  item?: number;
-  itemX?: number;
-  itemY?: number;
-}
-
-export interface TankSetup {
-  team: number;
-  /** Startspalte in Pixeln. */
-  col: number;
-  /** Höchste Leben, Standard 200 (Game Creator: ×1 bis ×4). */
-  hp?: number;
-}
-
-/**
- * Wer eine Explosion verursacht hat: ein Geschoss von shooter oder die Explosion des zerstörten
- * Panzers wreck. Nur für Beobachter (Statistik), geht nicht in die Prüfsumme.
- */
-export type Cause = { shooter: number } | { wreck: number };
-
-/** Beobachtet, was in der Welt passiert. Nur für die Anzeige, nicht Teil des Zustands. */
-export interface WorldObserver {
-  shot?(tankId: number): void;
-  /** Der Panzer target hat durch die Explosion loss Leben plus Rüstung verloren. */
-  damage?(cause: Cause, target: Tank, loss: number): void;
-}
+export type { Cause, Input, TankSetup, WorldObserver } from './worldTypen';
 
 export class World {
   /** Beobachter, z. B. die Statistik. Wird nicht gespeichert und geht nicht in die Prüfsumme. */

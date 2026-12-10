@@ -14,8 +14,8 @@
  * Eine Runde ist um, wenn jeder lebende Panzer einmal dran war; dann gibt es neuen Wind.
  */
 import { Hasher } from './hash';
+import { matchRegeln, naechstesTeam } from './matchRegeln';
 import {
-  STANDARD_PUNKTE_RUNDEN,
   JUGGERNAUT_WAFFEN_FAKTOR,
   juggernautNachZug,
   naechsterImJuggernaut,
@@ -25,8 +25,9 @@ import {
   type SpielModus,
 } from './modus';
 import { objekteNeueRunde } from './objektePlatz';
-import { WIND_MAX, type Blast } from './projectile';
-import { hatWaffe, nachschub, verteileStart, type WaffenPool } from './vorrat';
+import type { Blast } from './projectile';
+import { feuereEingeloggte, planeGleichzeitig } from './gleichzeitig';
+import { nachschub, verteileStart, type WaffenPool } from './vorrat';
 import type { LockedShot, MatchOptions, MatchState, Phase, TurnMode } from './matchTypen';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
 import { TICKS_PER_SECOND, World, type Input, type TankSetup } from './world';
@@ -83,25 +84,17 @@ export class Match {
     options: MatchOptions = {},
     restore?: MatchState,
   ) {
-    const seconds = Math.min(40, Math.max(20, options.turnSeconds ?? 30));
-    this.turnTicks = seconds * TICKS_PER_SECOND;
-    this.windMax = options.windMax ?? WIND_MAX;
-    this.modus = options.modus ?? 'normal';
-    const training = this.modus === 'training';
-    // Training: alle Waffen unbegrenzt
-    this.waffen = training ? 'alle' : (options.waffen ?? null);
+    const r = matchRegeln(world, options);
+    this.turnTicks = r.turnTicks;
+    this.windMax = r.windMax;
+    this.modus = r.modus;
+    this.waffen = r.waffen;
+    this.turnMode = r.turnMode;
+    this.roundLimit = r.roundLimit;
+    this.teams = r.teams;
+    this.ffa = r.ffa;
     world.modus.art = this.modus;
-    // Juggernaut: Jäger ziehen einzeln nacheinander; Spielarten brauchen ein Rundenlimit
-    this.turnMode =
-      this.modus === 'juggernaut' || training ? 'einzeln' : (options.turnMode ?? 'einzeln');
-    const limit = Math.max(0, options.roundLimit ?? 0);
-    this.roundLimit = training
-      ? 0
-      : this.modus !== 'normal' && limit === 0
-        ? STANDARD_PUNKTE_RUNDEN
-        : limit;
-    this.teams = [...new Set(world.tanks.map((t) => t.team))].sort((a, b) => a - b);
-    this.ffa = this.modus === 'juggernaut' || training || this.teams.length === world.tanks.length;
+    const training = this.modus === 'training';
     this.timer = this.turnTicks;
     if (restore) {
       this.phase = restore.phase;
@@ -205,31 +198,11 @@ export class Match {
   }
 
   private planTogether(inputs: readonly Input[]): void {
-    const mine = inputs.filter((i) => this.isActive(i.tankId));
-    this.world.step(mine.map((i) => ({ ...i, confirm: false })));
-    for (const i of mine) {
-      const t = this.world.tank(i.tankId)!;
-      if (i.confirm && t.hp > 0 && !this.isLocked(t.id) && hatWaffe(t, t.weapon)) {
-        this.locked.push({ tankId: t.id, angle: t.angle, power: t.power, weapon: t.weapon });
-      }
-    }
-    const allLocked = this.active.every(
-      (id) => this.isLocked(id) || !(this.world.tank(id)!.hp > 0),
-    );
-    if (allLocked || --this.timer <= 0) {
-      this.fireLocked();
+    const aktiv = (id: number): boolean => this.isActive(id);
+    const alle = planeGleichzeitig(this.world, this.active, this.locked, inputs, aktiv);
+    if (alle || --this.timer <= 0) {
+      feuereEingeloggte(this.world, this.locked);
       this.startResolve();
-    }
-  }
-
-  /** Alle eingeloggten Schüsse zugleich abfeuern, in id-Reihenfolge. */
-  private fireLocked(): void {
-    for (const l of [...this.locked].sort((a, b) => a.tankId - b.tankId)) {
-      const t = this.world.tank(l.tankId)!;
-      t.angle = l.angle;
-      t.power = l.power;
-      t.weapon = l.weapon;
-      this.world.shoot(t, true);
     }
   }
 
@@ -267,7 +240,7 @@ export class Match {
       ? this.world.tank(TRAINING_SPIELER)
       : jug
         ? naechsterImJuggernaut(this.world, this.jaegerZuege, this.lastJaeger)
-        : this.naechstesTeam();
+        : naechstesTeam(this.world, this.teams, this.current, this.lastOfTeam);
     if (!next) return;
     // Im Juggernaut-Modus zählt eine Runde, wenn alle Jäger dran waren (er selbst kommt öfter);
     // im Training ist jeder Zug eine neue Runde (die Dummys sind nie dran)
@@ -287,19 +260,6 @@ export class Match {
       nachschub(this.world.tanks, this.world.rng, this.round, (id) => this.waffenFaktor(id));
     }
     this.beginTurn(next);
-  }
-
-  /** Das nächste Team mit lebenden Panzern, darin der nächste nach dem, der zuletzt dran war. */
-  private naechstesTeam(): Tank | undefined {
-    const start = this.teams.indexOf(this.world.tank(this.current)!.team);
-    for (let k = 1; k <= this.teams.length; k++) {
-      const tm = this.teams[(start + k) % this.teams.length]!;
-      const members = this.alive().filter((t) => t.team === tm);
-      if (members.length === 0) continue;
-      const last = this.lastOfTeam.get(tm) ?? -1;
-      return members.find((t) => t.id > last) ?? members[0];
-    }
-    return undefined;
   }
 
   private beginTurn(first: Tank): void {

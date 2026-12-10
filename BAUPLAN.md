@@ -228,7 +228,7 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.10 x2- und x3-Felder ✅
 ### 2.13 Portale ✅
 - Welle 2, Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 2“. Von 2.11 sind die Items fertig, die Kisten offen.
-- Noch offen aus Welle 2: Zu lang sind `src/sim/turn.ts` (368 Zeilen, Typen schon ausgelagert), `projectile.ts` (361), `render/creator.ts` (350), `world.ts` (324), `render/panel.ts` (321). Vor Welle 3 aufteilen.
+- Lange Dateien aufgeteilt (10.12.): `matchRegeln.ts` und `gleichzeitig.ts` aus `turn.ts`, `treffer.ts` aus `projectile.ts`, `worldTypen.ts` aus `world.ts`, `creatorLayout.ts` und `panelLayout.ts` aus `render/creator.ts` und `render/panel.ts`. Die alten Dateien exportieren alles weiter, Importe bleiben gültig.
 
 ### Nachbesserungen nach Welle 2 ✅ (10.12.)
 - Map-Objekte je eine Runde mit neuen Chancen, Spielart Training gegen Dummys, Schadenszahlen, Leiste mit Treibstoff unten und aufklappbaren Knöpfen WAFFE und ITEMS. Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Nachbesserungen nach Welle 2“.

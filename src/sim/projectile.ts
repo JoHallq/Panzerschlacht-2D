@@ -10,12 +10,13 @@
  */
 import { bausteineVon } from './bausteine';
 import { objekteSchritt, type Objekte } from './objekte';
-import { FP_ONE, clamp, isqrt, mulCos, mulSin, toFp } from './fixed';
+import { FP_ONE, clamp, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
 import { schildPrallAb } from './schild';
-import { TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
+import type { Tank } from './tank';
 import type { Terrain } from './terrain';
 import type { BodenErgebnis } from './bausteine';
+import { inHitbox, surfaceNormal, wallTop } from './treffer';
 import { FAR_DISTANCE, weapon, type TerrainEffect, type WeaponDef } from './weapons';
 
 export const SUB_ONE = 4096;
@@ -27,8 +28,6 @@ export const SPEED_PER_POWER = 516;
 export const WIND_ACCEL = 1;
 /** Höchste Windstärke (Betrag). Später im Game Creator einstellbar. */
 export const WIND_MAX = 20;
-/** So weit reicht die unsichtbare Abprallwand über das Gelände am Rand, in Pixeln. */
-export const WALL_ABOVE = 140;
 /** Nach so vielen Ticks verschwindet ein Geschoss spätestens (20 s). */
 export const MAX_FLIGHT = 1200;
 /** Beim Abprallen bleibt so viel Tempo übrig (Zähler/Nenner). */
@@ -37,13 +36,21 @@ const BOUNCE_KEEP_DEN = 5;
 /** Die Spur bekommt alle so viele Ticks einen Punkt. */
 const TRAIL_EVERY = 2;
 
+export {
+  HITBOX_H,
+  HITBOX_HALF_W,
+  WALL_ABOVE,
+  damageAt,
+  distanceToTank,
+  explode,
+  inHitbox,
+  surfaceNormal,
+  wallTop,
+} from './treffer';
+
 /** Abstand vom Fuß zum Drehpunkt des Rohrs (12,6 px) und Rohrlänge, Festkomma. Passt zu render/tank.ts. */
 export const TURRET_HEIGHT = 3226;
 export const BARREL_LENGTH = toFp(15);
-/** Trefferfläche des Panzers um den Fuß, in Pixeln. */
-export const HITBOX_HALF_W = TANK_HALF_W - 1;
-export const HITBOX_H = 15;
-
 /** Wirkung einer Explosion: Radius, Schaden für jeden Panzer im Radius, Geländewirkung. */
 export interface Blast {
   radius: number;
@@ -150,38 +157,6 @@ export function fire(t: Tank, w: WeaponDef): Projectile[] {
 
 function subToPx(v: number): number {
   return Math.floor(v / SUB_ONE);
-}
-
-/** Liegt das Pixel (x, y) in der Trefferfläche des Panzers? */
-export function inHitbox(t: Tank, x: number, y: number): boolean {
-  const col = tankCol(t);
-  const foot = tankFoot(t);
-  return x >= col - HITBOX_HALF_W && x <= col + HITBOX_HALF_W && y >= foot - HITBOX_H && y < foot;
-}
-
-/** Oberkante der Abprallwand am Rand der Seite side (-1 links, 1 rechts), in Pixeln. */
-export function wallTop(terrain: Terrain, side: number): number {
-  return terrain.surfaceY(side < 0 ? 0 : terrain.width - 1) - WALL_ABOVE;
-}
-
-/**
- * Richtung weg vom Boden an (x, y), aus den festen Pixeln ringsum (ganzzahlig, nicht normiert).
- * Ohne erkennbare Richtung zeigt sie nach oben.
- */
-export function surfaceNormal(terrain: Terrain, x: number, y: number): { nx: number; ny: number } {
-  let nx = 0;
-  let ny = 0;
-  for (let dy = -3; dy <= 3; dy++) {
-    for (let dx = -3; dx <= 3; dx++) {
-      if (dx * dx + dy * dy > 9) continue;
-      if (terrain.isSolid(x + dx, y + dy)) {
-        nx -= dx;
-        ny -= dy;
-      }
-    }
-  }
-  if (nx === 0 && ny === 0) return { nx: 0, ny: -1 };
-  return { nx, ny };
 }
 
 /** Spiegelt die Geschwindigkeit an der Bodennormale und bremst sie. */
@@ -308,42 +283,6 @@ export function impactDamage(p: Projectile, x: number): number {
   if (p.damageFar === p.damage) return p.damage;
   const d = Math.min(Math.abs(x - p.startX), FAR_DISTANCE);
   return p.damage + Math.floor(((p.damageFar - p.damage) * d) / FAR_DISTANCE);
-}
-
-/** Kürzester Abstand vom Punkt (x, y) zur Trefferfläche des Panzers, in ganzen Pixeln. */
-export function distanceToTank(t: Tank, x: number, y: number): number {
-  const col = tankCol(t);
-  const foot = tankFoot(t);
-  const dx = Math.max(col - HITBOX_HALF_W - x, 0, x - (col + HITBOX_HALF_W));
-  const dy = Math.max(foot - HITBOX_H - y, 0, y - (foot - 1));
-  return isqrt(dx * dx + dy * dy);
-}
-
-/** Schaden: Erreicht die Explosion die Trefferfläche, gibt es den vollen Schaden, sonst keinen. */
-export function damageAt(blast: Blast, distance: number): number {
-  return distance < blast.radius ? blast.damage : 0;
-}
-
-/**
- * Explosion bei (x, y): Schaden für alle Panzer im Radius (auch den eigenen), dann Krater,
- * Hügel oder nichts, je nach Geländewirkung. Den Schaden macht hurt (World.hurt), damit es
- * nur eine Stelle gibt, an der Panzer Leben verlieren (Punkte-Modus, Statistik).
- */
-export function explode(
-  blast: Blast,
-  x: number,
-  y: number,
-  terrain: Terrain,
-  tanks: readonly Tank[],
-  hurt: (t: Tank, damage: number) => void,
-): void {
-  for (const t of tanks) {
-    if (t.hp <= 0) continue;
-    const dmg = damageAt(blast, distanceToTank(t, x, y));
-    if (dmg > 0) hurt(t, dmg);
-  }
-  if (blast.terrain === 'destroy') terrain.carve(x, y, blast.radius);
-  else if (blast.terrain === 'build') terrain.fill(x, y, blast.radius);
 }
 
 export function addProjectileToHash(p: Projectile, h: Hasher): void {
