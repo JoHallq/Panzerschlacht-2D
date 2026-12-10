@@ -25,7 +25,12 @@ function reihum(wert: number, richtung: number, n: number): number {
 }
 
 export class LobbyScreen {
-  constructor(readonly quelle: LobbyQuelle) {}
+  constructor(readonly quelle: LobbyQuelle) {
+    // Test-Hook für tools/zweiBrowser.mjs: nur mit ?testhook in der Adresse
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('testhook')) {
+      (globalThis as { __panzerLobby?: LobbyQuelle }).__panzerLobby = quelle;
+    }
+  }
 
   get code(): string {
     return this.quelle.zustand?.code ?? '';

@@ -33,6 +33,11 @@ export const ONLINE_TEXTE = {
   tasteEsc: 'ESC',
   tasteEnter: 'ENTER',
   verbinde: 'VERBINDE …',
+  nameKopf: 'DEIN NAME',
+  nameHinweis: 'Bis 12 Zeichen: A–Z, 0–9, Leerzeichen',
+  nameHinweisWahl: 'Tippen oder anklicken zum Ändern',
+  leerzeichen: 'LEER',
+  fertig: 'FERTIG',
   fehler: {
     nichtVerfuegbar: 'Online ist noch nicht verbunden',
     nichtGefunden: 'Match nicht gefunden',

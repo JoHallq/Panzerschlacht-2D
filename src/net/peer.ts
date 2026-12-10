@@ -4,12 +4,15 @@
  *
  * Ablauf: Der Host öffnet mit hosten() einen Peer mit der id `panzerschlacht-2d-<code>`, der Gast
  * ruft beitreten(code, name). Beide schicken zuerst „hallo“ (Version, Name); bei falscher Version
- * lehnt der Host ab und beitreten() wirft einen NetzFehler mit grund 'version'.
+ * lehnt der Host ab und beitreten() wirft einen NetzFehler mit grund 'version'. Das gilt auch
+ * für den Annahme-Rückruf des Hosts (Transport.annahme): 'voll', 'laeuft'. Ein leerer Name wird
+ * durch den gemerkten Namen ersetzt (name.ts).
  *
  * Verbindungsmeldungen: Fällt ein Gast weg, melden Host und Gäste beiVerbindung(gast, false);
  * kommt er mit derselben Peer-id wieder, true. Der Gast versucht bei Abbruch 30 s lang selbst,
  * sich wieder zu verbinden. Fällt der Host weg, meldet der Gast beiVerbindung(host, false).
  */
+import { gespeicherterName } from './name';
 import { GastTransport, handschlag } from './peer-gast';
 import {
   NetzFehler,
@@ -35,7 +38,15 @@ export async function hosten(
     const code = neuerCode();
     try {
       const peer = await oeffnePeer(PEER_PRAEFIX + code);
-      return { transport: new HostTransport(peer, PEER_PRAEFIX + code, name, zeiten), code };
+      return {
+        transport: new HostTransport(
+          peer,
+          PEER_PRAEFIX + code,
+          name || gespeicherterName(),
+          zeiten,
+        ),
+        code,
+      };
     } catch (e) {
       if (!(e instanceof NetzFehler) || e.typ !== 'unavailable-id') throw e;
     }
@@ -52,8 +63,9 @@ export async function beitreten(
   const peer = await oeffnePeer();
   try {
     const hostId = PEER_PRAEFIX + code.trim().toUpperCase();
-    const erg = await handschlag(peer, hostId, name, zeiten.handschlagMs);
-    return new GastTransport(peer, hostId, name, zeiten, erg);
+    const eigener = name || gespeicherterName();
+    const erg = await handschlag(peer, hostId, eigener, zeiten.handschlagMs);
+    return new GastTransport(peer, hostId, eigener, zeiten, erg);
   } catch (e) {
     peer.destroy();
     throw e;

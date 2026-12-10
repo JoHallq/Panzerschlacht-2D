@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loopbackFabrik } from '../src/net/fabrik';
 import { bereinigeCode, zufallsCode, CODE_LAENGE } from '../src/net/code';
 import { LobbyGast, LobbyHost } from '../src/net/lobby';
+import { loopbackGast, loopbackHost } from '../src/net/loopbackHandschlag';
 import { LoopbackHub } from '../src/net/transport';
 import { knopfTreffer, type Knopf } from '../src/render/menu';
 import type { Feld } from '../src/render/panel';
@@ -38,8 +39,8 @@ function lobbyMitGast(bots = 3) {
   const hub = new LoopbackHub();
   const e = standardEinstellungen();
   e.bots = Array.from({ length: bots }, (_, i) => ({ team: i % 2, stufe: 'mittel' as const }));
-  const host = new LobbyHost(hub.teilnehmer('h'), 'ABCDE', e);
-  const gast = new LobbyGast(hub.teilnehmer('g'), 'ANNA');
+  const host = new LobbyHost(loopbackHost(hub.teilnehmer('h'), 'H'), 'ABCDE', e);
+  const gast = new LobbyGast(loopbackGast(hub.teilnehmer('g'), 'ANNA'));
   for (let i = 0; i < 6; i++) hub.takt();
   return { hub, host, gast };
 }
@@ -87,10 +88,46 @@ describe('Online-Menü', () => {
     expect(m.taste('Escape')).toBe('zurueck');
   });
 
+  it('Namensfeld: Tippen, Bildschirm-Tastatur, bis 12 Zeichen, wird gemerkt', () => {
+    const speicher = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => speicher.get(k) ?? null,
+      setItem: (k: string, v: string) => void speicher.set(k, v),
+    });
+    try {
+      pruefe(onlineLayout('name').knoepfe);
+      expect(onlineLayout('name').knoepfe.filter((k) => k.id.startsWith('z:'))).toHaveLength(37);
+      const m = new OnlineMenue();
+      expect(m.name).toBe('SPIELER');
+      for (let i = 0; i < 7; i++) m.taste('Backspace');
+      for (const z of 'anna lee') m.taste(z);
+      expect(m.name).toBe('ANNA LEE');
+      expect(m.klick('name')).toBeNull();
+      expect(m.stufe).toBe('name');
+      m.klick('z:7');
+      m.klick('z: ');
+      for (let i = 0; i < 9; i++) m.klick('z:X');
+      expect(m.name).toBe('ANNA LEE7 XX');
+      expect(m.name).toHaveLength(12);
+      m.taste('Backspace');
+      m.klick('loeschen');
+      expect(m.klick('los')).toBeNull();
+      expect(m.stufe).toBe('wahl');
+      expect(m.meinName()).toBe('ANNA LEE7');
+      expect(new OnlineMenue().name).toBe('ANNA LEE7');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('die Loopback-Fabrik: Host öffnet, Gast tritt mit dem Code bei, falscher Code scheitert', async () => {
     const f = loopbackFabrik();
     const { code, transport } = await f.hosten('X');
-    const g = await f.beitreten(code, 'Y');
+    const beitritt = f.beitreten(code, 'Y');
+    f.takt?.(); // die Zeit weiterdrehen, bis der Host antwortet
+    f.takt?.();
+    f.takt?.();
+    const g = await beitritt;
     expect(g.host).toBe(transport.ich);
     await expect(f.beitreten('ZZZZZ', 'Y')).rejects.toThrow('nichtGefunden');
   });

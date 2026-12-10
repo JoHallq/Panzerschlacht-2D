@@ -6,9 +6,24 @@
  * jeder andere Gast; von ist immer der ursprüngliche Absender. Nachrichten eines Absenders kommen
  * in der Reihenfolge an, in der er sie geschickt hat.
  */
-import type { NetzNachricht } from './protokoll';
+import type { AbbruchGrund, NetzNachricht } from './protokoll';
+
+/**
+ * Entscheidet beim Host, ob ein Gast mit gültigem hallo (Version stimmt schon) aufgenommen wird:
+ * null = ja, sonst der Grund der Ablehnung ('voll', 'laeuft' ...). Wird auch für Wiederkehrer
+ * (bekannte Peer-id) gefragt.
+ */
+export type Annahme = (
+  peer: string,
+  hallo: { version: string; name: string },
+) => AbbruchGrund | null;
 
 export interface Transport {
+  /**
+   * Nur beim Host: der Handschlag fragt nach der Versionsprüfung diesen Rückruf. Wer ihn setzt
+   * (Lobby, später der Online-Match-Code), ersetzt den vorigen; null = jeder darf herein.
+   */
+  annahme?: Annahme | null;
   /** Eigene Peer-id. */
   readonly ich: string;
   /** Peer-id des Hosts (beim Host gleich ich). */

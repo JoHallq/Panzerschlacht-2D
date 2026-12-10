@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LobbyGast, LobbyHost, baueMatch, bereinigeName, startProblem } from '../src/net/lobby';
+import { loopbackGast, loopbackHost } from '../src/net/loopbackHandschlag';
 import { NETZ_VERSION } from '../src/net/protokoll';
 import { LoopbackHub } from '../src/net/transport';
 import { standardEinstellungen } from '../src/ui/einstellungen';
@@ -8,10 +9,10 @@ function aufbau(gaeste: number, bots = 3) {
   const hub = new LoopbackHub();
   const e = standardEinstellungen();
   e.bots = e.bots.slice(0, bots);
-  const host = new LobbyHost(hub.teilnehmer('h'), 'ABCDE', e);
+  const host = new LobbyHost(loopbackHost(hub.teilnehmer('h'), 'H'), 'ABCDE', e);
   const gast = Array.from(
     { length: gaeste },
-    (_, i) => new LobbyGast(hub.teilnehmer(`g${i + 1}`), ''),
+    (_, i) => new LobbyGast(loopbackGast(hub.teilnehmer(`g${i + 1}`), '')),
   );
   const takte = (n = 6): void => {
     for (let i = 0; i < n; i++) hub.takt();
@@ -37,18 +38,67 @@ describe('Lobby', () => {
     expect(z.einstellungen.bots).toHaveLength(3);
   });
 
-  it('ein neuer Gast bekommt bei vollen Bot-Plätzen einen neuen Platz, bei 8 Panzern ist Schluss', () => {
+  it('ein neuer Gast bekommt bei vollen Bot-Plätzen einen neuen Platz, bei 8 Panzern ist Schluss', async () => {
     const { host, gast, takte, hub } = aufbau(4);
     expect(host.zustand.plaetze).toHaveLength(5);
-    const mehr = Array.from({ length: 4 }, (_, i) => new LobbyGast(hub.teilnehmer(`x${i}`), ''));
+    const mehr = Array.from(
+      { length: 4 },
+      (_, i) => new LobbyGast(loopbackGast(hub.teilnehmer(`x${i}`), '')),
+    );
     takte();
     expect(host.zustand.plaetze).toHaveLength(8);
     expect(host.zustand.plaetze.every((p) => p.art === 'mensch')).toBe(true);
     expect(gast.length + mehr.length).toBe(8);
-    const zuviel = new LobbyGast(hub.teilnehmer('zuviel'), '');
+    const zuviel = loopbackGast(hub.teilnehmer('zuviel'), '');
+    const fehler = zuviel.handschlag.catch((e: unknown) => e);
     takte();
-    expect(zuviel.abgelehnt).toBe('voll');
+    expect(await fehler).toMatchObject({ name: 'NetzFehler', grund: 'voll' });
     expect(host.zustand.plaetze).toHaveLength(8);
+  });
+
+  it('läuft das Match schon, wird ein neuer Gast abgelehnt; Wiederkehrer sind bei laufendem Match auch zu spät', async () => {
+    const { hub, host, gast, takte } = aufbau(1);
+    gast[0]!.wunsch({ bereit: true });
+    takte();
+    expect(host.start(3)).not.toBeNull();
+    const spaet = loopbackGast(hub.teilnehmer('spaet'), 'SPÄT');
+    const fehler = spaet.handschlag.catch((e: unknown) => e);
+    takte();
+    expect(await fehler).toMatchObject({ grund: 'laeuft' });
+    expect(host.zustand.plaetze.some((p) => p.peer === 'spaet')).toBe(false);
+  });
+
+  it('der Annahme-Rückruf lässt sich austauschen (z. B. Wiedereinstieg nach dem Start)', async () => {
+    const hub = new LoopbackHub();
+    const t = loopbackHost(hub.teilnehmer('h'), 'H');
+    t.annahme = (peer, hallo) => (hallo.name === 'NEIN' ? 'voll' : peer === 'x' ? 'laeuft' : null);
+    const nein = loopbackGast(hub.teilnehmer('a'), 'NEIN');
+    const x = loopbackGast(hub.teilnehmer('x'), 'X');
+    const ja = loopbackGast(hub.teilnehmer('b'), 'JA');
+    const fehler = [nein, x].map((g) => g.handschlag.catch((e: unknown) => e));
+    for (let i = 0; i < 4; i++) hub.takt();
+    expect(await fehler[0]).toMatchObject({ grund: 'voll' });
+    expect(await fehler[1]).toMatchObject({ grund: 'laeuft' });
+    await ja.handschlag;
+    expect(t.peers()).toEqual(['b']);
+  });
+
+  it('der Name aus dem hallo steht im Platz; „SPIELER“ wird nummeriert', () => {
+    const hub = new LoopbackHub();
+    const host = new LobbyHost(
+      loopbackHost(hub.teilnehmer('h'), 'H'),
+      'ABCDE',
+      standardEinstellungen(),
+      'otto',
+    );
+    new LobbyGast(loopbackGast(hub.teilnehmer('g1'), 'anna'));
+    new LobbyGast(loopbackGast(hub.teilnehmer('g2'), 'SPIELER'));
+    for (let i = 0; i < 6; i++) hub.takt();
+    expect(host.zustand.plaetze.slice(0, 3).map((p) => p.name)).toEqual([
+      'OTTO',
+      'ANNA',
+      'SPIELER 1',
+    ]);
   });
 
   it('falsche Version wird abgelehnt', () => {

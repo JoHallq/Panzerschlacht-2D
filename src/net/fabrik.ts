@@ -4,7 +4,9 @@
  * Ausprobieren und eine, die „noch nicht verbunden“ meldet.
  */
 import { CODE_LAENGE, peerIdVon, zufallsCode } from './code';
-import { LobbyGast } from './lobby';
+import { LobbyGast } from './lobbyGast';
+import { loopbackGast, loopbackHost } from './loopbackHandschlag';
+import { gespeicherterName } from './name';
 import { LoopbackHub, type Transport } from './transport';
 
 export interface NetzFabrik {
@@ -40,24 +42,32 @@ export function loopbackFabrik(opt: LoopbackOptionen = {}): NetzFabrik {
       const code = zufallsCode();
       const hub = opt.hub?.() ?? new LoopbackHub();
       hubs.set(code, hub);
-      const transport = hub.teilnehmer(peerIdVon(code));
+      const transport = loopbackHost(hub.teilnehmer(peerIdVon(code)), name || gespeicherterName());
       // Test-Gäste kommen kurz nach dem Öffnen dazu
       for (const g of opt.testGaeste ?? []) {
-        const gt = hub.teilnehmer(`${peerIdVon(code)}-gast-${gaeste++}`);
-        const gast = new LobbyGast(gt, g);
+        const gt = loopbackGast(hub.teilnehmer(`${peerIdVon(code)}-gast-${gaeste++}`), g);
+        const gast = new LobbyGast(gt);
         gast.beiAenderung(() => {
           if (gast.meinPlatz() && !gast.istBereit() && !gast.startDaten)
             gast.wunsch({ bereit: true });
         });
       }
-      void name;
       return Promise.resolve({ code, transport });
     },
-    beitreten: (code, name) => {
+    beitreten: async (code, name) => {
       const hub = hubs.get(code.toUpperCase());
-      if (!hub || code.length !== CODE_LAENGE) return Promise.reject(new Error('nichtGefunden'));
-      void name;
-      return Promise.resolve(hub.teilnehmer(`${peerIdVon(code)}-gast-${gaeste++}`));
+      if (!hub || code.length !== CODE_LAENGE) throw new Error('nichtGefunden');
+      const gast = loopbackGast(
+        hub.teilnehmer(`${peerIdVon(code)}-gast-${gaeste++}`),
+        name || gespeicherterName(),
+      );
+      try {
+        await gast.handschlag; // klappt, sobald der Host antwortet (takt dreht die Zeit)
+      } catch (e) {
+        gast.schliessen();
+        throw e;
+      }
+      return gast;
     },
     takt: () => {
       for (const hub of hubs.values()) {

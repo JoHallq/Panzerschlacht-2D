@@ -8,11 +8,13 @@
  *   { t: 'peers', liste }     Host → Gäste: alle gerade verbundenen Gäste (Peer-ids).
  */
 import { Peer } from 'peerjs';
+import { ONLINE_TEXTE } from '../i18n/online';
+import { PEER_VORSATZ, zufallsCode } from './code';
 import type { AbbruchGrund, NetzNachricht } from './protokoll';
 
-export const CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const PEER_PRAEFIX = 'panzerschlacht-2d-';
-export const CODE_LAENGE = 5;
+// Code und Peer-id-Vorsatz stehen in code.ts (eine Quelle); hier nur die alten Namen
+export const PEER_PRAEFIX = PEER_VORSATZ;
+export const neuerCode = zufallsCode;
 
 export type Draht =
   { t: 'n'; von?: string; an?: string; n: NetzNachricht } | { t: 'peers'; liste: string[] };
@@ -28,6 +30,11 @@ export interface Zeiten {
 }
 export const STANDARD_ZEITEN: Zeiten = { handschlagMs: 10_000, wiederMs: 30_000, pauseMs: 1_000 };
 
+function anzeigeText(grund: AbbruchGrund): string {
+  const f = ONLINE_TEXTE.fehler;
+  return f.abgelehnt[grund] ?? f.hostWeg;
+}
+
 /** Verbinden gescheitert; grund sagt, warum (version, voll, laeuft, host-weg ...). */
 export class NetzFehler extends Error {
   constructor(
@@ -36,15 +43,10 @@ export class NetzFehler extends Error {
     /** PeerJS-Fehlertyp, falls es einer war (z. B. 'unavailable-id', 'peer-unavailable'). */
     readonly typ?: string,
   ) {
-    super(text ?? `Verbindung gescheitert: ${grund}`);
+    // die Meldung ist der Text für den Spieler (das Online-Menü zeigt sie an)
+    super(text ?? anzeigeText(grund));
     this.name = 'NetzFehler';
   }
-}
-
-/** Fünf Zeichen aus CODE_ZEICHEN (32 Zeichen, also ohne Verzerrung per Rest). */
-export function neuerCode(): string {
-  const zufall = crypto.getRandomValues(new Uint8Array(CODE_LAENGE));
-  return Array.from(zufall, (z) => CODE_ZEICHEN[z % CODE_ZEICHEN.length]).join('');
 }
 
 /** Neuer Peer (mit fester id oder zufälliger); wartet auf „open“, sonst NetzFehler. */
