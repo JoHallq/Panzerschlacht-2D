@@ -27,7 +27,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const EDGE_WINDOWS = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+// Unter Linux (Cloud-Sessions) Chromium; BROWSER überschreibt beides
+const EDGE =
+  process.env.BROWSER ??
+  (process.platform === 'win32' ? EDGE_WINDOWS : '/opt/pw-browsers/chromium');
 const PORT_VORSCHAU = 4173;
 const PORT_EDGE = 9339;
 const URL_SPIEL = `http://localhost:${PORT_VORSCHAU}/Panzerschlacht-2D/`;
@@ -39,7 +43,9 @@ if (!arg) {
   console.error('Aufruf: node tools/screenshot.mjs <ablauf.json | JSON-Text> [Ausgabeordner]');
   process.exit(2);
 }
-const ablauf = JSON.parse(arg.trim().startsWith('[') ? arg : readFileSync(arg, 'utf8').replace(/^\uFEFF/, ''));
+const ablauf = JSON.parse(
+  arg.trim().startsWith('[') ? arg : readFileSync(arg, 'utf8').replace(/^\uFEFF/, ''),
+);
 const ausgabe = resolve(ausgabeArg ?? join(tmpdir(), 'panzerschlacht-bilder'));
 mkdirSync(ausgabe, { recursive: true });
 if (!existsSync('dist/index.html')) {
@@ -58,6 +64,7 @@ const edge = spawn(
   EDGE,
   [
     '--headless=new',
+    ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
     `--remote-debugging-port=${PORT_EDGE}`,
     `--user-data-dir=${profil}`,
     `--window-size=${BREITE},${HOEHE}`,

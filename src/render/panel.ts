@@ -205,3 +205,19 @@ export function zeichnePanel(c: CanvasRenderingContext2D, l: PanelLayout, d: Pan
   c.fillText(d.texte.feuerTaste, f.x + f.b / 2, f.y + f.h - 10);
   c.restore();
 }
+
+/** Vorläufig bis 2.8: Hinweis über den Waffenplätzen, welche Seite gerade zu sehen ist. */
+export function zeichneSeite(
+  c: CanvasRenderingContext2D,
+  ersterPlatz: Feld,
+  seite: number,
+  seiten: number,
+): void {
+  c.save();
+  c.font = `700 11px ${SCHRIFT}`;
+  c.fillStyle = '#ffffff';
+  c.globalAlpha = 0.6;
+  c.textAlign = 'left';
+  c.fillText(`Q ‹  WAFFEN ${seite}/${seiten}  › E`, ersterPlatz.x, ersterPlatz.y - 6);
+  c.restore();
+}

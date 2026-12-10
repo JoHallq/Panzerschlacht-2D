@@ -3,7 +3,8 @@ import { BOT_LEVELS } from '../bot/bot';
 import { SUB_ONE, wallTop } from '../sim/projectile';
 import { FUEL_MAX, type Tank } from '../sim/tank';
 import { WORLD_H, WORLD_W } from '../sim/terrain';
-import { LEISTE, weapon } from '../sim/weapons';
+import { weapon } from '../sim/weapons';
+import { PLAETZE, aktuelleSeite, seitenAnzahl, sichtbareWaffen } from './waffenSeite';
 import { geschossZeichner, zeichneEffekt } from '../render/effekte';
 import { EXPLOSION_TICKS, WALL_FLASH_TICKS } from '../sim/world';
 import { zeichneZielanzeige } from '../render/aim';
@@ -27,7 +28,7 @@ import {
 } from '../render/menu';
 import { NEON } from '../render/neon';
 import { zeichnePunkte } from '../render/punkte';
-import { panelLayout, zeichnePanel } from '../render/panel';
+import { panelLayout, zeichnePanel, zeichneSeite } from '../render/panel';
 import {
   zeichneExplosion,
   zeichneGeschoss,
@@ -41,11 +42,9 @@ import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
 import { MENSCH, nameVon, punkteZeilen, seiteVon } from './spieler';
 
-const WAFFEN_NAMEN = LEISTE.map((id) => weapon(id).name);
-
 /** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
 export const LAYOUTS = {
-  panel: panelLayout(WORLD_W, TEXTE.items.length, LEISTE.length),
+  panel: panelLayout(WORLD_W, TEXTE.items.length, PLAETZE),
   home: homeLayout(
     BOT_LEVELS,
     BOT_LEVELS.map((l) => TEXTE.botStufen[l]),
@@ -177,8 +176,8 @@ export class MatchAnsicht {
       // Items kommen in Etappe 2, bis dahin hat niemand welche
       itemNamen: TEXTE.items,
       itemAnzahl: TEXTE.items.map(() => 0),
-      waffenNamen: WAFFEN_NAMEN,
-      waffe: LEISTE.indexOf(spieler.waffeVon(fokus.id)),
+      waffenNamen: sichtbareWaffen().map((id) => weapon(id).name),
+      waffe: sichtbareWaffen().indexOf(spieler.waffeVon(fokus.id)),
       aktiv: app.ichDran(),
       texte: {
         leben: TEXTE.leben,
@@ -187,6 +186,7 @@ export class MatchAnsicht {
         feuerTaste: TEXTE.feuerTaste,
       },
     });
+    zeichneSeite(c, LAYOUTS.panel.waffen[0]!, aktuelleSeite() + 1, seitenAnzahl());
     zeichneAnzeige(c, match.round, match.world.wind);
     if (match.modus !== 'normal') zeichnePunkte(c, TEXTE.punkte, punkteZeilen(match));
     zeichneTreibstoff(c, fokus.fuel / FUEL_MAX);

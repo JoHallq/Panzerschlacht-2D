@@ -10,13 +10,13 @@ import {
 } from '../render/menu';
 import { panelTreffer } from '../render/panel';
 import type { Stage } from '../render/stage';
-import { LEISTE } from '../sim/weapons';
+import { blaettern, sichtbareWaffen } from './waffenSeite';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
 import { LAYOUTS } from './matchAnsicht';
 import { MENSCH } from './spieler';
 
-/** Tasten im Match: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, 1–5 Waffe, Leertaste schießen. */
+/** Tasten im Match: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, 1–5 Waffe, Q/E Waffenseite, Leertaste schießen. */
 const STEUERUNG = [
   'a',
   'd',
@@ -30,6 +30,8 @@ const STEUERUNG = [
   '3',
   '4',
   '5',
+  'q',
+  'e',
 ];
 
 /** Maus und Tastatur: je nach Bildschirm Knopf-Klicks, Zielen und Tasten. */
@@ -127,8 +129,10 @@ export class Eingabe {
     const p = panelTreffer(LAYOUTS.panel, w.x, w.y);
     if (p) {
       if (!app.ichDran()) return;
-      if (p.art === 'waffe') app.spieler.waffeWaehlen(MENSCH, LEISTE[p.index]!);
-      else if (p.art === 'feuer') app.spieler.feuern = true;
+      if (p.art === 'waffe') {
+        const w = sichtbareWaffen()[p.index];
+        if (w !== undefined) app.spieler.waffeWaehlen(MENSCH, w);
+      } else if (p.art === 'feuer') app.spieler.feuern = true;
       return;
     }
     if (
@@ -155,6 +159,11 @@ export class Eingabe {
       return true;
     }
     if (!STEUERUNG.includes(taste)) return false;
+    // Blättern geht immer, auch wenn gerade ein anderer dran ist
+    if (taste === 'q' || taste === 'e') {
+      blaettern(taste === 'q' ? -1 : 1);
+      return true;
+    }
     if (!app.ichDran()) return true;
     const sp = app.spieler;
     const id = MENSCH;
@@ -180,8 +189,10 @@ export class Eingabe {
       case ' ':
         if (!e.repeat) sp.feuern = true;
         break;
-      default:
-        if (Number(taste) <= LEISTE.length) sp.waffeWaehlen(id, LEISTE[Number(taste) - 1]!);
+      default: {
+        const w = sichtbareWaffen()[Number(taste) - 1];
+        if (w !== undefined) sp.waffeWaehlen(id, w);
+      }
     }
     return true;
   }
