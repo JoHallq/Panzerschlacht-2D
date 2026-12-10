@@ -141,7 +141,7 @@ describe('Beule', () => {
 
   it('schadet dem Panzer darin, der Panzer wird nicht verschüttet', () => {
     const probe = welt([200]);
-    schuss(probe, 3, 450, 60);
+    schuss(probe, BEULE!.id, 450, 60);
     const ziel = ende(probe.trails.get(0)![0]!).x;
     const w = welt([200, ziel]);
     schuss(w, BEULE!.id, 450, 60);
@@ -210,8 +210,16 @@ describe('Direkter Treffer am Panzer (2.0)', () => {
     return { boden: zaehle(), vorher, hp: ziel.maxHp - ziel.hp };
   }
 
-  it('nur der Hüpfer ist eine Sprengwaffe', () => {
-    expect(WEAPONS.filter((w) => w.blastOnTank).map((w) => w.name)).toEqual(['Hüpfer']);
+  it('Sprengwaffen sind die Hüpfer und die Ananas-Granaten', () => {
+    expect(WEAPONS.filter((w) => w.blastOnTank).map((w) => w.name)).toEqual([
+      'Hüpfer',
+      'Dreisprung',
+      'Gummiknall',
+      'Flummi-Finale',
+      'Ananas',
+      'Ananas-Trio',
+      'Obstsalat',
+    ]);
   });
 
   it('Knallerbse und Dreierpack: Schaden ja, Krater nein', () => {
