@@ -1,17 +1,22 @@
 /**
  * Waffen, Paket 1 (Schritt 2.4): Familien, die mit den Grundbausteinen auskommen.
- * Werte aus dem Design-Dokument, Abschnitt Waffen.
+ * Reihenfolge: Familie für Familie, Stufen aufsteigend. Werte aus dem Design-Dokument,
+ * Radien nach der Faustregel „je mehr und kleiner die Projektile, desto kleiner der Radius“.
+ *
+ * Sprengwaffe (blastOnTank) sind nur die Hüpfer: Sie sprengen auch am Panzer einen Krater.
+ * Die Beulen bauen ohnehin auf, Erbsenpistolen, Rinnsale und Adlerauge lassen das Gelände heil,
+ * alles andere sind einfache kleine Geschosse, die am Panzer nur Schaden machen.
  */
 import { BASIS, type WaffenDaten } from './typ';
 
-/**
- * Sprengwaffe (blastOnTank) ist von den ersten fünf nur der Hüpfer; die Beule baut ohnehin auf,
- * die Erbsenpistole lässt das Gelände ohnehin heil.
- */
 export const PAKET1: WaffenDaten[] = [
-  // Einfacher Schuss
+  // Familie Knallerbse: einfacher Schuss, die Explosion wächst mit der Stufe
   { ...BASIS, name: 'Knallerbse', familie: 'Knallerbse', radius: 18, damage: 10 },
-  // Drei Projektile im Fächer; bei 45° landen die beiden äußeren am selben Punkt
+  { ...BASIS, name: 'Kanonenkugel', familie: 'Knallerbse', stufe: 2, radius: 24, damage: 20 },
+  { ...BASIS, name: 'Brummbrocken', familie: 'Knallerbse', stufe: 3, radius: 30, damage: 30 },
+  { ...BASIS, name: 'Dicker Brummer', familie: 'Knallerbse', stufe: 4, radius: 38, damage: 40 },
+
+  // Familie Dreierpack: Fächer, Schaden steigt mit der Flugweite; bei 45° landen die äußeren am selben Punkt
   {
     ...BASIS,
     name: 'Dreierpack',
@@ -22,7 +27,41 @@ export const PAKET1: WaffenDaten[] = [
     damage: 8,
     damageFar: 20,
   },
-  // Prallt einmal harmlos ab, explodiert beim nächsten Bodenkontakt; Sprengwaffe, sprengt auch am Panzer
+  {
+    ...BASIS,
+    name: 'Handvoll',
+    familie: 'Dreierpack',
+    stufe: 2,
+    count: 5,
+    spread: 50,
+    radius: 12,
+    damage: 8,
+    damageFar: 20,
+  },
+  {
+    ...BASIS,
+    name: 'Elferrat',
+    familie: 'Dreierpack',
+    stufe: 3,
+    count: 11,
+    spread: 50,
+    radius: 9,
+    damage: 4,
+    damageFar: 10,
+  },
+  {
+    ...BASIS,
+    name: 'Kugelregen',
+    familie: 'Dreierpack',
+    stufe: 4,
+    count: 25,
+    spread: 40,
+    radius: 6,
+    damage: 2,
+    damageFar: 6,
+  },
+
+  // Familie Hüpfer: prallt harmlos ab, explodiert beim nächsten Bodenkontakt; Sprengwaffen
   {
     ...BASIS,
     name: 'Hüpfer',
@@ -32,9 +71,50 @@ export const PAKET1: WaffenDaten[] = [
     radius: 26,
     damage: 30,
   },
-  // Schüttet einen Erdhügel auf und schadet allen darin
+  {
+    ...BASIS,
+    name: 'Dreisprung',
+    familie: 'Hüpfer',
+    stufe: 2,
+    bounces: 3,
+    blastOnTank: true,
+    radius: 30,
+    damage: 45,
+  },
+  {
+    ...BASIS,
+    name: 'Gummiknall',
+    familie: 'Hüpfer',
+    stufe: 3,
+    bounces: 5,
+    blastOnTank: true,
+    radius: 34,
+    damage: 60,
+  },
+  {
+    ...BASIS,
+    name: 'Flummi-Finale',
+    familie: 'Hüpfer',
+    stufe: 4,
+    bounces: 7,
+    blastOnTank: true,
+    radius: 38,
+    damage: 75,
+  },
+
+  // Familie Beule: schüttet einen Erdhügel auf und schadet allen darin
   { ...BASIS, name: 'Beule', familie: 'Beule', terrain: 'build', radius: 30, damage: 20 },
-  // Drei gerade Schüsse ohne Schwerkraft, windfest, lassen das Gelände heil
+  {
+    ...BASIS,
+    name: 'Riesenbeule',
+    familie: 'Beule',
+    stufe: 2,
+    terrain: 'build',
+    radius: 42,
+    damage: 30,
+  },
+
+  // Familie Erbsenpistole: gerade Schüsse ohne Schwerkraft, windfest, lassen das Gelände heil
   {
     ...BASIS,
     name: 'Erbsenpistole',
@@ -47,5 +127,145 @@ export const PAKET1: WaffenDaten[] = [
     terrain: 'none',
     radius: 8,
     damage: 10,
+  },
+  {
+    ...BASIS,
+    name: 'Spatzenschreck',
+    familie: 'Erbsenpistole',
+    stufe: 2,
+    count: 5,
+    interval: 6,
+    speed: 18 * 4096,
+    gravity: false,
+    windproof: true,
+    terrain: 'none',
+    radius: 6,
+    damage: 8,
+  },
+  {
+    ...BASIS,
+    name: 'Wüstenfalke',
+    familie: 'Erbsenpistole',
+    stufe: 3,
+    count: 3,
+    interval: 8,
+    speed: 16 * 4096,
+    gravity: false,
+    windproof: true,
+    terrain: 'none',
+    radius: 11,
+    damage: 18,
+  },
+
+  // Familie Rinnsal: viele kleine Wasserprojektile, lassen das Gelände heil
+  {
+    ...BASIS,
+    name: 'Rinnsal',
+    familie: 'Rinnsal',
+    count: 20,
+    spread: 12,
+    terrain: 'none',
+    radius: 5,
+    damage: 2,
+    damageFar: 4,
+  },
+  {
+    ...BASIS,
+    name: 'Bächlein',
+    familie: 'Rinnsal',
+    stufe: 2,
+    count: 20,
+    spread: 16,
+    terrain: 'none',
+    radius: 6,
+    damage: 2,
+    damageFar: 6,
+  },
+  {
+    ...BASIS,
+    name: 'Strömung',
+    familie: 'Rinnsal',
+    stufe: 3,
+    count: 20,
+    spread: 24,
+    terrain: 'none',
+    radius: 8,
+    damage: 3,
+    damageFar: 8,
+  },
+  // 48 Wassertropfen, fast gerade, als Welle nacheinander
+  {
+    ...BASIS,
+    name: 'Sintflut',
+    familie: 'Rinnsal',
+    stufe: 4,
+    count: 48,
+    spread: 2,
+    interval: 1,
+    terrain: 'none',
+    radius: 4,
+    damage: 1,
+    damageFar: 3,
+  },
+
+  // Familie Dauerfeuer: viele Kugeln mit starker Streuung, Schaden steigt mit der Flugweite
+  {
+    ...BASIS,
+    name: 'Dauerfeuer',
+    familie: 'Dauerfeuer',
+    count: 10,
+    spread: 30,
+    interval: 2,
+    radius: 7,
+    damage: 2,
+    damageFar: 5,
+  },
+  // alle 14 Kugeln auf einmal
+  {
+    ...BASIS,
+    name: 'Schrotladung',
+    familie: 'Dauerfeuer',
+    stufe: 2,
+    count: 14,
+    spread: 24,
+    radius: 6,
+    damage: 2,
+    damageFar: 6,
+  },
+  // 18 Kugeln als Salve (alle 3 Ticks eine)
+  {
+    ...BASIS,
+    name: 'Salvenspucker',
+    familie: 'Dauerfeuer',
+    stufe: 3,
+    count: 18,
+    spread: 20,
+    interval: 3,
+    radius: 8,
+    damage: 3,
+    damageFar: 7,
+  },
+  {
+    ...BASIS,
+    name: 'Kugelmühle',
+    familie: 'Dauerfeuer',
+    stufe: 4,
+    count: 40,
+    spread: 8,
+    interval: 1,
+    radius: 5,
+    damage: 2,
+    damageFar: 4,
+  },
+
+  // Familie Adlerauge (nur Stufe I): winziger Radius, Schaden steigt mit der Entfernung
+  {
+    ...BASIS,
+    name: 'Adlerauge',
+    familie: 'Adlerauge',
+    terrain: 'none',
+    radius: 5,
+    damage: 40,
+    damageFar: 100,
   },
 ];

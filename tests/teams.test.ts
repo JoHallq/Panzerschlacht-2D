@@ -193,7 +193,8 @@ describe('Matches mit mehreren Panzern (2.1/2.2)', { timeout: 180000 }, () => {
       for (const t of a.m.world.tanks) {
         expect(a.s.von(t.id).eingesteckt).toBe(t.maxHp - Math.max(0, t.hp) - t.armor);
       }
-      expect(a.s.platzierung()[0]).toBe(a.m.winner);
+      // bei Unentschieden (winner -1) gibt es keinen Sieger, den die Platzierung bestätigen könnte
+      if (a.m.winner >= 0) expect(a.s.platzierung()[0]).toBe(a.m.winner);
     });
   }
 
