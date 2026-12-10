@@ -1,0 +1,72 @@
+/**
+ * Nachrichten im Multiplayer (Etappe 3). Alle Teile (Verbindung, Lockstep, Lobby) reden nur über
+ * diese Typen und über das Transport-Interface (transport.ts) miteinander.
+ *
+ * Aufbau: Stern um den Host. Gäste sind nur mit dem Host verbunden; was ein Gast an „alle“
+ * schickt, reicht der Transport des Hosts an die anderen Gäste weiter. Für jeden sieht es so aus,
+ * als wären alle mit allen verbunden (von = ursprünglicher Absender).
+ */
+import type { BotLevel } from '../bot/bot';
+import type { MatchSave } from '../sim/save';
+import { SAVE_VERSION } from '../sim/save';
+import type { Input } from '../sim/world';
+import type { Einstellungen } from '../ui/einstellungen';
+
+/** Protokoll-Version; zusammen mit SAVE_VERSION muss sie beim Verbinden übereinstimmen (3.4). */
+export const PROTOKOLL = 1;
+export const NETZ_VERSION = `${PROTOKOLL}.${SAVE_VERSION}`;
+
+/** Ein Platz in Lobby und Match: Panzer-id, wer ihn spielt. */
+export interface Platz {
+  tankId: number;
+  team: number;
+  art: 'mensch' | 'bot';
+  /** Peer-id des Menschen (nur bei art 'mensch'). */
+  peer?: string;
+  name: string;
+  /** Bot-Stufe (nur bei art 'bot'). */
+  stufe?: BotLevel;
+}
+
+/** Lobby, wie der Host sie verwaltet und an alle schickt (3.2). */
+export interface LobbyZustand {
+  code: string;
+  einstellungen: Einstellungen;
+  plaetze: Platz[];
+  /** Peer-ids der Menschen, die „bereit“ gedrückt haben. */
+  bereit: string[];
+}
+
+/** Alles, was jeder braucht, um dasselbe Match zu bauen (wurf wie bei matchAus). */
+export interface StartDaten {
+  einstellungen: Einstellungen;
+  wurf: number;
+  plaetze: Platz[];
+}
+
+export type AbbruchGrund =
+  'version' | 'voll' | 'laeuft' | 'pruefsumme' | 'eingabe' | 'getrennt' | 'host-weg';
+
+export type NetzNachricht =
+  /** Erste Nachricht nach dem Verbinden, in beide Richtungen. */
+  | { art: 'hallo'; version: string; name: string }
+  /** Host lehnt den Gast ab (falsche Version, voll, Match läuft schon). */
+  | { art: 'abgelehnt'; grund: AbbruchGrund }
+  /** Host → alle: neuer Lobby-Zustand. */
+  | { art: 'lobby'; lobby: LobbyZustand }
+  /** Gast → Host: Wunsch in der Lobby. */
+  | { art: 'lobbyWunsch'; wunsch: { bereit?: boolean; team?: number; name?: string } }
+  /** Host → alle: das Match beginnt. */
+  | { art: 'start'; start: StartDaten }
+  /** Eingabe eines Panzers für einen Tick (null = nichts tun). */
+  | { art: 'eingabe'; tick: number; tankId: number; input: Input | null }
+  /** Prüfsumme am Ende einer Runde (3.3). */
+  | { art: 'pruefsumme'; runde: number; tick: number; hash: number }
+  /** Host → alle: dieser Panzer gibt ab diesem Tick auf (getrennt oder freiwillig, 3.5). */
+  | { art: 'aufgabe'; tankId: number; tick: number }
+  /** Schnell-Chat mit festem Satz (Index in den Chat-Texten, 3.6). */
+  | { art: 'chat'; tankId: number; satz: number }
+  /** Das Match wird abgebrochen, mit Grund. */
+  | { art: 'abbruch'; grund: AbbruchGrund }
+  /** Host → Wiederkehrer: Spielstand zum Wiedereinstieg (3.5). */
+  | { art: 'stand'; tick: number; stand: MatchSave };

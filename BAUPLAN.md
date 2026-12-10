@@ -245,13 +245,27 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 
 ## 5. Etappe 3: Multiplayer (Peer-to-Peer)
 
-1. Verbindung per WebRTC über einen kostenlosen Vermittler (z. B. PeerJS-Cloud) mit Match-Code. Dazu ein STUN-Server.
-2. Lobby mit denselben Optionen wie der Game Creator. Freie Plätze werden mit Bots gefüllt.
-3. Lockstep: Nur Eingaben werden übertragen. Jeder rechnet und vergleicht nach jeder Runde die Prüfsumme. Bei einer Abweichung oder einer unmöglichen Eingabe wird das Match mit Hinweis beendet.
-4. Spielversion beim Verbinden vergleichen und Unterschiede blockieren.
-5. Verbindung weg: 30 s zum Wiederverbinden, danach verliert der Getrennte.
-6. Schnell-Chat mit festen Sätzen.
-7. Später: Lobby-Liste mit eigenem kleinen Vermittler, z. B. Cloudflare Workers im kostenlosen Tarif. Für strenge Netzwerke ein TURN-Relais.
+Ziel: Privates Match per Code im Browser gegen Freunde, mit denselben Optionen wie der Game Creator. Freie Plätze füllen Bots. Jeder rechnet alles nach (Lockstep), Abweichungen beenden das Match.
+
+Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Cloud) mit Match-Code und STUN. 2. Lobby mit den Optionen des Game Creators, freie Plätze mit Bots. 3. Lockstep: nur Eingaben, Prüfsumme nach jeder Runde, Abbruch bei Abweichung oder unmöglicher Eingabe. 4. Spielversion beim Verbinden vergleichen. 5. Verbindung weg: 30 s zum Wiederverbinden, danach verliert der Getrennte. 6. Schnell-Chat mit festen Sätzen. 7. Später: Lobby-Liste mit eigenem Vermittler (z. B. Cloudflare Workers) und TURN-Relais.
+
+**Annahmen** (vom Hauptagenten am 10.12. festgelegt, der Nutzer kann sie ändern):
+- Stern um den Host: Gäste verbinden sich nur mit dem Host, sein Transport reicht Nachrichten weiter. Der Host verwaltet die Lobby und meldet Aufgaben.
+- PeerJS-Cloud als Vermittler, STUN von Google. Match-Code: 5 Zeichen aus `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, Peer-id `panzerschlacht-2d-<code>`.
+- Eingabeverzögerung 6 Ticks (100 ms). Bots rechnet jeder Browser selbst (sie sind deterministisch), über das Netz gehen nur Eingaben von Menschen.
+- Online gibt es kein Training und nicht „Alle Waffen“ (das ist nur gegen Bots gedacht). Die Pause hält online nichts an; Aufgeben geht.
+- Höchstens 8 Panzer wie im Game Creator. Namen „SPIELER 1“ usw., bis es Profile gibt (Etappe 4).
+- Schnell-Chat-Sätze: „Viel Glück!“, „Guter Schuss!“, „Glück gehabt!“, „Oha!“, „Sorry!“, „Danke!“, „Gleich knallt’s!“, „Gutes Spiel!“.
+
+**Vorbereitet** (Hauptagent, 10.12.): `src/net/protokoll.ts` (alle Nachrichten, `NETZ_VERSION`, Typen `Platz`, `LobbyZustand`, `StartDaten`), `src/net/transport.ts` (Interface `Transport`, `LoopbackHub` als Netz im Speicher für Tests), Paket `peerjs`.
+
+**Wellen** (Wunsch des Nutzers: je 2 bis 3 Sonnet-Subagents, Arbeitsweise wie in Etappe 2):
+- Welle 1, parallel:
+  - A **Verbindung** (3.1, 3.4): `src/net/peer.ts`, Transport über PeerJS; Host öffnet mit Code, Gast tritt bei, Weiterreichen beim Host, Hallo mit Versionsvergleich, Verbindungsmeldungen. Ohne Oberfläche.
+  - B **Lockstep** (3.3, 3.5 Simulation): `src/net/lockstep.ts`; Eingaben mit Verzögerung austauschen, warten wenn etwas fehlt, Prüfsumme je Runde, unmögliche Eingaben erkennen, Aufgabe als Eingabe in der Simulation (`Input.aufgeben`), Getrennte nach 30 s aufgeben lassen.
+  - C **Lobby und Oberfläche** (3.2, 3.6): Lobby-Logik `src/net/lobby.ts`, Bildschirme ONLINE / Lobby, Schnell-Chat, „Mensch ist Panzer 0“ verallgemeinern (lokaler Panzer, Steuerer „fern“).
+- Welle 2: A **Zusammenbau** (Online-Ablauf von Home bis Ergebnis, Wiedereinstieg mit Spielstand vom Host, Abbruch-Hinweise), B **Härtetest** (ganze Bot-Matches über `LoopbackHub` mit Verzögerung und 3 Teilnehmern, zwei echte Browser über `tools/`).
+- Danach: Abnahme mit dem Nutzer an zwei Geräten. Punkt 7 (Lobby-Liste, TURN) erst nach Rückfrage, er braucht ein Konto beim Anbieter.
 
 ## 6. Etappe 4: Karriere und Fortschritt
 
