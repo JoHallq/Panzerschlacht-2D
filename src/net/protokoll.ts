@@ -11,9 +11,10 @@ import type { MatchSave } from '../sim/save';
 import { SAVE_VERSION } from '../sim/save';
 import type { Input } from '../sim/world';
 import type { Einstellungen } from '../ui/einstellungen';
+import type { EingabeReihe } from './lockstepDraht';
 
 /** Protokoll-Version; zusammen mit SAVE_VERSION muss sie beim Verbinden übereinstimmen (3.4). */
-export const PROTOKOLL = 1;
+export const PROTOKOLL = 2;
 export const NETZ_VERSION = `${PROTOKOLL}.${SAVE_VERSION}`;
 
 /** Ein Platz in Lobby und Match: Panzer-id, wer ihn spielt. */
@@ -58,8 +59,8 @@ export type NetzNachricht =
   | { art: 'lobbyWunsch'; wunsch: { bereit?: boolean; team?: number; name?: string } }
   /** Host → alle: das Match beginnt. */
   | { art: 'start'; start: StartDaten }
-  /** Eingabe eines Panzers für einen Tick (null = nichts tun). */
-  | { art: 'eingabe'; tick: number; tankId: number; input: Input | null }
+  /** Eingaben eigener Panzer für mehrere Ticks, kompakt (lockstepDraht.ts). */
+  | { art: 'eingaben'; r: EingabeReihe[] }
   /** Prüfsumme am Ende einer Runde (3.3). */
   | { art: 'pruefsumme'; runde: number; tick: number; hash: number; ende?: boolean }
   /** Host → alle: dieser Panzer gibt ab diesem Tick auf (getrennt oder freiwillig, 3.5). */

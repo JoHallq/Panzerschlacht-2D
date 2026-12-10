@@ -50,6 +50,8 @@ export class Lockstep extends LockstepTrennung {
     } else {
       this.zustand = 'wartet';
       this.warteTakte++;
+      // wer wartet, behält nichts zurück: Gesammeltes sofort schicken
+      this.sendeOffene();
       // etwas ging verloren oder ein Peer startete später: eigene Eingaben ab jetzt erneut schicken
       if (this.warteTakte % 30 === 0) this.sendeNochmal();
     }
@@ -84,7 +86,7 @@ export class Lockstep extends LockstepTrennung {
 
   protected beiNachricht(von: string, n: NetzNachricht): void {
     if (this.zustand === 'abgebrochen') return;
-    if (n.art === 'eingabe') this.empfangeEingabe(von, n.tick, n.tankId, n.input);
+    if (n.art === 'eingaben') this.empfangeReihen(von, n.r);
     else if (n.art === 'pruefsumme') this.empfangePruefsumme(von, n);
     else if (n.art === 'aufgabe') this.empfangeAufgabe(von, n.tankId, n.tick);
     else if (n.art === 'stand') this.empfangeStand(von, n);

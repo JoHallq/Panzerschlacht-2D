@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { eingabeNachricht } from '../src/net/lockstepDraht';
 import { BotPlayer } from '../src/bot/bot';
 import { GETRENNT_TAKTE, Lockstep, VERZOEGERUNG } from '../src/net/lockstep';
 import { LoopbackHub, type Transport } from '../src/net/transport';
@@ -247,12 +248,10 @@ describe('Lockstep', { timeout: 120000 }, () => {
     for (const [name, input] of faelle) {
       const v = new Versuch({ menschen: { 0: 'A', 1: 'B' } });
       v.lauf(() => v.frame >= 20);
-      v.tn('B').transport.sende('alle', {
-        art: 'eingabe',
-        tick: v.tn('B').ls.tick + 3,
-        tankId: (input as Input).tankId,
-        input: input as Input,
-      });
+      v.tn('B').transport.sende(
+        'alle',
+        eingabeNachricht(v.tn('B').ls.tick + 3, (input as Input).tankId, input as Input),
+      );
       v.lauf();
       expect(v.tn('A').ls.grund, name).toBe('eingabe');
       expect(v.tn('B').ls.zustand, name).toBe('abgebrochen');
@@ -265,14 +264,12 @@ describe('Lockstep', { timeout: 120000 }, () => {
       v.lauf(() => v.frame >= 20);
       const b = v.tn('B');
       const input = { tankId, move: 0, angle: 0, power: 10 };
-      b.transport.sende('alle', { art: 'eingabe', tick: b.ls.tick + tickPlus, tankId, input });
+      b.transport.sende('alle', eingabeNachricht(b.ls.tick + tickPlus, tankId, input));
       if (doppelt)
-        b.transport.sende('alle', {
-          art: 'eingabe',
-          tick: b.ls.tick + tickPlus,
-          tankId,
-          input: { ...input, power: 20 },
-        });
+        b.transport.sende(
+          'alle',
+          eingabeNachricht(b.ls.tick + tickPlus, tankId, { ...input, power: 20 }),
+        );
       v.lauf();
       return v;
     };
@@ -346,6 +343,6 @@ describe('Lockstep', { timeout: 120000 }, () => {
     v.lauf();
     for (const t of v.teilnehmer) expect(t.match.world.tank(1)!.hp, t.id).toBe(0);
     pruefeAlleGleich(v);
-    expect(VERZOEGERUNG).toBe(6);
+    expect(VERZOEGERUNG).toBe(10);
   });
 });

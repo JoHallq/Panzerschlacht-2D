@@ -252,7 +252,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 **Annahmen** (vom Hauptagenten am 10.12. festgelegt, der Nutzer kann sie ändern):
 - Stern um den Host: Gäste verbinden sich nur mit dem Host, sein Transport reicht Nachrichten weiter. Der Host verwaltet die Lobby und meldet Aufgaben.
 - PeerJS-Cloud als Vermittler, STUN von Google. Match-Code: 5 Zeichen aus `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, Peer-id `panzerschlacht-2d-<code>`.
-- Eingabeverzögerung 6 Ticks (100 ms). Bots rechnet nur der Host; ihre Eingaben gehen wie die von Menschen durch den Lockstep (geändert nach Welle 1, sonst ginge der Wiedereinstieg nicht, weil halbfertige Bot-Planung nicht übertragbar ist).
+- Eingabeverzögerung 10 Ticks (167 ms, nach dem ersten Gerätetest von 6 erhöht, weil Eingaben jetzt gebündelt alle 4 Ticks gehen). Bots rechnet nur der Host; ihre Eingaben gehen wie die von Menschen durch den Lockstep (geändert nach Welle 1, sonst ginge der Wiedereinstieg nicht, weil halbfertige Bot-Planung nicht übertragbar ist).
 - Online gibt es kein Training und nicht „Alle Waffen“ (das ist nur gegen Bots gedacht). Die Pause hält online nichts an; Aufgeben geht.
 - Höchstens 8 Panzer wie im Game Creator. Namen „SPIELER 1“ usw., bis es Profile gibt (Etappe 4).
 - Schnell-Chat-Sätze: „Viel Glück!“, „Guter Schuss!“, „Glück gehabt!“, „Oha!“, „Sorry!“, „Danke!“, „Gleich knallt’s!“, „Gutes Spiel!“.

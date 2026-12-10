@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { eingabeNachricht } from '../src/net/lockstepDraht';
 import { BotPlayer } from '../src/bot/bot';
 import { GETRENNT_TAKTE, Lockstep } from '../src/net/lockstep';
 import { LoopbackHub } from '../src/net/transport';
@@ -123,12 +124,7 @@ describe('Bots nur beim Host', { timeout: 120000 }, () => {
     // B gibt sich als Besitzer des Bot-Panzers aus
     (b.ls as unknown as { transport: { sende: (a: string, n: unknown) => void } }).transport.sende(
       'alle',
-      {
-        art: 'eingabe',
-        tick: b.ls.tick + 3,
-        tankId: 3,
-        input: { tankId: 3, move: 0, angle: 0, power: 10 },
-      },
+      eingabeNachricht(b.ls.tick + 3, 3, { tankId: 3, move: 0, angle: 0, power: 10 }),
     );
     v.lauf();
     expect(v.teil('A').ls.grund).toBe('eingabe');

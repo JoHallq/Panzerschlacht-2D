@@ -24,13 +24,7 @@ export abstract class LockstepTrennung extends LockstepBasis {
     if (this.zustand === 'abgebrochen') return;
     // alles, was der zurückgekehrte Peer verpasst haben kann, noch einmal schicken
     const ab = Math.max(VERZOEGERUNG, this.basis - VERZOEGERUNG - 2);
-    for (let t = ab; t < this.sendeTick; t++) {
-      for (const id of this.lokal) {
-        const i = this.eingaben.get(t)?.get(id);
-        if (i !== undefined)
-          this.transport.sende(peer, { art: 'eingabe', tick: t, tankId: id, input: i });
-      }
-    }
+    this.sendeReihen(peer, ab, this.sendeTick, this.lokal);
     if (!this.istHost) return;
     if (weg !== undefined && weg >= STAND_AB_TAKTE && this.sendeStand(peer)) return;
     for (const [tankId, tick] of this.aufgabe)
@@ -131,10 +125,6 @@ export abstract class LockstepTrennung extends LockstepBasis {
     this.empfangeAufgabe(this.transport.host, tankId, tick);
     this.transport.sende('alle', { art: 'aufgabe', tankId, tick });
     // die letzten Eingaben davor noch einmal an alle (wer sie hat, ignoriert sie), damit niemand auf eine verlorene wartet
-    for (let t = Math.max(VERZOEGERUNG, this.tick - VERZOEGERUNG - 2); t < tick; t++) {
-      const i = this.eingaben.get(t)?.get(tankId);
-      if (i !== undefined)
-        this.transport.sende('alle', { art: 'eingabe', tick: t, tankId, input: i });
-    }
+    this.sendeReihen('alle', Math.max(VERZOEGERUNG, this.tick - VERZOEGERUNG - 2), tick, [tankId]);
   }
 }

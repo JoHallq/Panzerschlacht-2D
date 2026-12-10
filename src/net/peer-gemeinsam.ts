@@ -10,6 +10,7 @@
 import { Peer } from 'peerjs';
 import { ONLINE_TEXTE } from '../i18n/online';
 import { PEER_VORSATZ, zufallsCode } from './code';
+import { iceServer } from './turn';
 import type { AbbruchGrund, NetzNachricht } from './protokoll';
 
 // Code und Peer-id-Vorsatz stehen in code.ts (eine Quelle); hier nur die alten Namen
@@ -35,12 +36,6 @@ function anzeigeText(grund: AbbruchGrund): string {
   return f.abgelehnt[grund] ?? f.hostWeg;
 }
 
-/** STUN-Server: Über sie erfährt jeder Browser seine öffentliche Adresse (mehrere, falls einer klemmt). */
-export const ICE_SERVER: RTCIceServer[] = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-];
-
 /** Verbinden gescheitert; grund sagt, warum (version, voll, laeuft, host-weg ...). */
 export class NetzFehler extends Error {
   constructor(
@@ -56,9 +51,9 @@ export class NetzFehler extends Error {
 }
 
 /** Neuer Peer (mit fester id oder zufälliger); wartet auf „open“, sonst NetzFehler. */
-export function oeffnePeer(id?: string): Promise<Peer> {
+export async function oeffnePeer(id?: string): Promise<Peer> {
+  const config = { iceServers: await iceServer() };
   return new Promise((ok, nein) => {
-    const config = { iceServers: ICE_SERVER };
     const peer = id ? new Peer(id, { config }) : new Peer({ config });
     const fehler = (e: { type?: string }): void => {
       peer.destroy();

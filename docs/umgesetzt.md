@@ -382,3 +382,8 @@ Zwei Sonnet-Agents parallel (A Zusammenbau, B Lobby-Fehler und Härtetest), zusa
 - Namensfeld im Online-Menü (Stufen `wahl`/`name`, Bildschirm-Tastatur, bis 12 Zeichen), `menue.meinName()` geht an `hosten`/`beitreten`.
 - `tests/netz-dauertest.test.ts`: Lobby, Start und Lockstep mit zufälliger Verzögerung für Host und 2 Gäste, mit und ohne Startschranke, dauerhafter Ausfall eines Gastes (Aufgabe nach 30 s bei allen gleich). Hilfsfunktion `baueLockstep`.
 - `tools/zweiBrowser.mjs`: zwei Edge-Kontexte über echtes PeerJS (braucht Internet), Test-Hook `__panzerLobby` bei `?testhook`. Lauf am 10.12.: Code gefunden, Lobby gleich, beide im Match mit gleicher Karte und Uhr.
+
+### Nach dem ersten Gerätetest (10.12.)
+- Firefox auf PC und Tablet im selben WLAN: Verbindung blieb bei ICE „checking“ (Firefox verbirgt die LAN-Adresse per mDNS, der Router leitet die öffentliche Adresse nicht zurück). Lösung: TURN-Relais über Metered, `src/net/turn.ts` (`METERED` mit App-Name und Schlüssel, `iceServer()` holt die Zugangsdaten beim ersten Online-Versuch, sonst nur STUN). Drei STUN-Server.
+- Fehler beim Beitreten genau benannt (`uebersetzeFehler` in peerFabrik.ts nach `NetzFehler.typ`): nicht gefunden, keine Direktverbindung (mit ICE-Zustand), Host hat beendet, kein Vermittler (mit PeerJS-Fehlertyp).
+- Weniger Daten: Nachricht `eingaben` (`src/net/lockstepDraht.ts`) statt `eingabe` je Tick: Eingaben als Zahlenliste, Läufe gleicher Eingaben, gesammelt alle `SENDE_ALLE` = 4 Ticks, beim Warten sofort. `VERZOEGERUNG` 10, `VERLAUF` 30, `PROTOKOLL` 2. Gemessen im Dauertest: Gast 46 → 16 Nachrichten/s und 2,8 → 0,7 KB/s, Host 92 → 15 Nachrichten/s und 5,6 → 0,9 KB/s.

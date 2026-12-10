@@ -4,11 +4,13 @@
  */
 import type { Match } from '../sim/turn';
 import type { Input } from '../sim/world';
+import { baueReihen, entpacke, normal } from './lockstepDraht';
 import { eingabeMoeglich, gleicheEingabe } from './lockstepPruefen';
 import { StandLog } from './lockstepStand';
 import { Pruefsummen, type Pruefsumme } from './lockstepSumme';
 import {
   MAX_VORSPRUNG,
+  SENDE_ALLE,
   VERLAUF,
   VERZOEGERUNG,
   GETRENNT_TAKTE,
@@ -40,6 +42,8 @@ export abstract class LockstepBasis {
   protected readonly aktuell = new Map<number, Input | null>();
   protected readonly aufgebenWunsch = new Set<number>();
   protected sendeTick = VERZOEGERUNG;
+  /** Eigene Eingaben vor diesem Tick sind schon an alle geschickt. */
+  protected gesendetBis = VERZOEGERUNG;
   protected readonly aufgabe = new Map<number, number>();
   protected readonly letzte = new Map<number, number>();
   protected readonly getrennt = new Map<string, number>();
@@ -159,19 +163,36 @@ export abstract class LockstepBasis {
         if (this.aufgebenWunsch.delete(id)) {
           i = { tankId: id, move: 0, angle: 0, power: 0, ...i, aufgeben: true };
         }
-        const kopie = i ? { ...i, tankId: id } : null;
+        const kopie = normal(i ? { ...i, tankId: id } : null);
         // Schuss, Item und Aufgabe zählen nur für den ersten Tick, den dieses Eingabe-Paket trifft
         this.aktuell.set(id, dauerAnteil(this.aktuell.get(id) ?? null));
         this.merke(this.sendeTick, id, kopie);
-        this.transport.sende('alle', {
-          art: 'eingabe',
-          tick: this.sendeTick,
-          tankId: id,
-          input: kopie,
-        });
       }
       this.sendeTick++;
     }
+    if (this.sendeTick - this.gesendetBis >= SENDE_ALLE) this.sendeOffene();
+  }
+
+  /** Gesammelte eigene Eingaben jetzt an alle schicken. */
+  protected sendeOffene(): void {
+    if (this.gesendetBis >= this.sendeTick) return;
+    this.sendeReihen('alle', this.gesendetBis, this.sendeTick, this.lokal);
+    this.gesendetBis = this.sendeTick;
+  }
+
+  /** Bekannte Eingaben der Panzer ids von ab bis vor bis in einer Nachricht. */
+  protected sendeReihen(an: string, ab: number, bis: number, ids: readonly number[]): void {
+    const r = baueReihen(ab, bis, ids, (t, id) => this.eingaben.get(t)?.get(id));
+    if (r.length > 0) this.transport.sende(an, { art: 'eingaben', r });
+  }
+
+  /** Nachricht mit Eingaben auspacken; kaputte Form bricht ab. */
+  protected empfangeReihen(von: string, r: unknown): void {
+    const ok = entpacke(r, (tick, tankId, input) => {
+      this.empfangeEingabe(von, tick, tankId, input);
+      return this.zustand !== 'abgebrochen';
+    });
+    if (!ok && this.zustand !== 'abgebrochen') this.abbrechen('eingabe');
   }
 
   /**
@@ -186,13 +207,13 @@ export abstract class LockstepBasis {
       if (this.lokal.includes(id) || this.getrennt.has(this.besitzer.get(id) ?? '')) continue;
       ab = Math.min(ab, l - VERZOEGERUNG);
     }
-    for (let t = Math.max(VERZOEGERUNG, ab, this.tick - VERLAUF + 1); t < this.sendeTick; t++) {
-      for (const id of this.lokal) {
-        const i = this.eingaben.get(t)?.get(id);
-        if (i !== undefined)
-          this.transport.sende('alle', { art: 'eingabe', tick: t, tankId: id, input: i });
-      }
-    }
+    this.sendeReihen(
+      'alle',
+      Math.max(VERZOEGERUNG, ab, this.tick - VERLAUF + 1),
+      this.sendeTick,
+      this.lokal,
+    );
+    this.gesendetBis = this.sendeTick;
   }
 
   protected merke(tick: number, tankId: number, input: Input | null): void {
