@@ -174,6 +174,17 @@ export abstract class LockstepBasis {
     }
   }
 
+  /** Alle eigenen Eingaben ab dem nächsten Tick noch einmal an alle (Doppelte werden ignoriert). */
+  protected sendeNochmal(): void {
+    for (let t = Math.max(VERZOEGERUNG, this.tick); t < this.sendeTick; t++) {
+      for (const id of this.lokal) {
+        const i = this.eingaben.get(t)?.get(id);
+        if (i !== undefined)
+          this.transport.sende('alle', { art: 'eingabe', tick: t, tankId: id, input: i });
+      }
+    }
+  }
+
   protected merke(tick: number, tankId: number, input: Input | null): void {
     let reihe = this.eingaben.get(tick);
     if (!reihe) this.eingaben.set(tick, (reihe = new Map()));

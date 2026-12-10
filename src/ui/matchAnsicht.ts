@@ -1,5 +1,4 @@
 import { TEXTE } from '../i18n/de';
-import { BOT_LEVELS } from '../bot/bot';
 import { SUB_ONE, wallTop } from '../sim/projectile';
 import type { Tank } from '../sim/tank';
 import { WORLD_H, WORLD_W } from '../sim/terrain';
@@ -16,23 +15,15 @@ import {
   zeichneSchadenszahl,
   zeichneZug,
 } from '../render/hud';
-import {
-  PAUSE_KNOPF,
-  ergebnisLayout,
-  homeLayout,
-  pauseLayout,
-  zeichneErgebnis,
-  zeichneHome,
-  zeichnePause,
-  zeichnePauseKnopf,
-} from '../render/menu';
+import { PAUSE_KNOPF, zeichneHome, zeichnePause, zeichnePauseKnopf } from '../render/menu';
 import { NEON } from '../render/neon';
 import { zeichneKisten } from '../render/kisten';
 import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { zeichneSchild } from '../render/items';
 import { zeichneBlase, zeichneChat } from '../render/chat';
-import { LeistenAnsicht, PANEL_LAYOUT } from './leiste';
+import { zeichneAbbruch, zeichneMatchHinweis } from '../render/hinweis';
+import { LeistenAnsicht } from './leiste';
 import {
   zeichneExplosion,
   zeichneGeschoss,
@@ -44,18 +35,11 @@ import type { Stage } from '../render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from '../render/tank';
 import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
+import { zeichneErgebnisBild, teamName } from './ergebnisAnsicht';
+import { LAYOUTS } from './layouts';
 import { punkteZeilen } from './spieler';
 
-/** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
-export const LAYOUTS = {
-  panel: PANEL_LAYOUT,
-  home: homeLayout(
-    BOT_LEVELS,
-    BOT_LEVELS.map((l) => TEXTE.botStufen[l]),
-  ),
-  pause: pauseLayout(),
-  ergebnis: ergebnisLayout(),
-};
+export { LAYOUTS };
 
 /** Zeichnet je nach Bildschirm Szene, Anzeigen, Leiste und Menüs. */
 export class MatchAnsicht {
@@ -90,10 +74,14 @@ export class MatchAnsicht {
         break;
       case 'pause':
         this.anzeigen(c, app, fokus);
-        zeichnePause(c, LAYOUTS.pause, app.hover);
+        zeichnePause(c, LAYOUTS.pause, app.hover, app.art === 'online');
+        break;
+      case 'abbruch':
+        this.anzeigen(c, app, fokus);
+        zeichneAbbruch(c, LAYOUTS.abbruch, app.online?.abbruchText() ?? '', app.hover);
         break;
       case 'ergebnis':
-        this.ergebnis(c, app);
+        zeichneErgebnisBild(c, app);
         break;
     }
     this.stage.beende();
@@ -214,6 +202,8 @@ export class MatchAnsicht {
     }
     zeichnePauseKnopf(c, app.bildschirm === 'match' && app.hover === PAUSE_KNOPF.id);
     if (app.chat) zeichneChat(c, app.chat.offen, app.hover);
+    const hinweis = app.online?.hinweis();
+    if (hinweis) zeichneMatchHinweis(c, hinweis.zeile, hinweis.zusatz);
   }
 
   /** Sprechblasen des Schnell-Chats über den Panzern. */
@@ -225,80 +215,6 @@ export class MatchAnsicht {
       zeichneBlase(c, b.text, a.x, a.y - 56, PANZER_FARBEN[a.seite], b.alpha);
     }
   }
-
-  private ergebnis(c: CanvasRenderingContext2D, app: App): void {
-    const { match, statistik } = app;
-    const tanks = match.world.tanks;
-    const sieger = match.winner;
-    // dein Team (offline immer 0; online das Team des lokalen Panzers)
-    const meins = app.spieler.ich().team;
-    let titel: string = TEXTE.unentschieden;
-    let farbe: string = NEON.gelb;
-    const training = match.modus === 'training';
-    if (training) {
-      titel = TEXTE.trainingEnde;
-      farbe = NEON.cyan;
-    } else if (app.aufgegeben) {
-      titel = TEXTE.aufgegeben;
-      farbe = NEON.pink;
-    } else if (sieger === meins) {
-      titel = TEXTE.sieg;
-      farbe = NEON.cyan;
-    } else if (sieger >= 0) {
-      titel = TEXTE.niederlage;
-      farbe = NEON.pink;
-    }
-    let wer: string = TEXTE.unentschieden;
-    // Aufgegeben: Im 1 gegen 1 gewinnt der Bot, sonst bleibt es bei Runden und Stufe
-    if (training) wer = '';
-    else if (app.aufgegeben) wer = tanks.length === 2 ? TEXTE.gewinnt(TEXTE.derBot) : '';
-    else if (sieger === meins && match.ffa) wer = TEXTE.duGewinnst;
-    else if (sieger >= 0 && match.ffa) {
-      wer = TEXTE.gewinnt(
-        app.spieler.name(
-          tanks.find((t) => t.team === sieger)!,
-          tanks.length,
-        ),
-      );
-    } else if (sieger >= 0) wer = TEXTE.gewinnt(teamName(app, sieger));
-    const stufe = app.art === 'schnell' ? TEXTE.botStufen[app.stufe] : undefined;
-
-    // Spalten nach Platzierung der Teams, im Team nach id; wer aufgibt, landet hinten
-    let platzierung = statistik.platzierung();
-    if (app.aufgegeben) platzierung = [...platzierung.filter((t) => t !== meins), meins];
-    const platz = (t: Tank): number => platzierung.indexOf(t.team) + 1;
-    const reihe = [...tanks].sort((a, b) => platz(a) - platz(b) || a.id - b.id);
-    const werte = (f: (t: Tank) => number | string): (number | string)[] => reihe.map(f);
-    zeichneErgebnis(
-      c,
-      LAYOUTS.ergebnis,
-      {
-        titel,
-        farbe,
-        zeile: [wer, TEXTE.ergebnisZeile(match.round, stufe)].filter((x) => x).join(' · '),
-        spalten: reihe.map((t) => ({
-          name: app.spieler.name(t, tanks.length, training),
-          farbe: PANZER_FARBEN[app.spieler.seite(t)],
-        })),
-        tabelle: [
-          { name: TEXTE.platz, werte: werte((t) => `${platz(t)}.`) },
-          ...(match.modus === 'normal'
-            ? []
-            : [
-                {
-                  name: TEXTE.zeilen.punkte,
-                  werte: werte((t) => match.world.modus.punkte[t.id] ?? 0),
-                },
-              ]),
-          { name: TEXTE.zeilen.schuesse, werte: werte((t) => statistik.von(t.id).schuesse) },
-          { name: TEXTE.zeilen.treffer, werte: werte((t) => statistik.von(t.id).treffer) },
-          { name: TEXTE.zeilen.ausgeteilt, werte: werte((t) => statistik.von(t.id).ausgeteilt) },
-          { name: TEXTE.zeilen.eingesteckt, werte: werte((t) => statistik.von(t.id).eingesteckt) },
-        ],
-      },
-      app.hover,
-    );
-  }
 }
 
 /** Der Panzer, dessen Werte Leiste und Treibstoff zeigen: deiner, wenn du dran bist, sonst der am Zug. */
@@ -307,12 +223,6 @@ export function fokusPanzer(app: App): Tank {
   const ich = m.world.tank(app.spieler.lokal);
   if (ich && ich.hp > 0 && m.active.includes(ich.id)) return ich;
   return m.currentTank();
-}
-
-/** Name eines Teams: offline „DEIN TEAM“ für Team 0, online nach dem Buchstaben. */
-function teamName(app: App, team: number): string {
-  if (app.art === 'online') return TEXTE.teamsOnline[team] ?? '';
-  return TEXTE.teams[team] ?? '';
 }
 
 /** Wer ist dran? Text und Farbe für die Anzeige oben in der Mitte. */

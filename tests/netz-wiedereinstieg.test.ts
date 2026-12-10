@@ -193,3 +193,35 @@ describe('Wiedereinstieg', { timeout: 120000 }, () => {
     expect(v.teil('B').ls.grund).toBe('host-weg');
   });
 });
+
+describe('Start', { timeout: 120000 }, () => {
+  it('ein Gast, der erst nach dem Host startet, holt dessen erste Eingaben nach', () => {
+    const hub = new LoopbackHub();
+    const menschen = [
+      { tankId: 0, peer: 'A' },
+      { tankId: 1, peer: 'B' },
+    ];
+    const baue = (id: string): Lockstep =>
+      new Lockstep(Match.create(SEED, AUFBAU.slice(0, 2), OPTIONEN), hub.teilnehmer(id), menschen);
+    const a = baue('A');
+    const fahrer = new BotPlayer(0, 'mittel');
+    for (let i = 0; i < 20; i++) {
+      a.eingabe(0, fahrer.input(a.match));
+      a.takt();
+      hub.takt();
+    }
+    const b = baue('B');
+    const fb = new BotPlayer(1, 'mittel');
+    for (let i = 0; i < 400; i++) {
+      a.eingabe(0, fahrer.input(a.match));
+      b.eingabe(1, fb.input(b.match));
+      a.takt();
+      b.takt();
+      hub.takt();
+    }
+    expect(a.tick).toBeGreaterThan(100);
+    expect(b.tick).toBeGreaterThan(100);
+    expect(a.zustand).not.toBe('abgebrochen');
+    expect(b.zustand).not.toBe('abgebrochen');
+  });
+});

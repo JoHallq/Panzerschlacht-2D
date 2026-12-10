@@ -50,6 +50,8 @@ export class Lockstep extends LockstepTrennung {
     } else {
       this.zustand = 'wartet';
       this.warteTakte++;
+      // etwas ging verloren oder ein Peer startete später: eigene Eingaben ab jetzt erneut schicken
+      if (this.warteTakte % 30 === 0) this.sendeNochmal();
     }
   }
 
