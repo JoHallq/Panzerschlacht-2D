@@ -25,71 +25,20 @@ import {
   type SpielModus,
 } from './modus';
 import { objekteNeueRunde } from './objektePlatz';
-import type { ObjekteOptionen } from './objekte';
 import { WIND_MAX, type Blast } from './projectile';
 import { hatWaffe, nachschub, verteileStart, type WaffenPool } from './vorrat';
+import type { LockedShot, MatchOptions, MatchState, Phase, TurnMode } from './matchTypen';
 import { refuel, tankFoot, tankCol, type Tank } from './tank';
-import type { MapParams } from './terrain';
 import { TICKS_PER_SECOND, World, type Input, type TankSetup } from './world';
 
 /** Explosion eines zerstörten Panzers: 30 Schaden in kleinem Radius, dazu ein Krater. */
 export const WRECK_EXPLOSION: Blast = { radius: 24, damage: 30, terrain: 'destroy' };
 /** So lange ruht alles nach dem Auflösen, bevor der Nächste dran ist (Explosion ansehen), in Ticks. */
 export const RESOLVE_PAUSE = 40;
+/** Im Training ist nur dieser Panzer (der Mensch) am Zug, alle anderen sind Dummys. */
+export const TRAINING_SPIELER = 0;
 
-export type Phase = 'plan' | 'resolve' | 'over';
-export type TurnMode = 'einzeln' | 'gleichzeitig';
-
-export interface MatchOptions {
-  /** Zeit zum Fahren und Zielen, 20 bis 40 Sekunden. */
-  turnSeconds?: number;
-  /** Höchste Windstärke, 0 = kein Wind. */
-  windMax?: number;
-  /** Rundenlimit: nach so vielen Runden ist Schluss, 0 = ohne Limit (2.3). */
-  roundLimit?: number;
-  /** Zugsystem, Standard „einzeln“. */
-  turnMode?: TurnMode;
-  /** Spielart (2.12): normal, Punkte-Modus oder Juggernaut; die beiden letzten spielen mit Rundenlimit. */
-  modus?: SpielModus;
-  /** Map-Parameter (2.15); ohne den alten Zufalls-Generator und ohne Startplatz-Korrektur. */
-  map?: MapParams;
-  /** Map-Objekte (2.9, 2.10, 2.13): Bumper, x2-/x3-Felder, Portale. Ohne Angabe keine. */
-  objekte?: Partial<ObjekteOptionen>;
-  /**
-   * Waffen-Pool (2.8): Eigener Pool, Ganzer Pool (je 12 gezogene Einmal-Waffen) oder Alle Waffen
-   * (unbegrenzt). Ohne Angabe wird nichts gezogen und jeder Panzer darf jede Waffe (Tests).
-   */
-  waffen?: WaffenPool;
-  /** Jeder Panzer startet mit je einem Stück von jedem Item (2.11, bis es Kisten gibt). */
-  items?: boolean;
-}
-
-/** Ein eingeloggter Schuss im Zugsystem „gleichzeitig“. */
-export interface LockedShot {
-  tankId: number;
-  angle: number;
-  power: number;
-  weapon: number;
-}
-
-/** Zugzustand eines Matches zum Speichern; die Welt wird getrennt gespeichert. */
-export interface MatchState {
-  phase: Phase;
-  current: number;
-  active: number[];
-  round: number;
-  turn: number;
-  timer: number;
-  quietTicks: number;
-  winner: number;
-  hadTurn: number[];
-  /** Je Team der Panzer, der zuletzt dran war: [team, id]. */
-  lastOfTeam: [number, number][];
-  locked: LockedShot[];
-  /** Juggernaut: Jäger-Züge seit dem letzten Zug des Juggernauts und der zuletzt dran gewesene Jäger. */
-  jaegerZuege: number;
-  lastJaeger: number;
-}
+export type { LockedShot, MatchOptions, MatchState, Phase, TurnMode } from './matchTypen';
 
 export class Match {
   phase: Phase = 'plan';
@@ -138,14 +87,21 @@ export class Match {
     this.turnTicks = seconds * TICKS_PER_SECOND;
     this.windMax = options.windMax ?? WIND_MAX;
     this.modus = options.modus ?? 'normal';
-    this.waffen = options.waffen ?? null;
+    const training = this.modus === 'training';
+    // Training: alle Waffen unbegrenzt
+    this.waffen = training ? 'alle' : (options.waffen ?? null);
     world.modus.art = this.modus;
     // Juggernaut: Jäger ziehen einzeln nacheinander; Spielarten brauchen ein Rundenlimit
-    this.turnMode = this.modus === 'juggernaut' ? 'einzeln' : (options.turnMode ?? 'einzeln');
+    this.turnMode =
+      this.modus === 'juggernaut' || training ? 'einzeln' : (options.turnMode ?? 'einzeln');
     const limit = Math.max(0, options.roundLimit ?? 0);
-    this.roundLimit = this.modus !== 'normal' && limit === 0 ? STANDARD_PUNKTE_RUNDEN : limit;
+    this.roundLimit = training
+      ? 0
+      : this.modus !== 'normal' && limit === 0
+        ? STANDARD_PUNKTE_RUNDEN
+        : limit;
     this.teams = [...new Set(world.tanks.map((t) => t.team))].sort((a, b) => a - b);
-    this.ffa = this.modus === 'juggernaut' || this.teams.length === world.tanks.length;
+    this.ffa = this.modus === 'juggernaut' || training || this.teams.length === world.tanks.length;
     this.timer = this.turnTicks;
     if (restore) {
       this.phase = restore.phase;
@@ -167,6 +123,10 @@ export class Match {
     // Wer anfängt, entscheidet der Spiel-Zufall; im Juggernaut-Modus erst, wer Juggernaut wird
     if (this.modus === 'juggernaut') starteJuggernaut(world, world.rng.below(world.tanks.length));
     if (this.waffen || options.items) this.verteile(options.items ?? false);
+    if (training) {
+      this.beginTurn(world.tank(TRAINING_SPIELER)!);
+      return;
+    }
     const alive = this.alive().filter((t) => t.id !== world.modus.juggernaut);
     this.beginTurn(alive[world.rng.below(alive.length)]!);
   }
@@ -302,13 +262,20 @@ export class Match {
    */
   private nextTurn(): void {
     const jug = this.modus === 'juggernaut';
-    const next = jug
-      ? naechsterImJuggernaut(this.world, this.jaegerZuege, this.lastJaeger)
-      : this.naechstesTeam();
+    const training = this.modus === 'training';
+    const next = training
+      ? this.world.tank(TRAINING_SPIELER)
+      : jug
+        ? naechsterImJuggernaut(this.world, this.jaegerZuege, this.lastJaeger)
+        : this.naechstesTeam();
     if (!next) return;
-    // Im Juggernaut-Modus zählt eine Runde, wenn alle Jäger dran waren (er selbst kommt öfter)
+    // Im Juggernaut-Modus zählt eine Runde, wenn alle Jäger dran waren (er selbst kommt öfter);
+    // im Training ist jeder Zug eine neue Runde (die Dummys sind nie dran)
     const juggernaut = this.world.modus.juggernaut;
-    if (this.alive().every((t) => this.hadTurn.has(t.id) || (jug && t.id === juggernaut))) {
+    if (
+      training ||
+      this.alive().every((t) => this.hadTurn.has(t.id) || (jug && t.id === juggernaut))
+    ) {
       if (this.roundLimit > 0 && this.round >= this.roundLimit) {
         this.finishByLimit();
         return;

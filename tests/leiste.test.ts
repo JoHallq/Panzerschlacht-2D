@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { panelLayout, panelTreffer, type Feld } from '../src/render/panel';
+import { imAufgeklappten, panelLayout, panelTreffer, type Feld } from '../src/render/panel';
 import {
   SPALTEN,
   ZEILEN_MAX,
@@ -34,15 +34,17 @@ describe('Waffen-Raster der Leiste', () => {
     }
   });
 
-  it('Kacheln überlappen weder sich noch Items noch den Feuer-Knopf und liegen im Bereich', () => {
+  it('Kacheln überlappen weder sich noch die Leiste und liegen im Bereich über ihr', () => {
     for (const n of [1, 7, 12, 24, 87]) {
       const l = rasterLayout(bereich, n, 0);
       l.kacheln.forEach((k, i) => {
         expect(k.feld.x).toBeGreaterThanOrEqual(bereich.x);
         expect(k.feld.x + k.feld.b).toBeLessThanOrEqual(bereich.x + bereich.b);
         expect(k.feld.y + k.feld.h).toBeLessThanOrEqual(bereich.y + bereich.h);
-        expect(ueberlappt(k.feld, panel.feuer)).toBe(false);
-        for (const it of panel.items) expect(ueberlappt(k.feld, it)).toBe(false);
+        for (const knopf of [panel.feuer, panel.waffenKnopf, panel.itemsKnopf, panel.leben]) {
+          expect(ueberlappt(k.feld, knopf)).toBe(false);
+        }
+        expect(k.feld.y + k.feld.h).toBeLessThan(panel.waffenKnopf.y);
         for (const o of l.kacheln.slice(i + 1)) expect(ueberlappt(k.feld, o.feld)).toBe(false);
       });
     }
@@ -83,19 +85,52 @@ describe('Waffen-Raster der Leiste', () => {
       const mx = k.feld.x + k.feld.b / 2;
       const my = k.feld.y + k.feld.h / 2;
       expect(rasterTreffer(l, mx, my)).toBe(k.index);
-      expect(panelTreffer(panel, l, mx, my)).toEqual({ art: 'waffe', index: k.index });
+      expect(panelTreffer(panel, l, 'waffen', mx, my)).toEqual({ art: 'waffe', index: k.index });
+      // zugeklappt trifft man keine Kachel
+      expect(panelTreffer(panel, l, null, mx, my)).toBeNull();
+      expect(panelTreffer(panel, l, 'items', mx, my)?.art).not.toBe('waffe');
       expect(imRaster(l, mx, my)).toBe(true);
     }
     expect(rasterTreffer(l, 5, 5)).toBe(-1);
     expect(imRaster(l, 5, 5)).toBe(false);
   });
 
-  it('Items und Feuer-Knopf werden getroffen', () => {
+  it('Items (aufgeklappt), WAFFEN, ITEMS und Feuer-Knopf werden getroffen', () => {
     const l = rasterLayout(bereich, 12, 0);
     const i = panel.items[2]!;
-    expect(panelTreffer(panel, l, i.x + 5, i.y + 5)).toEqual({ art: 'item', index: 2 });
-    expect(panelTreffer(panel, l, panel.feuer.x + 5, panel.feuer.y + 5)).toEqual({ art: 'feuer' });
-    expect(panelTreffer(panel, l, 5, 5)).toBeNull();
+    expect(panelTreffer(panel, l, 'items', i.x + 5, i.y + 5)).toEqual({ art: 'item', index: 2 });
+    expect(panelTreffer(panel, l, null, i.x + 5, i.y + 5)).toBeNull();
+    const mitte = (f: Feld): [number, number] => [f.x + f.b / 2, f.y + f.h / 2];
+    expect(panelTreffer(panel, l, null, ...mitte(panel.feuer))).toEqual({ art: 'feuer' });
+    expect(panelTreffer(panel, l, null, ...mitte(panel.waffenKnopf))).toEqual({
+      art: 'waffenKnopf',
+    });
+    expect(panelTreffer(panel, l, 'waffen', ...mitte(panel.itemsKnopf))).toEqual({
+      art: 'itemsKnopf',
+    });
+    expect(panelTreffer(panel, l, 'waffen', 5, 5)).toBeNull();
+  });
+
+  it('Leiste: drei Balken links, WAFFEN und ITEMS so groß wie FEUER, nichts überlappt', () => {
+    const { leben, ruestung, treibstoff, waffenKnopf, itemsKnopf, feuer } = panel;
+    expect(leben.y).toBeLessThan(ruestung.y);
+    expect(ruestung.y).toBeLessThan(treibstoff.y);
+    expect(treibstoff.y + treibstoff.h).toBeLessThanOrEqual(900);
+    for (const k of [waffenKnopf, itemsKnopf]) {
+      expect([k.b, k.h]).toEqual([feuer.b, feuer.h]);
+    }
+    const alle = [leben, ruestung, treibstoff, waffenKnopf, itemsKnopf, feuer];
+    alle.forEach((a, i) => alle.slice(i + 1).forEach((b) => expect(ueberlappt(a, b)).toBe(false)));
+  });
+
+  it('ein Klick neben das Aufgeklappte zählt als draußen', () => {
+    const l = rasterLayout(bereich, 30, 0);
+    const k = l.kacheln[0]!.feld;
+    expect(imAufgeklappten(panel, l, 'waffen', k.x + 2, k.y + 2)).toBe(true);
+    expect(imAufgeklappten(panel, l, 'waffen', 800, 200)).toBe(false);
+    expect(imAufgeklappten(panel, l, null, k.x + 2, k.y + 2)).toBe(false);
+    const i = panel.items[0]!;
+    expect(imAufgeklappten(panel, l, 'items', i.x + 2, i.y + 2)).toBe(true);
   });
 });
 

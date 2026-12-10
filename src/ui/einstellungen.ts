@@ -10,7 +10,6 @@ import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '.
 import { SPIEL_MODI, type SpielModus } from '../sim/modus';
 import { WAFFEN_POOLS, type WaffenPool } from '../sim/vorrat';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
-import type { PortalArt } from '../sim/objekte';
 import { Match, type TurnMode } from '../sim/turn';
 
 export type Modus = 'ffa' | 'teams';
@@ -29,7 +28,7 @@ export interface BotEintrag {
 }
 
 export interface Einstellungen {
-  /** Spielart: normal, Punkte-Modus oder Juggernaut (2.12). */
+  /** Spielart: normal, Punkte-Modus, Juggernaut (2.12) oder Training gegen Dummys. */
   spielart: SpielModus;
   modus: Modus;
   zugsystem: TurnMode;
@@ -56,17 +55,15 @@ export interface Einstellungen {
   wind: boolean;
   /** Höchste Windstärke 1 bis WIND_MAX. */
   windMax: number;
-  /** Map-Objekte (2.9, 2.10, 2.13): Bumper an/aus, x2-/x3-Felder an/aus, Portale aus/fest/zufällig. */
+  /** Map-Objekte (2.9, 2.10, 2.13), je an/aus; sie werden jede Runde neu gewürfelt. */
   bumper: boolean;
   felder: boolean;
-  portale: PortalArt;
+  portale: boolean;
   /** Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen (2.8). */
   waffen: WaffenPool;
   /** Jeder startet mit je einem Stück von jedem Item (2.11), bis es Kisten gibt. */
   items: boolean;
 }
-
-export const PORTAL_ARTEN: readonly PortalArt[] = ['aus', 'fest', 'zufall'];
 
 export const MAX_TEAMS = 4;
 export const ZUGZEIT = { min: 20, max: 40, schritt: 5 } as const;
@@ -99,7 +96,7 @@ export function standardEinstellungen(): Einstellungen {
     windMax: WIND_MAX,
     bumper: false,
     felder: false,
-    portale: 'aus',
+    portale: false,
     waffen: 'eigen',
     items: true,
   };
@@ -111,7 +108,9 @@ function ganz(v: unknown, min: number, max: number, std: number): number {
 }
 
 /** Bringt (auch fremde oder alte) Werte in gültige Grenzen; fehlende Felder bekommen den Standard. */
-export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }): Einstellungen {
+export function bereinigen(
+  roh: Partial<Omit<Einstellungen, 'portale'>> & { mapZufall?: boolean; portale?: unknown },
+): Einstellungen {
   const s = standardEinstellungen();
   // ältere Einstellungen kannten nur „zufällig“ oder „fester Seed“
   const alteArt: MapArt | undefined =
@@ -151,21 +150,26 @@ export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }
     windMax: ganz(roh.windMax, 1, WIND_MAX, s.windMax),
     bumper: typeof roh.bumper === 'boolean' ? roh.bumper : s.bumper,
     felder: typeof roh.felder === 'boolean' ? roh.felder : s.felder,
-    portale: PORTAL_ARTEN.includes(roh.portale as PortalArt)
-      ? (roh.portale as PortalArt)
-      : s.portale,
+    // früher aus/fest/zufällig: fest und zufällig heißen jetzt „an“
+    portale:
+      typeof roh.portale === 'boolean'
+        ? roh.portale
+        : roh.portale === 'fest' || roh.portale === 'zufall'
+          ? true
+          : s.portale,
     waffen: WAFFEN_POOLS.includes(roh.waffen as WaffenPool) ? (roh.waffen as WaffenPool) : s.waffen,
     items: typeof roh.items === 'boolean' ? roh.items : s.items,
   };
 }
 
-/** Spielt jeder für sich? Im Alle-gegen-alle und im Juggernaut-Modus (einer gegen alle). */
+/** Spielt jeder für sich? Im Alle-gegen-alle, im Juggernaut-Modus (einer gegen alle) und im Training. */
 export function istFfa(e: Einstellungen): boolean {
-  return e.modus === 'ffa' || e.spielart === 'juggernaut';
+  return e.modus === 'ffa' || e.spielart === 'juggernaut' || e.spielart === 'training';
 }
 
-/** Hat das Match ein Rundenlimit? Punkte-Modus und Juggernaut spielen immer mit Limit. */
+/** Hat das Match ein Rundenlimit? Punkte-Modus und Juggernaut spielen immer mit, Training nie. */
 export function hatRundenlimit(e: Einstellungen): boolean {
+  if (e.spielart === 'training') return false;
   return e.rundenLimit || e.spielart !== 'normal';
 }
 

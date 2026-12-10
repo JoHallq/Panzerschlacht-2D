@@ -9,6 +9,11 @@ export const TEXTE = {
   /** Namen über den Panzern: du bist Panzer 0, die Bots sind durchnummeriert. */
   du: 'DU',
   bot: (n: number) => `BOT ${n}`,
+  dummy: (n: number) => `DUMMY ${n}`,
+  derDummy: 'DUMMY',
+  /** Titel der Punktetafel im Training: ausgeteilter Schaden. */
+  schaden: 'SCHADEN',
+  trainingEnde: 'TRAINING BEENDET',
   /** Im schnellen 1 gegen 1 heißt der einzige Bot einfach so. */
   derBot: 'BOT',
   duBistDran: 'DU BIST DRAN',
@@ -23,6 +28,9 @@ export const TEXTE = {
   leben: 'LEBEN',
   ruestung: 'RÜSTUNG',
   feuer: 'FEUER',
+  /** Große Knöpfe der Leiste, die Waffen-Raster und Items aufklappen. */
+  waffeKnopf: 'WAFFE',
+  itemsKnopf: 'ITEMS',
   feuerTaste: 'LEERTASTE',
   /** Items in der Leiste unten (Reihenfolge wie ITEM_ARTEN) und ihre Tasten. */
   items: ['Schild', 'Sprung', 'Reparatur', 'Radar'],

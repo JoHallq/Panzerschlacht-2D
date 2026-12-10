@@ -22,11 +22,15 @@ export const CREATOR_TEXTE = {
     waffen: 'WAFFEN',
     items: 'ITEMS',
   },
-  portale: { aus: 'AUS', fest: 'FEST', zufall: 'ZUFÄLLIG' },
-  spielart: { normal: 'NORMAL', punkte: 'PUNKTE', juggernaut: 'JUGGERNAUT' },
+  spielart: { normal: 'NORMAL', punkte: 'PUNKTE', juggernaut: 'JUGGERNAUT', training: 'TRAINING' },
   modus: { ffa: 'ALLE GEGEN ALLE', teams: 'TEAMS' },
   /** Im Juggernaut-Modus steht die Aufteilung fest. */
   einerGegenAlle: 'EINER GEGEN ALLE',
+  /** Im Training stehen Gegner, Leben und Waffen fest. */
+  gegenDummys: 'GEGEN DUMMYS',
+  unendlich: '∞',
+  dummy: 'DUMMY',
+  trainingInfo: 'Training: Dummys schießen nicht · alle Waffen · keine XP und Münzen',
   mapArten: {
     zufall: 'ZUFÄLLIG',
     zufallMap: 'ZUFÄLLIGE MAP',

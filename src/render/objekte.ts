@@ -98,11 +98,6 @@ function zeichneFeld(c: CanvasRenderingContext2D, f: Feld, tick: number): void {
   });
   c.restore();
   beschrifte(c, `x${f.faktor}`, f.x, f.y, '#ffffff');
-  // übrige Runden als Striche unter der Zahl
-  c.save();
-  c.fillStyle = farbe;
-  for (let i = 0; i < f.bleibt; i++) c.fillRect(f.x - 10 + i * 8, f.y + 16, 6, 3);
-  c.restore();
 }
 
 function sechseck(x: number, y: number, r: number): [number, number][] {

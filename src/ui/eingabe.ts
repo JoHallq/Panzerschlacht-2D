@@ -8,7 +8,7 @@ import {
   pauseKnoepfe,
   type Knopf,
 } from '../render/menu';
-import { panelTreffer } from '../render/panel';
+import { imAufgeklappten, panelTreffer } from '../render/panel';
 import { imRaster } from '../render/waffenRaster';
 import { waffenListe } from '../sim/vorrat';
 import type { Stage } from '../render/stage';
@@ -69,7 +69,7 @@ export class Eingabe {
         if (app.bildschirm !== 'match') return;
         const w = this.stage.zuWelt(e.clientX, e.clientY);
         const t = fokusPanzer(app);
-        if (!imRaster(rasterVon(app, t), w.x, w.y)) return;
+        if (app.spieler.leisteOffen !== 'waffen' || !imRaster(rasterVon(app, t), w.x, w.y)) return;
         app.spieler.waffenBlaettern(e.deltaY > 0 ? 1 : -1, waffenListe(t).length);
         e.preventDefault();
       },
@@ -155,15 +155,34 @@ export class Eingabe {
     }
     if (app.bildschirm !== 'match') return;
     const ich = app.match.world.tank(MENSCH)!;
-    const p = panelTreffer(LAYOUTS.panel, rasterVon(app, ich), w.x, w.y);
+    const sp = app.spieler;
+    const raster = rasterVon(app, ich);
+    const p = panelTreffer(LAYOUTS.panel, raster, sp.leisteOffen, w.x, w.y);
     if (p) {
+      if (p.art === 'waffenKnopf' || p.art === 'itemsKnopf') {
+        // WAFFEN und ITEMS klappen auf und zu, auch wenn du nicht dran bist (nur ansehen)
+        const art = p.art === 'waffenKnopf' ? 'waffen' : 'items';
+        sp.leisteOffen = sp.leisteOffen === art ? null : art;
+        return;
+      }
       if (!app.ichDran()) return;
       if (p.art === 'waffe') {
         const id = waffenListe(ich)[p.index]?.id;
-        if (id !== undefined) app.spieler.waffeWaehlen(MENSCH, id);
+        if (id !== undefined) sp.waffeWaehlen(MENSCH, id);
+        sp.leisteOffen = null;
       } else if (p.art === 'item') {
-        if ((ich.items[p.index] ?? 0) > 0) app.spieler.itemWaehlen(p.index);
-      } else if (p.art === 'feuer') app.spieler.feuern = true;
+        if ((ich.items[p.index] ?? 0) > 0) sp.itemWaehlen(p.index);
+        sp.leisteOffen = null;
+      } else if (p.art === 'feuer') {
+        sp.feuern = true;
+        sp.leisteOffen = null;
+      }
+      return;
+    }
+    // ein Klick neben das Aufgeklappte klappt es zu (und zielt nicht gleich)
+    if (sp.leisteOffen) {
+      const drin = imAufgeklappten(LAYOUTS.panel, raster, sp.leisteOffen, w.x, w.y);
+      if (!drin) sp.leisteOffen = null;
       return;
     }
     if (app.ichDran() && imZielkreis(app.spieler.ansicht(ich), w.x, w.y)) {
@@ -187,8 +206,9 @@ export class Eingabe {
   private tasteImMatch(e: KeyboardEvent, taste: string): boolean {
     const { app } = this;
     if (taste === 'Escape') {
-      // zuerst einen vorbereiteten Sprung abbrechen
+      // zuerst einen vorbereiteten Sprung abbrechen, dann Aufgeklapptes schließen
       if (app.spieler.sprungBereit) app.spieler.sprungBereit = false;
+      else if (app.spieler.leisteOffen) app.spieler.leisteOffen = null;
       else app.pausieren();
       return true;
     }
@@ -216,7 +236,10 @@ export class Eingabe {
         z.kraft = Math.max(0, z.kraft - 1);
         break;
       case ' ':
-        if (!e.repeat) sp.feuern = true;
+        if (!e.repeat) {
+          sp.feuern = true;
+          sp.leisteOffen = null;
+        }
         break;
       case 'q':
       case 'e':

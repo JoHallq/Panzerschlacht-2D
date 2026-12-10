@@ -2,14 +2,17 @@ import { NEON, leuchten } from './neon';
 import { rasterTreffer, zeichneRaster, type RasterDaten, type RasterLayout } from './waffenRaster';
 
 /**
- * Leiste am unteren Bildschirmrand: Leben und Rüstung (je x/y), Items, Waffen-Raster, Feuer-Knopf.
- * Das Raster (waffenRaster.ts) wächst bei vielen Waffen nach oben.
+ * Leiste am unteren Bildschirmrand: links Leben, Rüstung und Treibstoff untereinander, daneben die
+ * großen Knöpfe WAFFEN und ITEMS, rechts der Feuer-Knopf. Ein Klick auf WAFFEN oder ITEMS klappt
+ * darüber das Waffen-Raster (waffenRaster.ts) oder die Item-Knöpfe auf (vom Nutzer am 10.12. gewünscht).
  * Alles in Welteinheiten (1600 × 900), damit Klicks über stage.zuWelt passen.
  */
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const OBEN = 804;
 const HOEHE = 62;
 const LUECKE = 8;
+/** Abstand der aufgeklappten Felder über der Leiste. */
+const AUF_ABSTAND = 14;
 
 export interface Feld {
   x: number;
@@ -18,54 +21,95 @@ export interface Feld {
   h: number;
 }
 
+/** Was über der Leiste aufgeklappt ist. */
+export type LeisteOffen = 'waffen' | 'items' | null;
+
 export interface PanelLayout {
   leben: Feld;
   ruestung: Feld;
+  treibstoff: Feld;
+  waffenKnopf: Feld;
+  itemsKnopf: Feld;
+  /** Item-Knöpfe, aufgeklappt über dem Knopf ITEMS. */
   items: Feld[];
-  /** Platz für das Waffen-Raster, in Leistenhöhe am unteren Rand. */
+  /** Platz für das aufgeklappte Waffen-Raster über der Leiste; es wächst von unten nach oben. */
   waffenBereich: Feld;
   feuer: Feld;
 }
 
-export type PanelTreffer = { art: 'item' | 'waffe'; index: number } | { art: 'feuer' };
+export type PanelTreffer =
+  { art: 'item' | 'waffe'; index: number } | { art: 'feuer' | 'waffenKnopf' | 'itemsKnopf' };
 
 export function panelLayout(breite: number, anzahlItems: number): PanelLayout {
   const links = 24;
   const balkenB = 250;
-  const leben = { x: links, y: OBEN + 14, b: balkenB, h: 12 };
-  const ruestung = { x: links, y: OBEN + 46, b: balkenB, h: 12 };
-  const itemB = HOEHE;
-  let x = links + balkenB + 24;
-  const items = Array.from({ length: anzahlItems }, () => {
-    const f = { x, y: OBEN, b: itemB, h: HOEHE };
-    x += itemB + LUECKE;
-    return f;
-  });
-  x += 16;
-  const feuerB = 230;
-  const feuer = { x: breite - links - feuerB, y: OBEN, b: feuerB, h: HOEHE };
-  const platz = feuer.x - 20 - x;
-  const waffenBereich = { x, y: OBEN, b: platz, h: HOEHE };
-  return { leben, ruestung, items, waffenBereich, feuer };
+  const balkenH = 8;
+  const leben = { x: links, y: OBEN + 12, b: balkenB, h: balkenH };
+  const ruestung = { x: links, y: OBEN + 33, b: balkenB, h: balkenH };
+  const treibstoff = { x: links, y: OBEN + 54, b: balkenB, h: balkenH };
+  // WAFFEN und ITEMS so groß wie der Feuer-Knopf
+  const knopfB = 230;
+  const waffenKnopf = { x: links + balkenB + 24, y: OBEN, b: knopfB, h: HOEHE };
+  const itemsKnopf = { x: waffenKnopf.x + knopfB + 16, y: OBEN, b: knopfB, h: HOEHE };
+  const feuer = { x: breite - links - knopfB, y: OBEN, b: knopfB, h: HOEHE };
+  const aufY = OBEN - AUF_ABSTAND - HOEHE;
+  const items = Array.from({ length: anzahlItems }, (_, i) => ({
+    x: itemsKnopf.x + i * (HOEHE + LUECKE),
+    y: aufY,
+    b: HOEHE,
+    h: HOEHE,
+  }));
+  const waffenBereich = {
+    x: waffenKnopf.x,
+    y: aufY,
+    b: feuer.x - 20 - waffenKnopf.x,
+    h: HOEHE,
+  };
+  return { leben, ruestung, treibstoff, waffenKnopf, itemsKnopf, items, waffenBereich, feuer };
 }
 
 function drin(f: Feld, x: number, y: number): boolean {
   return x >= f.x && x <= f.x + f.b && y >= f.y && y <= f.y + f.h;
 }
 
-/** Was liegt unter dem Punkt? */
+/** Was liegt unter dem Punkt? Raster und Item-Knöpfe zählen nur, wenn sie aufgeklappt sind. */
 export function panelTreffer(
   l: PanelLayout,
   raster: RasterLayout,
+  offen: LeisteOffen,
   x: number,
   y: number,
 ): PanelTreffer | null {
   if (drin(l.feuer, x, y)) return { art: 'feuer' };
-  const w = rasterTreffer(raster, x, y);
-  if (w >= 0) return { art: 'waffe', index: w };
-  const i = l.items.findIndex((f) => drin(f, x, y));
-  if (i >= 0) return { art: 'item', index: i };
+  if (drin(l.waffenKnopf, x, y)) return { art: 'waffenKnopf' };
+  if (drin(l.itemsKnopf, x, y)) return { art: 'itemsKnopf' };
+  if (offen === 'waffen') {
+    const w = rasterTreffer(raster, x, y);
+    if (w >= 0) return { art: 'waffe', index: w };
+  }
+  if (offen === 'items') {
+    const i = l.items.findIndex((f) => drin(f, x, y));
+    if (i >= 0) return { art: 'item', index: i };
+  }
   return null;
+}
+
+/** Liegt der Punkt im aufgeklappten Feld (samt Rand)? Ein Klick daneben klappt es zu. */
+export function imAufgeklappten(
+  l: PanelLayout,
+  raster: RasterLayout,
+  offen: LeisteOffen,
+  x: number,
+  y: number,
+): boolean {
+  if (offen === 'waffen') return drin(rahmenUm(raster.flaeche), x, y);
+  if (offen === 'items') return l.items.some((f) => drin(rahmenUm(f), x, y));
+  return false;
+}
+
+function rahmenUm(f: Feld): Feld {
+  const r = 10;
+  return { x: f.x - r, y: f.y - r, b: f.b + 2 * r + 6, h: f.h + 2 * r };
 }
 
 export interface PanelDaten {
@@ -73,8 +117,14 @@ export interface PanelDaten {
   maxLeben: number;
   ruestung: number;
   maxRuestung: number;
+  /** Treibstoff in Prozent (0 bis 100). */
+  treibstoff: number;
   /** Farbe des Panzers am Zug (für die Lebensleiste). */
   farbe: string;
+  offen: LeisteOffen;
+  /** Gewählte Waffe und ihre Anzahl für den Knopf WAFFEN („∞“ bei unbegrenzt). */
+  waffeName: string;
+  waffeAnzahl: string;
   itemNamen: readonly string[];
   itemAnzahl: readonly number[];
   /** Tasten der Items (leer = keine). */
@@ -85,7 +135,15 @@ export interface PanelDaten {
   waffen: RasterDaten;
   /** Darf gerade gezielt und geschossen werden? Sonst ist alles gedimmt. */
   aktiv: boolean;
-  texte: { leben: string; ruestung: string; feuer: string; feuerTaste: string };
+  texte: {
+    leben: string;
+    ruestung: string;
+    treibstoff: string;
+    waffen: string;
+    items: string;
+    feuer: string;
+    feuerTaste: string;
+  };
 }
 
 function balken(
@@ -95,16 +153,17 @@ function balken(
   wert: number,
   max: number,
   farbe: string,
+  text = `${wert}/${max}`,
 ): void {
-  c.font = `800 12px ${SCHRIFT}`;
+  c.font = `800 11px ${SCHRIFT}`;
   c.textBaseline = 'alphabetic';
   c.fillStyle = NEON.cyan;
   c.globalAlpha = 0.85;
   c.textAlign = 'left';
-  c.fillText(titel, f.x, f.y - 4);
+  c.fillText(titel, f.x, f.y - 3);
   c.textAlign = 'right';
   c.globalAlpha = 1;
-  c.fillText(`${wert}/${max}`, f.x + f.b, f.y - 4);
+  c.fillText(text, f.x + f.b, f.y - 3);
   c.fillStyle = 'rgba(2, 3, 10, 0.7)';
   c.fillRect(f.x, f.y, f.b, f.h);
   const anteil = max > 0 ? Math.max(0, Math.min(1, wert / max)) : 0;
@@ -155,25 +214,70 @@ function knopf(
   c.globalAlpha = 1;
 }
 
+/** Dunkle Fläche mit Rahmen hinter dem Aufgeklappten, von erstem bis letztem Feld. */
+function hintergrund(c: CanvasRenderingContext2D, a: Feld, z: Feld): void {
+  const r = 10;
+  const x = a.x - r;
+  const y = Math.min(a.y, z.y) - r;
+  const b = z.x + z.b - a.x + 2 * r;
+  const h = Math.max(a.y + a.h, z.y + z.h) - Math.min(a.y, z.y) + 2 * r;
+  c.save();
+  c.fillStyle = 'rgba(2, 3, 10, 0.85)';
+  c.fillRect(x, y, b, h);
+  c.strokeStyle = NEON.cyan;
+  c.globalAlpha = 0.6;
+  c.lineWidth = 1;
+  c.strokeRect(x, y, b, h);
+  c.restore();
+}
+
 export function zeichnePanel(c: CanvasRenderingContext2D, l: PanelLayout, d: PanelDaten): void {
   c.save();
   balken(c, l.leben, d.texte.leben, d.leben, d.maxLeben, d.farbe);
   balken(c, l.ruestung, d.texte.ruestung, d.ruestung, d.maxRuestung, NEON.violett);
+  balken(c, l.treibstoff, d.texte.treibstoff, d.treibstoff, 100, NEON.cyan, `${d.treibstoff} %`);
 
-  l.items.forEach((f, i) => {
-    const anzahl = d.itemAnzahl[i] ?? 0;
-    const taste = d.itemTasten[i] ?? '';
-    knopf(
-      c,
-      f,
-      d.aktiv && anzahl > 0,
-      d.itemAn[i] ?? false,
-      taste,
-      d.itemNamen[i] ?? '',
-      `${anzahl}`,
-    );
-  });
-  zeichneRaster(c, d.raster, d.waffen);
+  const itemSumme = d.itemAnzahl.reduce((a, b) => a + b, 0);
+  const itemWirkt = d.itemAn.some((an) => an);
+  knopf(
+    c,
+    l.waffenKnopf,
+    d.aktiv,
+    d.offen === 'waffen',
+    d.texte.waffen,
+    d.waffeName,
+    d.waffeAnzahl,
+  );
+  knopf(
+    c,
+    l.itemsKnopf,
+    d.aktiv,
+    d.offen === 'items' || itemWirkt,
+    // wirkt ein Item, steht sein Name groß im Knopf
+    itemWirkt ? d.texte.items : '',
+    itemWirkt ? (d.itemNamen[d.itemAn.indexOf(true)] ?? '') : d.texte.items,
+    `${itemSumme}`,
+  );
+
+  if (d.offen === 'items') {
+    hintergrund(c, l.items[0]!, l.items[l.items.length - 1]!);
+    l.items.forEach((f, i) => {
+      const anzahl = d.itemAnzahl[i] ?? 0;
+      knopf(
+        c,
+        f,
+        d.aktiv && anzahl > 0,
+        d.itemAn[i] ?? false,
+        d.itemTasten[i] ?? '',
+        d.itemNamen[i] ?? '',
+        `${anzahl}`,
+      );
+    });
+  } else if (d.offen === 'waffen') {
+    const f = d.raster.flaeche;
+    hintergrund(c, f, { ...f, b: f.b + 6 });
+    zeichneRaster(c, d.raster, d.waffen);
+  }
 
   // Feuer-Knopf: groß und rot
   const f = l.feuer;

@@ -1,31 +1,36 @@
 /**
  * Platzierung der Map-Objekte (2.9, 2.10, 2.13) aus dem Spiel-Zufall der Welt (world.rng).
  *
- * - objekteStart: beim Matchbeginn Bumper, feste Portale und die Felder der ersten Runde.
- * - objekteNeueRunde: bei jeder neuen Runde Felder altern lassen und neu würfeln, bei zufälligen
- *   Portalen neu setzen.
+ * Jedes Objekt hält genau eine Runde (vom Nutzer am 10.12. so festgelegt). Zu Beginn jeder Runde,
+ * auch der ersten, verschwindet alles und wird neu gewürfelt:
+ * - Bumper: BUMPER_WUERFE Würfe zu je BUMPER_CHANCE %, jeder Treffer halb Strich, halb Kreis.
+ *   Höchstens BUMPER_WUERFE Bumper. Kreise sind im Durchmesser größer als jeder Strich lang ist.
+ * - Portal: ein Paar mit PORTAL_CHANCE %.
+ * - x2-/x3-Feld: eins mit FELD_CHANCE %, in der Luft zwischen zwei Gegnern.
  *
  * Gültig ist ein Platz, wenn die Hülle (Kreis um das Objekt) im Spielfeld liegt, ringsum Luft
  * ist (Abstand zum Gelände), kein Panzer waagerecht näher als TANK_SPERRE steht (auch nicht
  * darüber) und andere Objekte Abstand halten. Findet sich nach VERSUCHE kein Platz, entfällt das Objekt.
  */
 import { isqrt, mulCos, mulSin } from './fixed';
-import type { Feld, Objekte, Portal } from './objekte';
+import type { Objekte, Portal } from './objekte';
 import { STRICH_HALB } from './objekte';
 import { tankCol } from './tank';
 import { WORLD_W } from './terrain';
 import type { World } from './world';
 
-/** Bumper pro Match (Anzahl zufällig in diesem Bereich). */
-export const BUMPER_ANZAHL = { min: 3, max: 6 } as const;
-/** Anteil der Kreise unter den Bumpern in Prozent; der Rest sind Striche. */
-export const KREIS_PROZENT = 40;
-export const STRICH_LAENGE = { min: 40, max: 100 } as const;
-export const KREIS_RADIUS = { min: 14, max: 30 } as const;
-/** Chance auf ein neues Feld pro Runde in Prozent, Anteil x3 unter den Feldern, Lebensdauer in Runden. */
-export const FELD_CHANCE = 40;
+/** Bumper: so viele Würfe pro Runde (zugleich die Höchstzahl), Chance je Wurf, Anteil Kreise. */
+export const BUMPER_WUERFE = 3;
+export const BUMPER_CHANCE = 50;
+export const KREIS_PROZENT = 50;
+/** Strichlänge und Kreisradius: Der kleinste Kreis (Durchmesser 2 · 44) ist größer als der längste Strich. */
+export const STRICH_LAENGE = { min: 40, max: 80 } as const;
+export const KREIS_RADIUS = { min: 44, max: 60 } as const;
+/** Chance auf ein Portalpaar pro Runde in Prozent. */
+export const PORTAL_CHANCE = 33;
+/** Chance auf ein Feld pro Runde in Prozent, Anteil x3 unter den Feldern. */
+export const FELD_CHANCE = 33;
 export const X3_PROZENT = 30;
-export const FELD_DAUER = { min: 1, max: 3 } as const;
 export const FELD_RADIUS = 34;
 export const PORTAL_RADIUS = 20;
 /** Mindestabstand der beiden Portale eines Paars (waagerecht). */
@@ -90,8 +95,8 @@ function hoeheBei(w: World, x: number, r: number): number {
 
 function setzeBumper(w: World): void {
   const o = w.objekte;
-  const n = w.rng.int(BUMPER_ANZAHL.min, BUMPER_ANZAHL.max);
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < BUMPER_WUERFE; i++) {
+    if (!w.rng.chance(BUMPER_CHANCE)) continue;
     const kreis = w.rng.chance(KREIS_PROZENT);
     for (let v = 0; v < VERSUCHE; v++) {
       const x = w.rng.int(RAND, WORLD_W - RAND);
@@ -115,28 +120,26 @@ function setzeBumper(w: World): void {
   }
 }
 
-/** Setzt n Portalpaare; ein Paar, das sich nicht platzieren lässt, entfällt. */
-function setzePortale(w: World, n: number): void {
-  const o = w.objekte;
-  for (let paar = 0; paar < n; paar++) {
-    const neu: Portal[] = [];
-    for (let ende = 0; ende < 2; ende++) {
-      for (let v = 0; v < VERSUCHE; v++) {
-        const x = w.rng.int(RAND, WORLD_W - RAND);
-        if (neu[0] && Math.abs(x - neu[0].x) < PORTAL_ABSTAND) continue;
-        const h = { x, y: hoeheBei(w, x, PORTAL_RADIUS), r: PORTAL_RADIUS };
-        if (!gueltig(w, h)) continue;
-        // das erste Portal zählt schon für den Abstand des zweiten
-        neu.push({ paar, ende: ende as 0 | 1, ...h });
-        o.portale.push(neu[neu.length - 1]!);
-        break;
-      }
+/** Ein Portalpaar mit PORTAL_CHANCE; lässt es sich nicht platzieren, entfällt es. */
+function setzePortal(w: World): void {
+  if (!w.rng.chance(PORTAL_CHANCE)) return;
+  const neu: Portal[] = [];
+  for (let ende = 0; ende < 2; ende++) {
+    for (let v = 0; v < VERSUCHE; v++) {
+      const x = w.rng.int(RAND, WORLD_W - RAND);
+      if (neu[0] && Math.abs(x - neu[0].x) < PORTAL_ABSTAND) continue;
+      const h = { x, y: hoeheBei(w, x, PORTAL_RADIUS), r: PORTAL_RADIUS };
+      if (!gueltig(w, h)) continue;
+      // das erste Portal zählt schon für den Abstand des zweiten
+      neu.push({ paar: 0, ende: ende as 0 | 1, ...h });
+      w.objekte.portale.push(neu[neu.length - 1]!);
+      break;
     }
-    if (neu.length < 2) o.portale = o.portale.filter((p) => p.paar !== paar);
   }
+  if (neu.length < 2) w.objekte.portale = [];
 }
 
-/** Neues Feld mit Chance FELD_CHANCE: in der Luft zwischen zwei Gegnern. */
+/** Ein Feld mit FELD_CHANCE: in der Luft zwischen zwei Gegnern. */
 function wuerfleFeld(w: World): void {
   const o = w.objekte;
   if (!w.rng.chance(FELD_CHANCE)) return;
@@ -152,7 +155,6 @@ function wuerfleFeld(w: World): void {
   if (paare.length === 0) return;
   const [a, b] = paare[w.rng.below(paare.length)]!;
   const faktor = w.rng.chance(X3_PROZENT) ? 3 : 2;
-  const bleibt = w.rng.int(FELD_DAUER.min, FELD_DAUER.max);
   const lo = Math.min(a, b);
   const breite = Math.abs(a - b);
   for (let v = 0; v < VERSUCHE; v++) {
@@ -160,31 +162,18 @@ function wuerfleFeld(w: World): void {
     const x = lo + w.rng.int(breite >> 2, breite - (breite >> 2));
     const h = { x, y: hoeheBei(w, x, FELD_RADIUS), r: FELD_RADIUS };
     if (!gueltig(w, h)) continue;
-    const f: Feld = { id: o.naechsteId++, faktor, bleibt, ...h };
-    o.felder.push(f);
+    o.felder.push({ id: o.naechsteId++, faktor, ...h });
     return;
   }
 }
 
-/** Matchbeginn: Bumper, feste Portale und die Felder der ersten Runde. */
-export function objekteStart(w: World): void {
-  const o = w.objekte;
-  if (o.optionen.bumper) setzeBumper(w);
-  if (o.optionen.portale === 'fest') setzePortale(w, 1);
-  else if (o.optionen.portale === 'zufall') setzePortale(w, w.rng.int(1, 2));
-  if (o.optionen.felder) wuerfleFeld(w);
-}
-
-/** Neue Runde: Felder altern und verschwinden, ein neues Feld kommt mit 40 % Chance, zufällige Portale ziehen um. */
+/** Neue Runde (auch die erste beim Matchbeginn): alles Alte verschwindet, alles wird neu gewürfelt. */
 export function objekteNeueRunde(w: World): void {
   const o = w.objekte;
-  if (o.optionen.felder) {
-    for (const f of o.felder) f.bleibt--;
-    o.felder = o.felder.filter((f) => f.bleibt > 0);
-  }
-  if (o.optionen.portale === 'zufall') {
-    o.portale = [];
-    setzePortale(w, w.rng.int(1, 2));
-  }
+  o.bumper = [];
+  o.felder = [];
+  o.portale = [];
+  if (o.optionen.bumper) setzeBumper(w);
+  if (o.optionen.portale) setzePortal(w);
   if (o.optionen.felder) wuerfleFeld(w);
 }

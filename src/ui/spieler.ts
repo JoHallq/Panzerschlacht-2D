@@ -1,3 +1,4 @@
+import type { LeisteOffen } from '../render/panel';
 import { TEXTE } from '../i18n/de';
 import { BotPlayer, type BotLevel } from '../bot/bot';
 import { FP_ONE } from '../sim/fixed';
@@ -33,8 +34,9 @@ export function seiteVon(t: Tank): PanzerAnsicht['seite'] {
 }
 
 /** Name über dem Panzer: DU, BOT 1, BOT 2 …; im 1 gegen 1 nur BOT. */
-export function nameVon(t: Tank, anzahl: number): string {
+export function nameVon(t: Tank, anzahl: number, training = false): string {
   if (t.id === MENSCH) return TEXTE.du;
+  if (training) return anzahl === 2 ? TEXTE.derDummy : TEXTE.dummy(t.id);
   return anzahl === 2 ? TEXTE.derBot : TEXTE.bot(t.id);
 }
 
@@ -54,6 +56,8 @@ export class Spieler {
 
   /** Erste sichtbare Zeile des Waffen-Rasters in der Leiste (2.8). */
   waffenScroll = 0;
+  /** Was über der Leiste aufgeklappt ist: Waffen-Raster, Item-Knöpfe oder nichts. */
+  leisteOffen: LeisteOffen = null;
   /** Vorgemerkte Items (Index in ITEM_ARTEN, beim Sprung mit Zielpunkt); je Tick wird eins benutzt. */
   private itemBefehle: { item: number; x?: number; y?: number }[] = [];
   /** Sprung ist gewählt und wartet auf den Klick ins Ziel. */
@@ -214,12 +218,15 @@ export class Spieler {
   }
 }
 
-/** Punktestand für die Anzeige im Match: alle Panzer, höchste Punkte zuerst. */
+/** Punktestand für die Anzeige im Match: alle Panzer (im Training nur du), höchste Punkte zuerst. */
 export function punkteZeilen(match: Match): PunkteZeile[] {
   const tanks = match.world.tanks;
+  // im Training schießt nur der Mensch, die Dummys stünden immer bei 0
+  const training = match.modus === 'training';
   return tanks
+    .filter((t) => !training || t.id === MENSCH)
     .map((t) => ({
-      name: nameVon(t, tanks.length),
+      name: nameVon(t, tanks.length, training),
       punkte: match.world.modus.punkte[t.id] ?? 0,
       farbe: PANZER_FARBEN[seiteVon(t)],
       juggernaut: match.world.modus.juggernaut === t.id,

@@ -1,4 +1,5 @@
 import { Statistik } from '../app/statistik';
+import { beobachte } from '../app/schadenZahlen';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { SEED_MAX } from '../sim/maps';
 import { startColumns } from '../sim/setup';
@@ -64,6 +65,8 @@ export class App {
   /** Auf dem Home-Bildschirm liegt schon die Map des nächsten Matches im Hintergrund. */
   match: Match = neuesMatch(zufallsSeed());
   statistik = new Statistik(this.match);
+  /** Schadenszahlen neben den getroffenen Panzern. */
+  zahlen = beobachte(this.match, this.statistik);
   spieler = new Spieler(this.match, () => this.stufe);
   art: MatchArt = 'schnell';
   /** Einstellungen des Game Creators, im Browser gemerkt. */
@@ -93,6 +96,7 @@ export class App {
   private matchVorbereiten(m: Match): void {
     this.match = m;
     this.statistik = new Statistik(m);
+    this.zahlen = beobachte(m, this.statistik);
     this.aufgegeben = false;
     const e = this.einstellungen;
     this.spieler = new Spieler(m, (id) =>

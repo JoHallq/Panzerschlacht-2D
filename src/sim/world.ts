@@ -32,7 +32,7 @@ import { Terrain, WORLD_H, WORLD_W, type MapParams } from './terrain';
 import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
 import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
-import { objekteStart } from './objektePlatz';
+import { objekteNeueRunde } from './objektePlatz';
 import { nutzeItem } from './items';
 import { hatWaffe, verbrauche } from './vorrat';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
@@ -142,7 +142,7 @@ export class World {
     w.newWind();
     if (objekte) {
       w.objekte = neueObjekte(objekte);
-      objekteStart(w);
+      objekteNeueRunde(w);
     }
     return w;
   }
@@ -189,8 +189,8 @@ export class World {
    */
   hurt(t: Tank, damage: number, cause: Cause): void {
     if (t.hp <= 0 || damage <= 0 || t.schild) return; // Item Schild schluckt jeden Schaden
-    // Punkte-Modus: Der Treffer bringt Punkte, der Panzer verliert nichts
-    const punkte = this.modus.art === 'punkte';
+    // Punkte-Modus und Training: Der Treffer zählt, der Panzer verliert nichts
+    const punkte = this.modus.art === 'punkte' || this.modus.art === 'training';
     const before = t.hp + t.armor;
     if (!punkte) takeDamage(t, damage);
     const loss = punkte ? damage : before - t.hp - t.armor;

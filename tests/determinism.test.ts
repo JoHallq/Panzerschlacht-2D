@@ -210,30 +210,34 @@ describe('Determinismus: Map-Objekte', { timeout: 120000 }, () => {
     roundLimit: 4,
     map: map.params,
     turnSeconds: 20,
-    objekte: { bumper: true, felder: true, portale: 'zufall' },
+    objekte: { bumper: true, felder: true, portale: true },
   };
 
   it('gleiche Eingaben ergeben dieselbe Prüfsumme, auch mit Speichern und Laden', () => {
     const m = Match.create(map.seed, aufbau, optionen);
-    expect(m.world.objekte.bumper.length).toBeGreaterThan(0);
-    expect(m.world.objekte.portale.length).toBeGreaterThan(0);
     const bots = aufbau.map((_, i) => new BotPlayer(i, 'mittel'));
     const eingaben: Input[][] = [];
     const hashes = new Map<number, number>();
     let rundenAenderung = 0;
-    let letzte = JSON.stringify(m.world.objekte.portale);
+    let letzte = JSON.stringify(m.world.objekte);
+    let bumper = 0;
+    let portale = 0;
     while (m.phase !== 'over' && eingaben.length < 300000) {
       const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
       eingaben.push(inputs.map((x) => ({ ...x })));
       m.step(inputs);
-      const jetzt = JSON.stringify(m.world.objekte.portale);
+      bumper = Math.max(bumper, m.world.objekte.bumper.length);
+      portale = Math.max(portale, m.world.objekte.portale.length);
+      const jetzt = JSON.stringify(m.world.objekte);
       if (jetzt !== letzte) rundenAenderung++;
       letzte = jetzt;
       if (eingaben.length % 120 === 0) hashes.set(eingaben.length, m.hash());
     }
     expect(m.phase).toBe('over');
-    // die zufälligen Portale sind in den Runden umgezogen
+    // die Objekte wurden jede Runde neu gewürfelt, Bumper und Portale kamen vor
     expect(rundenAenderung).toBeGreaterThan(0);
+    expect(bumper).toBeGreaterThan(0);
+    expect(portale).toBeGreaterThan(0);
 
     let n = Match.create(map.seed, aufbau, optionen);
     eingaben.forEach((inputs, tick) => {

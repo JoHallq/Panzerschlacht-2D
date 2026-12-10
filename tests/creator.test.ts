@@ -224,9 +224,12 @@ describe('Creator', () => {
     expect(ids.some((id) => id.includes(':team:'))).toBe(false);
     pruefe(c.knoepfe());
     c.klick('spielart:+');
+    expect(c.e.spielart).toBe('training');
+    pruefe(c.knoepfe());
+    c.klick('spielart:+');
     expect(c.e.spielart).toBe('normal');
     c.klick('spielart:-');
-    expect(c.e.spielart).toBe('juggernaut');
+    expect(c.e.spielart).toBe('training');
   });
 
   it('in Punkte-Modus und Juggernaut gibt es immer ein Rundenlimit, ohne „Aus“', () => {

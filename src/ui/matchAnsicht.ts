@@ -1,18 +1,19 @@
 import { TEXTE } from '../i18n/de';
 import { BOT_LEVELS } from '../bot/bot';
 import { SUB_ONE, wallTop } from '../sim/projectile';
-import { FUEL_MAX, type Tank } from '../sim/tank';
+import type { Tank } from '../sim/tank';
 import { WORLD_H, WORLD_W } from '../sim/terrain';
 import { weapon } from '../sim/weapons';
 import { geschossZeichner, zeichneEffekt } from '../render/effekte';
 import { EXPLOSION_TICKS, WALL_FLASH_TICKS } from '../sim/world';
+import { ZAHL_DAUER } from '../app/schadenZahlen';
 import { zeichneZielanzeige } from '../render/aim';
 import { Hintergrund } from '../render/background';
 import {
   zeichneAnzeige,
   zeichneBotStufe,
   zeichneName,
-  zeichneTreibstoff,
+  zeichneSchadenszahl,
   zeichneZug,
 } from '../render/hud';
 import {
@@ -116,6 +117,7 @@ export class MatchAnsicht {
     }
     zeichneObjekte(c, welt.objekte, welt.tick);
     const anzahl = welt.tanks.length;
+    const training = match.modus === 'training';
     for (const t of welt.tanks) {
       if (t.exploded) continue;
       const a = t.id === fokus.id ? fokusAnsicht : app.spieler.ansicht(t);
@@ -131,7 +133,7 @@ export class MatchAnsicht {
         const amZug = match.phase === 'plan' && match.active.includes(t.id);
         zeichneName(
           c,
-          nameVon(t, anzahl) + (welt.modus.juggernaut === t.id ? ' ★' : ''),
+          nameVon(t, anzahl, training) + (welt.modus.juggernaut === t.id ? ' ★' : ''),
           a.x,
           a.y - 39,
           farbe,
@@ -158,6 +160,15 @@ export class MatchAnsicht {
     for (const e of welt.explosions) {
       zeichneExplosion(c, e.x, e.y, e.r, (welt.tick - e.tick) / EXPLOSION_TICKS);
     }
+    if (app.bildschirm !== 'home') {
+      for (const z of app.zahlen.sichtbar()) {
+        const t = welt.tank(z.tankId);
+        if (!t || t.exploded) continue;
+        const a = app.spieler.ansicht(t);
+        const alter = welt.tick - z.start;
+        zeichneSchadenszahl(c, z.wert, a.x, a.y, alter, (welt.tick - z.zuletzt) / ZAHL_DAUER);
+      }
+    }
   }
 
   private anzeigen(c: CanvasRenderingContext2D, app: App, fokus: Tank): void {
@@ -174,8 +185,10 @@ export class MatchAnsicht {
     }
     this.leiste.zeichne(c, app, fokus);
     zeichneAnzeige(c, match.round, match.world.wind);
-    if (match.modus !== 'normal') zeichnePunkte(c, TEXTE.punkte, punkteZeilen(match));
-    zeichneTreibstoff(c, fokus.fuel / FUEL_MAX);
+    if (match.modus !== 'normal') {
+      const titel = match.modus === 'training' ? TEXTE.schaden : TEXTE.punkte;
+      zeichnePunkte(c, titel, punkteZeilen(match));
+    }
     const zug = zugText(app);
     zeichneZug(
       c,
@@ -196,7 +209,11 @@ export class MatchAnsicht {
     const sieger = match.winner;
     let titel: string = TEXTE.unentschieden;
     let farbe: string = NEON.gelb;
-    if (app.aufgegeben) {
+    const training = match.modus === 'training';
+    if (training) {
+      titel = TEXTE.trainingEnde;
+      farbe = NEON.cyan;
+    } else if (app.aufgegeben) {
       titel = TEXTE.aufgegeben;
       farbe = NEON.pink;
     } else if (sieger === 0) {
@@ -208,7 +225,8 @@ export class MatchAnsicht {
     }
     let wer: string = TEXTE.unentschieden;
     // Aufgegeben: Im 1 gegen 1 gewinnt der Bot, sonst bleibt es bei Runden und Stufe
-    if (app.aufgegeben) wer = tanks.length === 2 ? TEXTE.gewinnt(TEXTE.derBot) : '';
+    if (training) wer = '';
+    else if (app.aufgegeben) wer = tanks.length === 2 ? TEXTE.gewinnt(TEXTE.derBot) : '';
     else if (sieger === 0 && match.ffa) wer = TEXTE.duGewinnst;
     else if (sieger >= 0 && match.ffa) {
       wer = TEXTE.gewinnt(
@@ -234,7 +252,7 @@ export class MatchAnsicht {
         farbe,
         zeile: [wer, TEXTE.ergebnisZeile(match.round, stufe)].filter((x) => x).join(' · '),
         spalten: reihe.map((t) => ({
-          name: nameVon(t, tanks.length),
+          name: nameVon(t, tanks.length, training),
           farbe: PANZER_FARBEN[seiteVon(t)],
         })),
         tabelle: [

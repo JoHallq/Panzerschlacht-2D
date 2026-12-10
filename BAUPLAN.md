@@ -62,9 +62,11 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - Sie wirken nur im selben Zug, zum Beispiel 3 × 5 Schaden, danach verschwindet die Wolke.
 - Es sind reine Schauwerte, keine Dauer-Effekte.
 
+**Map-Objekte halten genau eine Runde** (10.12.): Jede Runde wird alles neu gewürfelt. Bumper: 3 Würfe zu je 50 %, halb Strich, halb Kreis (höchstens 3); Kreise sind größer als jeder Strich. Portal: 33 % auf ein Paar. x2/x3-Feld: 33 % auf eins.
+
 **x2- und x3-Felder**
 - Nur das Projektil, das durch das Feld fliegt, wird verstärkt. Teilt es sich am Ende seiner Flugbahn, erben die Teile den Bonus.
-- Jede Runde gibt es 40 % Chance auf ein neues Feld. Es erscheint in der Luft zwischen zwei Gegnern und bleibt 1 bis 3 Runden.
+- Ein Feld erscheint in der Luft zwischen zwei Gegnern.
 
 **Wind:** Wirkt auf normale Flugbahnen. Gerade Schüsse und alles, was senkrecht fällt oder steigt (Amboss, Bodenstoß), sind ausgenommen. Wind an/aus und die Höchststärke stellt man im Game Creator und in der Lobby ein.
 
@@ -103,7 +105,7 @@ Kurzfassung. Details und Begründungen stehen im Design-Dokument.
 - Einen Knoten kann man erst kaufen, wenn der davor voll ist.
 - Im Game Creator und in der Lobby abschaltbar.
 
-**Modi:** Alle gegen alle, Teams, Juggernaut (Vorschlag im Dokument), Punkte (niemand geht kaputt, jeder Treffer bringt seinen Schaden als Punkte). Rundenlimit an/aus; ist es erreicht, gewinnen die meisten Rest-Leben. Spaßmodi kommen ganz am Ende.
+**Modi:** Alle gegen alle, Teams, Juggernaut (Vorschlag im Dokument), Punkte (niemand geht kaputt, jeder Treffer bringt seinen Schaden als Punkte), Training gegen Dummys (alle Waffen, niemand verliert Leben, kein Ende; keine XP und Münzen). Rundenlimit an/aus; ist es erreicht, gewinnen die meisten Rest-Leben. Spaßmodi kommen ganz am Ende.
 
 **Bots:** 4 Stufen mit Zielfehler: Leicht ±8°, Mittel ±4°, Schwer ±1,5°, Unmöglich fast 0. Dazu Persönlichkeiten (Scharfschütze, Baumeister, Raufbold). Leicht trifft noch viel zu oft und wird in Schritt 2.0 deutlich schwächer.
 
@@ -226,7 +228,11 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.10 x2- und x3-Felder ✅
 ### 2.13 Portale ✅
 - Welle 2, Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 2“. Von 2.11 sind die Items fertig, die Kisten offen.
-- Noch offen aus Welle 2: Zu lang sind `src/sim/turn.ts` (401 Zeilen), `projectile.ts` (361), `render/creator.ts` (342), `world.ts` (324). Vor Welle 3 aufteilen.
+- Noch offen aus Welle 2: Zu lang sind `src/sim/turn.ts` (368 Zeilen, Typen schon ausgelagert), `projectile.ts` (361), `render/creator.ts` (350), `world.ts` (324), `render/panel.ts` (321). Vor Welle 3 aufteilen.
+
+### Nachbesserungen nach Welle 2 ✅ (10.12.)
+- Map-Objekte je eine Runde mit neuen Chancen, Spielart Training gegen Dummys, Schadenszahlen, Leiste mit Treibstoff unten und aufklappbaren Knöpfen WAFFE und ITEMS. Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Nachbesserungen nach Welle 2“.
+- Später (Wunsch des Nutzers): eigene Schuss-Animationen je Waffe, auch für neue Waffen. Die Ideen liefert der Nutzer.
 
 ### 2.11 Kisten und Items (Items ✅, Kisten offen)
 - Für die Kisten gibt es `gibWaffe` und `gibItem` in `src/sim/vorrat.ts`; Kollision im Flug geht wie bei den Map-Objekten (`src/sim/objekte.ts`).

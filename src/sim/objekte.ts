@@ -20,14 +20,13 @@ export interface Bumper {
   r: number;
 }
 
-/** x2-Feld (rund) oder x3-Feld (Raute) mit Mitte (x, y) und Radius r; bleibt noch `bleibt` Runden. */
+/** x2-Feld (rund) oder x3-Feld (Raute) mit Mitte (x, y) und Radius r; hält eine Runde. */
 export interface Feld {
   id: number;
   faktor: 2 | 3;
   x: number;
   y: number;
   r: number;
-  bleibt: number;
 }
 
 /** Ein Ende eines Portalpaars: Portal (paar, 0) und (paar, 1) gehören zusammen. */
@@ -39,13 +38,11 @@ export interface Portal {
   r: number;
 }
 
-export type PortalArt = 'aus' | 'fest' | 'zufall';
-
 /** Was im Match vorkommt (Game Creator). */
 export interface ObjekteOptionen {
   bumper: boolean;
   felder: boolean;
-  portale: PortalArt;
+  portale: boolean;
 }
 
 export interface Objekte {
@@ -65,7 +62,7 @@ const PRALL_DEN = 10;
 /** Merker im Geschoss: Index des Portals + 1, das es gerade verlassen hat (0 = keins). */
 const PORTAL_MERKER = 'portal.drin';
 
-export const KEINE_OBJEKTE: ObjekteOptionen = { bumper: false, felder: false, portale: 'aus' };
+export const KEINE_OBJEKTE: ObjekteOptionen = { bumper: false, felder: false, portale: false };
 
 export function neueObjekte(optionen: Partial<ObjekteOptionen> = {}): Objekte {
   return {
@@ -89,11 +86,11 @@ export function kopiere(o: Objekte): Objekte {
 }
 
 export function addObjekteToHash(o: Objekte, h: Hasher): void {
-  h.bool(o.optionen.bumper).bool(o.optionen.felder).string(o.optionen.portale).int(o.naechsteId);
+  h.bool(o.optionen.bumper).bool(o.optionen.felder).bool(o.optionen.portale).int(o.naechsteId);
   h.int(o.bumper.length);
   for (const b of o.bumper) h.string(b.art).int(b.x).int(b.y).int(b.x2).int(b.y2).int(b.r);
   h.int(o.felder.length);
-  for (const f of o.felder) h.int(f.id).int(f.faktor).int(f.x).int(f.y).int(f.r).int(f.bleibt);
+  for (const f of o.felder) h.int(f.id).int(f.faktor).int(f.x).int(f.y).int(f.r);
   h.int(o.portale.length);
   for (const p of o.portale) h.int(p.paar).int(p.ende).int(p.x).int(p.y).int(p.r);
 }

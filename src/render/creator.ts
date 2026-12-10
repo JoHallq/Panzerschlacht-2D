@@ -65,6 +65,8 @@ export interface CreatorLayout {
   bots: BotZeile[];
   /** Hinweistext, wenn sich das Match nicht starten lässt. */
   hinweis: string | null;
+  /** Hinweis ohne Fehler (Training: keine XP und Münzen). */
+  info: string | null;
   spielenAktiv: boolean;
 }
 
@@ -103,20 +105,23 @@ function codeText(e: Einstellungen): string {
 function wertTexte(e: Einstellungen): [string, string, string, boolean?][] {
   const ffa = istFfa(e);
   const jug = e.spielart === 'juggernaut';
+  // Training: gegen Dummys, Aufteilung, Zugsystem, Limit, Leben und Waffen stehen fest
+  const tr = e.spielart === 'training';
   const seedAn = e.mapArt === 'karte' || e.mapArt === 'seed';
+  const modus = tr ? T.gegenDummys : jug ? T.einerGegenAlle : T.modus[e.modus];
   return [
     ['spielart', T.felder.spielart, T.spielart[e.spielart]],
-    ['modus', T.felder.modus, jug ? T.einerGegenAlle : T.modus[e.modus], jug],
-    ['zugsystem', T.felder.zugsystem, T.zugsystem[jug ? 'einzeln' : e.zugsystem], jug],
+    ['modus', T.felder.modus, modus, jug || tr],
+    ['zugsystem', T.felder.zugsystem, T.zugsystem[jug || tr ? 'einzeln' : e.zugsystem], jug || tr],
     ['zugzeit', T.felder.zugzeit, `${e.zugzeit} ${T.sekunden}`],
-    ['rundenlimit', T.felder.rundenlimit, hatRundenlimit(e) ? String(e.runden) : T.aus],
-    ['leben', T.felder.leben, `×${e.leben} · ${LEBEN_BASIS * e.leben}`],
+    ['rundenlimit', T.felder.rundenlimit, hatRundenlimit(e) ? String(e.runden) : T.aus, tr],
+    ['leben', T.felder.leben, tr ? T.unendlich : `×${e.leben} · ${LEBEN_BASIS * e.leben}`, tr],
     ['startplaetze', T.felder.startplaetze, ffa ? '—' : T.anordnung[e.anordnung], ffa],
     ['map', T.felder.map, mapText(e)],
     ['seed', T.felder.seed, seedAn ? String(e.seed) : '—', !seedAn],
     ['mapcode', T.felder.mapcode, codeText(e)],
     ['wind', T.felder.wind, e.wind ? String(e.windMax) : T.aus],
-    ['waffen', T.felder.waffen, T.waffenPools[e.waffen]],
+    ['waffen', T.felder.waffen, T.waffenPools[tr ? 'alle' : e.waffen], tr],
     ['items', T.felder.items, e.items ? T.itemsWerte.an : T.itemsWerte.aus],
   ];
 }
@@ -127,7 +132,7 @@ function objektTexte(e: Einstellungen): [string, string, string, boolean?][] {
   return [
     ['bumper', T.felder.bumper, an(e.bumper)],
     ['felder', T.felder.felder, an(e.felder)],
-    ['portale', T.felder.portale, T.portale[e.portale]],
+    ['portale', T.felder.portale, an(e.portale)],
   ];
 }
 
@@ -171,12 +176,13 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
   });
 
   const ffa = istFfa(e);
+  const tr = e.spielart === 'training';
   const bots: BotZeile[] = e.bots.map((b, i) => {
     const y = OBEN + (i + 1) * ZEILE_SCHRITT;
     const tx = RECHTS + 110;
     const sx = tx + 2 * 40 + 100 + 24;
     if (!ffa) knoepfe.push(...pfeile(`bot:${i}:team`, tx, y, 100, 40));
-    knoepfe.push(...pfeile(`bot:${i}:stufe`, sx, y, 130, 40));
+    if (!tr) knoepfe.push(...pfeile(`bot:${i}:stufe`, sx, y, 130, 40));
     if (e.bots.length > 1) {
       const f: Feld = { x: sx + 2 * 40 + 130 + 24, y, b: 56, h: ZEILE_H };
       knoepfe.push({ id: `bot:${i}:weg`, feld: f, text: T.entfernen });
@@ -184,11 +190,11 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     return {
       index: i,
       y,
-      label: `${T.bot} ${i + 1}`,
+      label: `${tr ? T.dummy : T.bot} ${i + 1}`,
       team: ffa ? null : T.teamNamen[b.team]!,
       teamFarbe: !ffa && b.team === 0 ? PANZER_FARBEN.team : PANZER_FARBEN.enemy,
       teamFeld: { x: tx + 44, y, b: 100, h: ZEILE_H },
-      stufe: T.stufen[b.stufe],
+      stufe: tr ? '—' : T.stufen[b.stufe],
       stufeFeld: { x: sx + 44, y, b: 130, h: ZEILE_H },
     };
   });
@@ -218,6 +224,7 @@ export function creatorLayout(e: Einstellungen): CreatorLayout {
     du: { y: OBEN, team: ffa ? null : T.teamNamen[0] },
     bots,
     hinweis: grund ? T.hinweise[grund] : null,
+    info: tr ? T.trainingInfo : null,
     spielenAktiv: grund === null,
   };
 }
@@ -326,6 +333,7 @@ export function zeichneCreator(
   }
 
   if (l.hinweis) text(c, l.hinweis, 800, 752, 18, NEON.pink, 'center');
+  else if (l.info) text(c, l.info, 800, 752, 18, NEON.cyan, 'center');
 
   for (const k of l.knoepfe) {
     if (k.id === 'spielen' && !l.spielenAktiv) {

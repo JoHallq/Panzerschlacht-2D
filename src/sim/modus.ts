@@ -11,14 +11,18 @@
  * Leben wieder auf, das Match endet also nur über das Rundenlimit. Schaden zählt als Punkte, der
  * des Juggernauts doppelt; Schaden unter Jägern zählt nicht.
  *
+ * Training: Nur Panzer 0 (der Mensch) ist am Zug, alle anderen sind Dummys, die nie dran sind.
+ * Niemand verliert Leben (wie im Punkte-Modus), es gibt alle Waffen unbegrenzt und kein Rundenlimit.
+ * Jeder eigene Zug ist eine neue Runde. Im Training gibt es später weder XP noch Münzen.
+ *
  * Alles ganzzahlig und Teil der Prüfsumme (hash) und des Spielstands (save.ts).
  */
 import type { Hasher } from './hash';
 import type { Tank } from './tank';
 import type { Cause, World } from './world';
 
-export type SpielModus = 'normal' | 'punkte' | 'juggernaut';
-export const SPIEL_MODI: readonly SpielModus[] = ['normal', 'punkte', 'juggernaut'];
+export type SpielModus = 'normal' | 'punkte' | 'juggernaut' | 'training';
+export const SPIEL_MODI: readonly SpielModus[] = ['normal', 'punkte', 'juggernaut', 'training'];
 
 /** Leben des Juggernauts je Gegner in Prozent der Jäger-Leben (Leben × Gegner × 0,75). */
 export const JUGGERNAUT_LEBEN_PROZENT = 75;

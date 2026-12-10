@@ -17,12 +17,15 @@ import {
   type Portal,
 } from '../src/sim/objekte';
 import {
+  BUMPER_CHANCE,
+  BUMPER_WUERFE,
   FELD_CHANCE,
-  FELD_DAUER,
+  KREIS_RADIUS,
   PORTAL_ABSTAND,
+  PORTAL_CHANCE,
+  STRICH_LAENGE,
   TANK_SPERRE,
   objekteNeueRunde,
-  objekteStart,
 } from '../src/sim/objektePlatz';
 import { Creator } from '../src/ui/creator';
 import {
@@ -86,7 +89,6 @@ const feld = (id: number, faktor: 2 | 3, x: number, y: number): Feld => ({
   x,
   y,
   r: 34,
-  bleibt: 2,
 });
 
 function fliege(p: Projectile, o: Objekte, ticks: number): void {
@@ -299,7 +301,7 @@ describe('Portale', () => {
 
 function allesAn(seed: number, panzer = [130, 600, 1100, 1470]): World {
   const setups = panzer.map((col, i) => ({ team: i, col }));
-  return World.create(seed, setups, undefined, { bumper: true, felder: true, portale: 'zufall' });
+  return World.create(seed, setups, undefined, { bumper: true, felder: true, portale: true });
 }
 
 function huellen(o: Objekte): { x: number; y: number; r: number }[] {
@@ -338,7 +340,7 @@ describe('Platzierung', () => {
       {},
     );
     expect(v.objekte.bumper).toHaveLength(0);
-    expect(w.objekte.optionen).toEqual({ bumper: false, felder: false, portale: 'aus' });
+    expect(w.objekte.optionen).toEqual({ bumper: false, felder: false, portale: false });
     expect(v.rng.getState()).toBe(w.rng.getState());
   });
 
@@ -376,72 +378,55 @@ describe('Platzierung', () => {
         expect(Math.abs(z!.x - p.x)).toBeGreaterThanOrEqual(PORTAL_ABSTAND);
       }
     }
-    expect(bumper).toBeGreaterThan(25 * 2);
-    expect(portale).toBeGreaterThan(25);
+    expect(bumper).toBeGreaterThan(15);
+    expect(portale).toBeGreaterThan(0);
   });
 
-  it('feste Portale bleiben über die Runden, zufällige ziehen um', () => {
-    const setups = [
-      { team: 0, col: 130 },
-      { team: 1, col: 1470 },
-    ];
-    const fest = World.create(9, setups, undefined, { portale: 'fest' });
-    const vorher = JSON.stringify(fest.objekte.portale);
-    expect(fest.objekte.portale).toHaveLength(2);
-    for (let i = 0; i < 5; i++) objekteNeueRunde(fest);
-    expect(JSON.stringify(fest.objekte.portale)).toBe(vorher);
-
-    const zufall = World.create(9, setups, undefined, { portale: 'zufall' });
-    const erste = JSON.stringify(zufall.objekte.portale);
-    let anders = false;
-    for (let i = 0; i < 5; i++) {
-      objekteNeueRunde(zufall);
-      if (JSON.stringify(zufall.objekte.portale) !== erste) anders = true;
-    }
-    expect(anders).toBe(true);
-  });
-
-  it('Felder: Lebensdauer 1 bis 3 Runden, Chance etwa 40 % pro Runde', () => {
-    const w = World.create(
-      3,
-      [
-        { team: 0, col: 130 },
-        { team: 1, col: 1470 },
-      ],
-      undefined,
-      { felder: true },
-    );
-    w.objekte.felder = [];
-    const gesehen = new Map<number, number>();
-    const neu = new Set<number>();
-    const runden = 600;
+  it('alles hält genau eine Runde, Höchstzahlen und Chancen pro Runde', () => {
+    const w = allesAn(3);
+    const runden = 400;
+    let bumper = 0;
+    let portalRunden = 0;
+    let feldRunden = 0;
+    let vorher = new Set<number>();
     for (let r = 0; r < runden; r++) {
-      const vor = new Set(w.objekte.felder.map((f) => f.id));
       objekteNeueRunde(w);
-      for (const f of w.objekte.felder) {
-        gesehen.set(f.id, (gesehen.get(f.id) ?? 0) + 1);
-        if (!vor.has(f.id)) neu.add(f.id);
-        expect(f.bleibt).toBeGreaterThanOrEqual(1);
-        expect(f.bleibt).toBeLessThanOrEqual(FELD_DAUER.max);
+      const o = w.objekte;
+      expect(o.bumper.length).toBeLessThanOrEqual(BUMPER_WUERFE);
+      expect(o.portale.length === 0 || o.portale.length === 2).toBe(true);
+      expect(o.felder.length).toBeLessThanOrEqual(1);
+      // kein Feld aus der Runde davor ist noch da
+      for (const f of o.felder) expect(vorher.has(f.id)).toBe(false);
+      vorher = new Set(o.felder.map((f) => f.id));
+      bumper += o.bumper.length;
+      if (o.portale.length > 0) portalRunden++;
+      if (o.felder.length > 0) feldRunden++;
+    }
+    // Platzieren kann scheitern, deshalb nur nach oben eng
+    const erwartet = (BUMPER_WUERFE * BUMPER_CHANCE) / 100;
+    expect(bumper / runden).toBeGreaterThan(erwartet * 0.6);
+    expect(bumper / runden).toBeLessThan(erwartet * 1.15);
+    expect(portalRunden / runden).toBeGreaterThan((PORTAL_CHANCE * 0.6) / 100);
+    expect(portalRunden / runden).toBeLessThan((PORTAL_CHANCE + 8) / 100);
+    expect(feldRunden / runden).toBeGreaterThan((FELD_CHANCE * 0.6) / 100);
+    expect(feldRunden / runden).toBeLessThan((FELD_CHANCE + 8) / 100);
+  });
+
+  it('Kreis-Bumper sind im Durchmesser größer als jeder Strich lang', () => {
+    expect(2 * KREIS_RADIUS.min).toBeGreaterThan(STRICH_LAENGE.max);
+    const w = allesAn(8);
+    let kreise = 0;
+    for (let r = 0; r < 100; r++) {
+      objekteNeueRunde(w);
+      for (const b of w.objekte.bumper) {
+        if (b.art === 'kreis') {
+          kreise++;
+          expect(2 * b.r).toBeGreaterThan(STRICH_LAENGE.max);
+        } else
+          expect(Math.hypot(b.x2 - b.x, b.y2 - b.y)).toBeLessThanOrEqual(STRICH_LAENGE.max + 2);
       }
     }
-    const rate = neu.size / runden;
-    expect(rate).toBeGreaterThan((FELD_CHANCE - 10) / 100);
-    expect(rate).toBeLessThan((FELD_CHANCE + 10) / 100);
-    // jedes Feld war 1 bis 3 Runden zu sehen (das letzte kann abgeschnitten sein)
-    for (const n of gesehen.values()) expect(n).toBeLessThanOrEqual(FELD_DAUER.max);
-    expect([...gesehen.values()].some((n) => n === 1)).toBe(true);
-    expect([...gesehen.values()].some((n) => n === 3)).toBe(true);
-  });
-
-  it('ein Feld mit bleibt 2 überlebt genau eine neue Runde', () => {
-    const w = welt([130, 1470]);
-    w.objekte = neueObjekte({ felder: true });
-    w.objekte.felder.push({ ...feld(99, 2, 800, 300), bleibt: 2 });
-    objekteNeueRunde(w);
-    expect(w.objekte.felder.find((f) => f.id === 99)?.bleibt).toBe(1);
-    objekteNeueRunde(w);
-    expect(w.objekte.felder.find((f) => f.id === 99)).toBeUndefined();
+    expect(kreise).toBeGreaterThan(0);
   });
 
   it('Felder entstehen nur zwischen zwei Gegnern, nie bei Freunden allein', () => {
@@ -449,24 +434,28 @@ describe('Platzierung', () => {
     w.tanks[1]!.team = 0; // Freunde
     w.tanks[0]!.team = 0;
     w.objekte = neueObjekte({ felder: true });
-    for (let i = 0; i < 100; i++) objekteNeueRunde(w);
-    expect(w.objekte.felder).toHaveLength(0);
-    objekteStart(w);
-    expect(w.objekte.felder).toHaveLength(0);
+    for (let i = 0; i < 100; i++) {
+      objekteNeueRunde(w);
+      expect(w.objekte.felder).toHaveLength(0);
+    }
   });
 });
 
 describe('Spielstand mit Objekten', () => {
   it('Speichern und Laden ergibt dieselbe Prüfsumme und dieselben Objekte', () => {
-    const m = Match.create(
-      17,
-      [
-        { team: 0, col: 130 },
-        { team: 1, col: 1470 },
-      ],
-      { objekte: { bumper: true, felder: true, portale: 'fest' } },
-    );
-    expect(m.world.objekte.bumper.length).toBeGreaterThan(0);
+    // ein Seed, bei dem schon in der ersten Runde Bumper stehen
+    const neu = (seed: number): Match =>
+      Match.create(
+        seed,
+        [
+          { team: 0, col: 130 },
+          { team: 1, col: 1470 },
+        ],
+        { objekte: { bumper: true, felder: true, portale: true } },
+      );
+    let seed = 17;
+    while (neu(seed).world.objekte.bumper.length === 0) seed++;
+    const m = neu(seed);
     const kopie = loadMatch(JSON.parse(JSON.stringify(saveMatch(m))));
     expect(kopie.world.objekte).toEqual(m.world.objekte);
     expect(kopie.hash()).toBe(m.hash());
@@ -492,28 +481,28 @@ describe('Game Creator: Objekte', () => {
 
   it('Standard: alles aus; bereinigen übernimmt und prüft die Werte', () => {
     const e = standardEinstellungen();
-    expect([e.bumper, e.felder, e.portale]).toEqual([false, false, 'aus']);
-    const b = bereinigen({ bumper: true, felder: true, portale: 'zufall' });
-    expect([b.bumper, b.felder, b.portale]).toEqual([true, true, 'zufall']);
-    const kaputt = bereinigen({ portale: 'x' as never, bumper: 3 as never });
-    expect([kaputt.bumper, kaputt.portale]).toEqual([false, 'aus']);
+    expect([e.bumper, e.felder, e.portale]).toEqual([false, false, false]);
+    const b = bereinigen({ bumper: true, felder: true, portale: true });
+    expect([b.bumper, b.felder, b.portale]).toEqual([true, true, true]);
+    // alte Einstellungen: fest und zufällig heißen jetzt „an“
+    expect(bereinigen({ portale: 'fest' }).portale).toBe(true);
+    expect(bereinigen({ portale: 'zufall' }).portale).toBe(true);
+    expect(bereinigen({ portale: 'aus' }).portale).toBe(false);
+    const kaputt = bereinigen({ portale: 'x', bumper: 3 as never });
+    expect([kaputt.bumper, kaputt.portale]).toEqual([false, false]);
   });
 
-  it('Knöpfe schalten Bumper und Felder um und blättern die Portale durch', () => {
+  it('Knöpfe schalten Bumper, Felder und Portale um', () => {
     const c = new Creator(standardEinstellungen());
     c.klick('bumper:+');
     c.klick('felder:-');
     expect([c.e.bumper, c.e.felder]).toEqual([true, true]);
     c.klick('bumper:+');
     expect(c.e.bumper).toBe(false);
-    const reihe: string[] = [];
-    for (let i = 0; i < 3; i++) {
-      c.klick('portale:+');
-      reihe.push(c.e.portale);
-    }
-    expect(reihe).toEqual(['fest', 'zufall', 'aus']);
+    c.klick('portale:+');
+    expect(c.e.portale).toBe(true);
     c.klick('portale:-');
-    expect(c.e.portale).toBe('zufall');
+    expect(c.e.portale).toBe(false);
   });
 
   it('Layout: Objekt-Zeilen überlappen nichts, auch mit 7 Bots', () => {
@@ -530,11 +519,9 @@ describe('Game Creator: Objekte', () => {
     const e = standardEinstellungen();
     e.bumper = true;
     e.felder = true;
-    e.portale = 'fest';
+    e.portale = true;
     const m = matchAus(e, 5);
-    expect(m.world.objekte.optionen).toEqual({ bumper: true, felder: true, portale: 'fest' });
-    expect(m.world.objekte.bumper.length).toBeGreaterThan(0);
-    expect(m.world.objekte.portale).toHaveLength(2);
+    expect(m.world.objekte.optionen).toEqual({ bumper: true, felder: true, portale: true });
     const aus = matchAus(standardEinstellungen(), 5);
     expect(aus.world.objekte.bumper).toHaveLength(0);
   });

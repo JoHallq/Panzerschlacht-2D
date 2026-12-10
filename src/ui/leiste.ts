@@ -8,7 +8,7 @@ import { panelLayout, zeichnePanel } from '../render/panel';
 import { PANZER_FARBEN } from '../render/tank';
 import { rasterLayout, type RasterLayout } from '../render/waffenRaster';
 import { ITEM_ARTEN, flugvorschau } from '../sim/items';
-import type { Tank } from '../sim/tank';
+import { FUEL_MAX, type Tank } from '../sim/tank';
 import { WORLD_W } from '../sim/terrain';
 import { waffenListe } from '../sim/vorrat';
 import { weapon } from '../sim/weapons';
@@ -32,11 +32,18 @@ export class LeistenAnsicht {
     this.radar(c, app, fokus);
     if (spieler.sprungBereit) zeichneHinweis(c, TEXTE.sprungHinweis, WORLD_W / 2, 140);
     const liste = waffenListe(fokus);
+    const gewaehlt = liste.findIndex((p) => p.id === spieler.waffeSichern(fokus));
+    const platz = liste[gewaehlt];
     zeichnePanel(c, PANEL_LAYOUT, {
       leben: fokus.hp,
       maxLeben: fokus.maxHp,
       ruestung: fokus.armor,
       maxRuestung: fokus.maxArmor,
+      treibstoff: Math.round((100 * fokus.fuel) / FUEL_MAX),
+      // die Leiste des Gegners bleibt zu, nur deine klappt auf
+      offen: fokus.id === MENSCH ? spieler.leisteOffen : null,
+      waffeName: platz ? weapon(platz.id).name : TEXTE.keineWaffen,
+      waffeAnzahl: !platz ? '' : platz.anzahl === 0 ? '∞' : `×${platz.anzahl}`,
       farbe: PANZER_FARBEN[seiteVon(fokus)],
       itemNamen: TEXTE.items,
       itemAnzahl: fokus.items,
@@ -52,7 +59,7 @@ export class LeistenAnsicht {
       waffen: {
         namen: liste.map((p) => weapon(p.id).name),
         anzahl: liste.map((p) => p.anzahl),
-        gewaehlt: liste.findIndex((p) => p.id === spieler.waffeSichern(fokus)),
+        gewaehlt,
         aktiv: app.ichDran(),
         leer: TEXTE.keineWaffen,
       },
@@ -60,6 +67,9 @@ export class LeistenAnsicht {
       texte: {
         leben: TEXTE.leben,
         ruestung: TEXTE.ruestung,
+        treibstoff: TEXTE.treibstoff,
+        waffen: TEXTE.waffeKnopf,
+        items: TEXTE.itemsKnopf,
         feuer: TEXTE.feuer,
         feuerTaste: TEXTE.feuerTaste,
       },

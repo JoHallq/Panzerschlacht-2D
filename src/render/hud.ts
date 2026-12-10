@@ -66,31 +66,6 @@ export function zeichneAnzeige(c: CanvasRenderingContext2D, runde: number, wind:
   c.restore();
 }
 
-/** Treibstoff-Leiste unter der Wind-Anzeige. anteil: 0 bis 1. */
-export function zeichneTreibstoff(c: CanvasRenderingContext2D, anteil: number): void {
-  const x = 32;
-  const y = 116;
-  const b = 160;
-  const h = 8;
-  const a = Math.max(0, Math.min(1, anteil));
-  c.save();
-  c.font = `800 12px ${SCHRIFT}`;
-  sperrung(c, 2);
-  c.fillStyle = NEON.cyan;
-  c.globalAlpha = 0.8;
-  c.fillText(TEXTE.treibstoff, x, y - 4);
-  c.globalAlpha = 1;
-  c.strokeStyle = NEON.cyan;
-  c.lineWidth = 1.2;
-  c.strokeRect(x, y + 2, b, h);
-  const fuellen = (): void => c.fillRect(x + 2, y + 4, (b - 4) * a, h - 4);
-  if (a > 0) {
-    leuchten(c, NEON.cyan, 5, fuellen, 1);
-    fuellen();
-  }
-  c.restore();
-}
-
 /** Oben in der Mitte: wer am Zug ist, und die restlichen Sekunden (ohne Zahl, solange aufgelöst wird). */
 export function zeichneZug(
   c: CanvasRenderingContext2D,
@@ -153,5 +128,32 @@ export function zeichneName(
   c.fillText(text, x + 1, y + 1);
   c.fillStyle = farbe;
   c.fillText(text, x, y);
+  c.restore();
+}
+
+/**
+ * Schadenszahl rechts neben einem Panzer (Mitte x, Fuß y): steigt in alter Ticks um bis zu 24 Pixel
+ * auf und verblasst im letzten Drittel. anteil: 0 (frisch) bis 1 (weg).
+ */
+export function zeichneSchadenszahl(
+  c: CanvasRenderingContext2D,
+  wert: number,
+  x: number,
+  y: number,
+  alter: number,
+  anteil: number,
+): void {
+  const steigen = Math.min(24, alter * 0.4);
+  c.save();
+  c.font = `900 15px ${SCHRIFT}`;
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+  c.globalAlpha = anteil < 2 / 3 ? 1 : Math.max(0, 3 * (1 - anteil));
+  const tx = x + 20;
+  const ty = y - 18 - steigen;
+  c.fillStyle = 'rgba(2, 3, 10, 0.8)';
+  c.fillText(`${wert}`, tx + 1, ty + 1);
+  c.fillStyle = NEON.gelb;
+  c.fillText(`${wert}`, tx, ty);
   c.restore();
 }

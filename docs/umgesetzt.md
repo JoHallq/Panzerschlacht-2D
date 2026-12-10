@@ -293,3 +293,25 @@ Wieder drei Subagents (Sonnet) parallel. Werte und Entscheidungen im Design-Doku
 
 #### Auftrag 2.13 Portale
 - Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.
+
+## Nachbesserungen nach Welle 2 (10.12.) ✅ erledigt
+
+Wünsche des Nutzers nach dem Ansehen von Welle 1 und 2. Regeln im Design-Dokument (Map-Objekte „geändert am 10.12.“, „Leiste unten“, „Training (10.12.)“). `SAVE_VERSION` 6.
+
+### Map-Objekte: jedes hält eine Runde
+- `src/sim/objektePlatz.ts`: nur noch `objekteNeueRunde` (auch beim Matchbeginn aus `World.create`), räumt alles weg und würfelt neu. Konstanten `BUMPER_WUERFE` 3, `BUMPER_CHANCE` 50, `KREIS_PROZENT` 50, `STRICH_LAENGE` 40–80, `KREIS_RADIUS` 44–60 (Kreis immer größer als der längste Strich), `PORTAL_CHANCE` 33 (ein Paar), `FELD_CHANCE` 33 (ein Feld).
+- `Feld.bleibt` und `PortalArt` sind weg; `ObjekteOptionen.portale` ist ein boolean. Alte Einstellungen „fest“/„zufall“ werden in `bereinigen` zu `true`.
+- Die Bumper-Regel „Linie 50 %, Kreis 50 %, höchstens 3“ ist als 3 Würfe zu je 50 % mit halb Strich, halb Kreis umgesetzt (im Schnitt 1,5 pro Runde). Soll es anders sein, nur die Konstanten ändern.
+
+### Spielart Training (gegen Dummys)
+- `SpielModus` `'training'` in `src/sim/modus.ts`. `Match`: Waffen immer `'alle'`, Zugsystem einzeln, kein Rundenlimit, jeder für sich; nur `TRAINING_SPIELER` (0) ist dran, jeder Zug ist eine neue Runde. `World.hurt` behandelt Training wie den Punkte-Modus (keine Leben weg, Schaden zählt als Punkte).
+- Game Creator: feste Zeilen ohne Pfeile, Bots heißen DUMMY und haben keine Stufe, Hinweiszeile `info` (keine XP und Münzen). Im Match Tafel „SCHADEN“ nur mit dir, Ergebnis „TRAINING BEENDET“.
+- Typen des Zugablaufs (`MatchOptions`, `MatchState`, `LockedShot`, `Phase`, `TurnMode`) liegen jetzt in `src/sim/matchTypen.ts`, `turn.ts` exportiert sie weiter.
+- Tests: `tests/training.test.ts` (auch Determinismus mit Speichern und Laden).
+
+### Schadenszahlen
+- `src/app/schadenZahlen.ts`: `SchadenZahlen` sammelt Treffer je Panzer (`ZAHL_SAMMELN` 30 Ticks, sichtbar `ZAHL_DAUER` 90 Ticks), `beobachte(match, statistik)` hängt Statistik und Zahlen zugleich an `World.observer`. Zeichnen: `zeichneSchadenszahl` in `src/render/hud.ts`, aufgerufen in `MatchAnsicht.szene`.
+
+### Leiste: Treibstoff unten, WAFFE und ITEMS klappen auf
+- `src/render/panel.ts`: Balken Leben, Rüstung, Treibstoff links; Knöpfe `waffenKnopf`, `itemsKnopf` (230 × 62 wie FEUER). `waffenBereich` und `items` liegen über der Leiste. `panelTreffer(l, raster, offen, x, y)` trifft Raster und Items nur aufgeklappt; `imAufgeklappten` für Klicks daneben.
+- Zustand `Spieler.leisteOffen` (`'waffen' | 'items' | null`). Zu klappen: Wahl, Klick daneben, Esc, Schuss. Die alte Treibstoffanzeige oben links (`zeichneTreibstoff`) ist weg.
