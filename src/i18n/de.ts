@@ -1,6 +1,7 @@
 /** Alle Spieltexte auf Deutsch. Weitere Sprachen bekommen eine Datei mit derselben Form. */
 export const TEXTE = {
   runde: 'RUNDE',
+  punkte: 'PUNKTE',
   wind: 'WIND',
   treibstoff: 'TREIBSTOFF',
   /** Namen der Teams, Index = Team; Team 0 ist immer deins. */
@@ -64,6 +65,7 @@ export const TEXTE = {
     treffer: 'Treffer',
     ausgeteilt: 'Schaden ausgeteilt',
     eingesteckt: 'Schaden eingesteckt',
+    punkte: 'Punkte',
   },
   nochmal: 'NOCHMAL',
   menue: 'MENÜ',

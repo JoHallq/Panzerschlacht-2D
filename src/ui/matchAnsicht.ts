@@ -26,6 +26,7 @@ import {
   zeichnePauseKnopf,
 } from '../render/menu';
 import { NEON } from '../render/neon';
+import { zeichnePunkte } from '../render/punkte';
 import { panelLayout, zeichnePanel } from '../render/panel';
 import {
   zeichneExplosion,
@@ -38,7 +39,7 @@ import type { Stage } from '../render/stage';
 import { PANZER_FARBEN, zeichnePanzer, type PanzerAnsicht } from '../render/tank';
 import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
-import { MENSCH, nameVon, seiteVon } from './spieler';
+import { MENSCH, nameVon, punkteZeilen, seiteVon } from './spieler';
 
 const WAFFEN_NAMEN = LEISTE.map((id) => weapon(id).name);
 
@@ -124,7 +125,14 @@ export class MatchAnsicht {
       zeichneLeben(c, a.x, a.y - 34, t.hp / t.maxHp, farbe);
       if (app.bildschirm !== 'home') {
         const amZug = match.phase === 'plan' && match.active.includes(t.id);
-        zeichneName(c, nameVon(t, anzahl), a.x, a.y - 39, farbe, amZug);
+        zeichneName(
+          c,
+          nameVon(t, anzahl) + (welt.modus.juggernaut === t.id ? ' ★' : ''),
+          a.x,
+          a.y - 39,
+          farbe,
+          amZug,
+        );
       }
     }
     for (const e of welt.effekte) zeichneEffekt(c, e, welt.tick);
@@ -180,6 +188,7 @@ export class MatchAnsicht {
       },
     });
     zeichneAnzeige(c, match.round, match.world.wind);
+    if (match.modus !== 'normal') zeichnePunkte(c, TEXTE.punkte, punkteZeilen(match));
     zeichneTreibstoff(c, fokus.fuel / FUEL_MAX);
     const zug = zugText(app);
     zeichneZug(
@@ -244,6 +253,14 @@ export class MatchAnsicht {
         })),
         tabelle: [
           { name: TEXTE.platz, werte: werte((t) => `${platz(t)}.`) },
+          ...(match.modus === 'normal'
+            ? []
+            : [
+                {
+                  name: TEXTE.zeilen.punkte,
+                  werte: werte((t) => match.world.modus.punkte[t.id] ?? 0),
+                },
+              ]),
           { name: TEXTE.zeilen.schuesse, werte: werte((t) => statistik.von(t.id).schuesse) },
           { name: TEXTE.zeilen.treffer, werte: werte((t) => statistik.von(t.id).treffer) },
           { name: TEXTE.zeilen.ausgeteilt, werte: werte((t) => statistik.von(t.id).ausgeteilt) },

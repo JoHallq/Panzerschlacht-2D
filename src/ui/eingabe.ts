@@ -12,6 +12,7 @@ import { panelTreffer } from '../render/panel';
 import type { Stage } from '../render/stage';
 import { LEISTE } from '../sim/weapons';
 import type { App } from './app';
+import type { CreatorAktion } from './creator';
 import { LAYOUTS } from './matchAnsicht';
 import { MENSCH } from './spieler';
 
@@ -49,6 +50,11 @@ export class Eingabe {
       app.spieler.zielenAktiv = false;
     });
     window.addEventListener('keydown', (e) => this.tasteUnten(e));
+    // Map-Code im Game Creator einfügen (Strg+V)
+    window.addEventListener('paste', (e) => {
+      if (app.bildschirm === 'creator')
+        app.creator?.einfuegen(e.clipboardData?.getData('text') ?? '');
+    });
     window.addEventListener('keyup', (e) => {
       app.spieler.gedrueckt.delete(e.key.toLowerCase());
     });
@@ -93,7 +99,7 @@ export class Eingabe {
   }
 
   /** Was der Game Creator nach Klick oder Taste will: spielen, zurück oder nichts. */
-  private creatorErgebnis(r: 'start' | 'zurueck' | null): void {
+  private creatorErgebnis(r: CreatorAktion): void {
     const app = this.app;
     if (r === 'start' && app.creator) app.eigenesMatchStarten(app.creator.e);
     else if (r === 'zurueck') app.bildschirm = 'home';
@@ -195,7 +201,7 @@ export class Eingabe {
         else benutzt = false;
         break;
       case 'creator': {
-        const r = e.repeat ? null : (app.creator?.taste(e.key) ?? null);
+        const r = e.repeat || e.ctrlKey || e.metaKey ? null : (app.creator?.taste(e.key) ?? null);
         benutzt = r !== null;
         this.creatorErgebnis(r);
         break;

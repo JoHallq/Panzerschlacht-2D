@@ -5,20 +5,34 @@
 import { BOT_LEVELS } from '../bot/bot';
 import { type Knopf } from '../render/menu';
 import { creatorLayout, zeichneCreator } from '../render/creator';
+import { MAPS, SEED_MAX } from '../sim/maps';
+import { SPIEL_MODI } from '../sim/modus';
 import { WIND_MAX } from '../sim/projectile';
 import { MAX_TANKS } from '../sim/setup';
 import {
+  MAP_CODE_MAX,
   MAX_TEAMS,
   RUNDEN,
   ZUGZEIT,
   problem,
   speichereEinstellungen,
+  type MapArt,
   type Einstellungen,
 } from './einstellungen';
 
-export type CreatorAktion = 'start' | 'zurueck' | null;
+/** „text“: Eine Taste wurde als Eingabe in den Map-Code verbraucht. */
+export type CreatorAktion = 'start' | 'zurueck' | 'text' | null;
 
-const SEED_MAX = 999999;
+type MapAuswahl = { art: MapArt; index: number };
+
+/** Alle Möglichkeiten der Zeile MAP in der Reihenfolge der Pfeile. */
+const MAP_AUSWAHL: readonly MapAuswahl[] = [
+  { art: 'zufall', index: 0 },
+  { art: 'zufallMap', index: 0 },
+  ...MAPS.map((_, index) => ({ art: 'karte' as const, index })),
+  { art: 'seed', index: 0 },
+  { art: 'code', index: 0 },
+];
 
 function begrenze(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
@@ -61,9 +75,27 @@ export class Creator {
   }
 
   taste(key: string): CreatorAktion {
+    // Im Map-Code wird getippt: Zeichen und Rücktaste
+    if (this.e.mapArt === 'code') {
+      if (key === 'Backspace') {
+        this.e.mapCode = this.e.mapCode.slice(0, -1);
+        speichereEinstellungen(this.e);
+        return 'text';
+      }
+      if (/^[a-zA-Z0-9-]$/.test(key)) return this.einfuegen(key);
+    }
     if (key === 'Enter') return this.klick('spielen');
     if (key === 'Escape') return this.klick('zurueck');
     return null;
+  }
+
+  /** Text (Tippen oder Einfügen) in den Map-Code übernehmen; nur wenn die Map-Art „Map-Code“ gewählt ist. */
+  einfuegen(text: string): CreatorAktion {
+    if (this.e.mapArt !== 'code') return null;
+    const sauber = text.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    this.e.mapCode = (this.e.mapCode + sauber).slice(0, MAP_CODE_MAX);
+    speichereEinstellungen(this.e);
+    return 'text';
   }
 
   zeichne(c: CanvasRenderingContext2D, hover: string | null): void {
@@ -77,7 +109,6 @@ export class Creator {
       return;
     }
     if (id === 'map:wuerfeln') {
-      e.mapZufall = false;
       e.seed = 1 + Math.floor(Math.random() * SEED_MAX);
       return;
     }
@@ -88,6 +119,9 @@ export class Creator {
     }
     const dir = teile[1] === '+' ? 1 : -1;
     switch (teile[0]) {
+      case 'spielart':
+        e.spielart = reihum(SPIEL_MODI, e.spielart, dir);
+        break;
       case 'modus':
         e.modus = e.modus === 'ffa' ? 'teams' : 'ffa';
         break;
@@ -98,7 +132,10 @@ export class Creator {
         e.zugzeit = begrenze(e.zugzeit + dir * ZUGZEIT.schritt, ZUGZEIT.min, ZUGZEIT.max);
         break;
       case 'rundenlimit':
-        [e.rundenLimit, e.runden] = mitAus(e.rundenLimit, e.runden, RUNDEN.min, RUNDEN.max, dir);
+        // Punkte-Modus und Juggernaut haben immer ein Rundenlimit, also kein „Aus“
+        if (e.spielart !== 'normal') e.runden = begrenze(e.runden + dir, RUNDEN.min, RUNDEN.max);
+        else
+          [e.rundenLimit, e.runden] = mitAus(e.rundenLimit, e.runden, RUNDEN.min, RUNDEN.max, dir);
         break;
       case 'leben':
         e.leben = begrenze(e.leben + dir, 1, 4);
@@ -106,14 +143,17 @@ export class Creator {
       case 'startplaetze':
         e.anordnung = e.anordnung === 'gemischt' ? 'bloecke' : 'gemischt';
         break;
-      case 'map':
-        if (e.mapZufall) {
-          if (dir > 0) e.mapZufall = false;
-        } else if (dir < 0 && e.seed <= 1) {
-          e.mapZufall = true;
-        } else {
-          e.seed = begrenze(e.seed + dir, 1, SEED_MAX);
-        }
+      case 'map': {
+        const i = MAP_AUSWAHL.findIndex(
+          (m) => m.art === e.mapArt && (m.art !== 'karte' || m.index === e.mapIndex),
+        );
+        const neu = reihum(MAP_AUSWAHL, MAP_AUSWAHL[i]!, dir);
+        e.mapArt = neu.art;
+        if (neu.art === 'karte') e.mapIndex = neu.index;
+        break;
+      }
+      case 'seed':
+        e.seed = begrenze(e.seed + dir, 1, SEED_MAX);
         break;
       case 'wind':
         [e.wind, e.windMax] = mitAus(e.wind, e.windMax, 1, WIND_MAX, dir);

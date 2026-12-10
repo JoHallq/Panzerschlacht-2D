@@ -6,7 +6,8 @@ import { WORLD_W } from '../sim/terrain';
 import type { Match } from '../sim/turn';
 import type { Input } from '../sim/world';
 import type { Zielwerte } from '../render/aim';
-import type { PanzerAnsicht } from '../render/tank';
+import type { PunkteZeile } from '../render/punkte';
+import { PANZER_FARBEN, type PanzerAnsicht } from '../render/tank';
 
 /** Wer einen Panzer steuert: ein Mensch an Maus und Tastatur oder ein Bot. */
 export type Steuerer = { art: 'mensch' } | { art: 'bot'; bot: BotPlayer };
@@ -152,4 +153,17 @@ export class Spieler {
     });
     return liste;
   }
+}
+
+/** Punktestand für die Anzeige im Match: alle Panzer, höchste Punkte zuerst. */
+export function punkteZeilen(match: Match): PunkteZeile[] {
+  const tanks = match.world.tanks;
+  return tanks
+    .map((t) => ({
+      name: nameVon(t, tanks.length),
+      punkte: match.world.modus.punkte[t.id] ?? 0,
+      farbe: PANZER_FARBEN[seiteVon(t)],
+      juggernaut: match.world.modus.juggernaut === t.id,
+    }))
+    .sort((a, b) => b.punkte - a.punkte);
 }

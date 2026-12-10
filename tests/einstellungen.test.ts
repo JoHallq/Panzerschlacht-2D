@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { MAPS, mapCode } from '../src/sim/maps';
 import {
   bereinigen,
+  codeAus,
+  mapWahl,
   matchAus,
   problem,
   standardEinstellungen,
@@ -71,5 +74,71 @@ describe('Einstellungen des Game Creators (2.3)', () => {
     for (let i = 0; i < 30000; i++) m.step([]);
     expect(m.phase).not.toBe('over');
     expect(m.round).toBeGreaterThan(3);
+  });
+});
+
+describe('Spielarten und Maps im Game Creator (2.12, 2.15)', () => {
+  it('Punkte-Modus: Match mit Rundenlimit, Leben sinken nicht', () => {
+    const m = matchAus(mit({ spielart: 'punkte', rundenLimit: false, runden: 4 }), 5);
+    expect(m.modus).toBe('punkte');
+    expect(m.roundLimit).toBe(4);
+    m.world.hurt(m.world.tanks[2]!, 80, { shooter: 0 });
+    expect(m.world.tanks[2]!.hp).toBe(200);
+    expect(m.world.modus.punkte[0]).toBe(80);
+  });
+
+  it('Juggernaut: jeder für sich, einzeln nacheinander, ein Juggernaut mit mehr Leben', () => {
+    const e = mit({ spielart: 'juggernaut', modus: 'teams', zugsystem: 'gleichzeitig', leben: 2 });
+    expect(teamsDerPanzer(e)).toEqual([0, 1, 2, 3]);
+    expect(problem(e)).toBeNull();
+    const m = matchAus(e, 9);
+    expect(m.modus).toBe('juggernaut');
+    expect(m.turnMode).toBe('einzeln');
+    expect(m.ffa).toBe(true);
+    const jug = m.world.modus.juggernaut;
+    expect(m.world.tanks.map((t) => t.hp)).toEqual(
+      m.world.tanks.map((t) => (t.id === jug ? 900 : 400)),
+    );
+  });
+
+  it('alte Einstellungen mit mapZufall werden übernommen', () => {
+    expect(bereinigen({ mapZufall: true } as never).mapArt).toBe('zufall');
+    const alt = bereinigen({ mapZufall: false, seed: 77 } as never);
+    expect(alt.mapArt).toBe('seed');
+    expect(alt.seed).toBe(77);
+    expect(bereinigen({ mapArt: 'quatsch' as never }).mapArt).toBe('zufall');
+    expect(bereinigen({ mapIndex: 99 }).mapIndex).toBe(MAPS.length - 1);
+    expect(bereinigen({ spielart: 'x' as never }).spielart).toBe('normal');
+    expect(bereinigen({ mapCode: 'sch-5 0!' }).mapCode).toBe('SCH-50');
+  });
+
+  it('jede Map-Art ergibt eine passende Map', () => {
+    const e = mit({ seed: 42, mapIndex: 4 });
+    expect(mapWahl({ ...e, mapArt: 'zufall' }, 100)).toMatchObject({ seed: 100 });
+    expect(mapWahl({ ...e, mapArt: 'seed' }, 100).seed).toBe(42);
+    const karte = mapWahl({ ...e, mapArt: 'karte' }, 100);
+    expect(karte).toEqual({ params: MAPS[4]!.params, seed: 42 });
+    const zufallMap = mapWahl({ ...e, mapArt: 'zufallMap' }, 100);
+    expect(MAPS.map((d) => d.params)).toContainEqual(zufallMap.params);
+    const code = mapCode({ params: MAPS[2]!.params, seed: 555 });
+    expect(mapWahl({ ...e, mapArt: 'code', mapCode: code }, 100)).toEqual({
+      params: MAPS[2]!.params,
+      seed: 555,
+    });
+    expect(codeAus({ ...e, mapArt: 'karte' }, 1)).toBe(mapCode(karte));
+  });
+
+  it('ungültiger Map-Code verhindert den Start', () => {
+    expect(problem(mit({ mapArt: 'code', mapCode: 'QUATSCH' }))).toBe('codeUngueltig');
+    expect(problem(mit({ mapArt: 'code', mapCode: 'SCH-50-60-100-35-9' }))).toBeNull();
+  });
+
+  it('gleiche Map-Wahl ergibt dasselbe Match; der Code reproduziert die Map', () => {
+    const e = mit({ mapArt: 'karte', mapIndex: 5, seed: 321 });
+    const a = matchAus(e, 1);
+    const b = matchAus(e, 999);
+    expect(a.hash()).toBe(b.hash());
+    const c = matchAus({ ...e, mapArt: 'code', mapCode: codeAus(e, 1) }, 5);
+    expect(c.hash()).toBe(a.hash());
   });
 });

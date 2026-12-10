@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { creatorLayout } from '../src/render/creator';
 import { knopfTreffer, type Knopf } from '../src/render/menu';
 import type { Feld } from '../src/render/panel';
+import { MAPS } from '../src/sim/maps';
 import { WIND_MAX } from '../src/sim/projectile';
 import { Creator } from '../src/ui/creator';
 import {
   RUNDEN,
   ZUGZEIT,
   bereinigen,
+  matchAus,
   problem,
   standardEinstellungen,
   type Einstellungen,
@@ -57,6 +59,24 @@ describe('Creator-Layout', () => {
     }
   }
 
+  it('alle Spielarten und Map-Arten: alles im Bild, ohne Überlappung', () => {
+    for (const spielart of ['normal', 'punkte', 'juggernaut'] as const) {
+      for (const mapArt of ['zufall', 'zufallMap', 'karte', 'seed', 'code'] as const) {
+        const e = mit('teams', 7);
+        Object.assign(e, {
+          spielart,
+          mapArt,
+          mapCode: 'SCH-50-60-100-35-48213',
+          letzterCode: 'FRE-60-100-100-0-12',
+        });
+        const l = creatorLayout(e);
+        pruefe(l.knoepfe);
+        expect(l.zeilen.map((z) => z.feld)).toContain('mapcode');
+        for (const z of l.zeilen) expect(z.wertFeld.y + z.wertFeld.h).toBeLessThan(745);
+      }
+    }
+  });
+
   it('+ BOT nur unter 7 Bots, ✕ nur bei mehr als einem', () => {
     const ids = (n: number): string[] => creatorLayout(mit('teams', n)).knoepfe.map((k) => k.id);
     expect(ids(7)).not.toContain('bot+');
@@ -88,9 +108,15 @@ describe('Creator', () => {
   const neu = (): Creator => new Creator(standardEinstellungen());
 
   it('viele Klicks auf ‹ und › halten alle Werte in Grenzen', () => {
-    for (const modus of ['ffa', 'teams'] as const) {
+    for (const [modus, spielart] of [
+      ['ffa', 'normal'],
+      ['teams', 'normal'],
+      ['teams', 'punkte'],
+      ['ffa', 'juggernaut'],
+    ] as const) {
       const c = neu();
       c.e.modus = modus;
+      c.e.spielart = spielart;
       for (const richtung of ['-', '+']) {
         for (let i = 0; i < 1500; i++) {
           for (const k of c.knoepfe()) {
@@ -128,18 +154,94 @@ describe('Creator', () => {
     expect(c.e.wind).toBe(false);
   });
 
-  it('Map: Zufällig, Seed ±1, Würfeln', () => {
+  it('Map-Auswahl: durch Zufall, Zufall-Map, alle vorgefertigten, Seed und Code und zurück', () => {
     const c = neu();
-    c.e.mapZufall = true;
+    const gesehen: string[] = [];
+    for (let i = 0; i < MAPS.length + 4; i++) {
+      gesehen.push(c.e.mapArt === 'karte' ? `karte${c.e.mapIndex}` : c.e.mapArt);
+      c.klick('map:+');
+    }
+    expect(gesehen.slice(0, 3)).toEqual(['zufall', 'zufallMap', 'karte0']);
+    expect(gesehen.at(-2)).toBe('seed');
+    expect(gesehen.at(-1)).toBe('code');
+    expect(c.e.mapArt).toBe('zufall');
+    c.klick('map:-');
+    expect(c.e.mapArt).toBe('code');
+    for (let i = 0; i < MAPS.length + 1; i++) c.klick('map:-');
+    expect(c.e.mapArt).toBe('karte');
+    expect(c.e.mapIndex).toBe(0);
+  });
+
+  it('Seed ±1 und Würfeln gibt es nur bei fester Map und Seed', () => {
+    const c = neu();
+    expect(c.knoepfe().some((k) => k.id === 'seed:+' || k.id === 'map:wuerfeln')).toBe(false);
+    c.e.mapArt = 'karte';
     c.e.seed = 5;
-    c.klick('map:+');
-    expect(c.e.mapZufall).toBe(false);
-    c.klick('map:+');
+    c.klick('seed:+');
     expect(c.e.seed).toBe(6);
     c.klick('map:wuerfeln');
-    expect(c.e.mapZufall).toBe(false);
     expect(c.e.seed).toBeGreaterThanOrEqual(1);
     expect(c.e.seed).toBeLessThanOrEqual(999999);
+    c.e.seed = 1;
+    c.klick('seed:-');
+    expect(c.e.seed).toBe(1);
+  });
+
+  it('Map-Code tippen, einfügen und löschen; ungültig sperrt SPIELEN', () => {
+    const c = neu();
+    c.e.mapArt = 'code';
+    expect(c.taste('Enter')).toBeNull();
+    expect(c.klick('spielen')).toBeNull();
+    expect(creatorLayout(c.e).hinweis).toBe('Map-Code ungültig');
+    for (const z of 'sch-50-60-100-35-7') expect(c.taste(z)).toBe('text');
+    expect(c.e.mapCode).toBe('SCH-50-60-100-35-7');
+    expect(c.taste('Enter')).toBe('start');
+    expect(c.taste('Backspace')).toBe('text');
+    expect(c.e.mapCode).toBe('SCH-50-60-100-35-');
+    expect(c.taste('Enter')).toBeNull();
+    c.e.mapCode = '';
+    expect(c.einfuegen(' xyz?\n-1 ')).toBe('text');
+    expect(c.e.mapCode).toBe('XYZ-1');
+    expect(c.taste('!')).toBeNull();
+    // Tasten außerhalb der Map-Art „Code“ tippen nichts
+    c.e.mapArt = 'zufall';
+    expect(c.taste('a')).toBeNull();
+    expect(c.einfuegen('ABC')).toBeNull();
+    expect(c.e.mapCode).toBe('XYZ-1');
+  });
+
+  it('Spielart wechselt reihum; Juggernaut sperrt Modus, Zugsystem und Teams', () => {
+    const c = neu();
+    expect(c.e.spielart).toBe('normal');
+    c.klick('spielart:+');
+    expect(c.e.spielart).toBe('punkte');
+    expect(c.knoepfe().some((k) => k.id === 'modus:+')).toBe(true);
+    c.klick('spielart:+');
+    expect(c.e.spielart).toBe('juggernaut');
+    const ids = c.knoepfe().map((k) => k.id);
+    expect(ids).not.toContain('modus:+');
+    expect(ids).not.toContain('zugsystem:+');
+    expect(ids.some((id) => id.includes(':team:'))).toBe(false);
+    pruefe(c.knoepfe());
+    c.klick('spielart:+');
+    expect(c.e.spielart).toBe('normal');
+    c.klick('spielart:-');
+    expect(c.e.spielart).toBe('juggernaut');
+  });
+
+  it('in Punkte-Modus und Juggernaut gibt es immer ein Rundenlimit, ohne „Aus“', () => {
+    const c = neu();
+    c.e.spielart = 'punkte';
+    c.e.rundenLimit = false;
+    c.e.runden = RUNDEN.min;
+    c.klick('rundenlimit:-');
+    expect(c.e.runden).toBe(RUNDEN.min);
+    expect(c.e.rundenLimit).toBe(false);
+    c.klick('rundenlimit:+');
+    expect(c.e.runden).toBe(RUNDEN.min + 1);
+    const z = creatorLayout(c.e).zeilen.find((x) => x.feld === 'rundenlimit')!;
+    expect(z.wert).toBe(String(RUNDEN.min + 1));
+    expect(matchAus(c.e, 3).roundLimit).toBe(RUNDEN.min + 1);
   });
 
   it('+ BOT höchstens bis 7, ✕ nicht unter 1', () => {
