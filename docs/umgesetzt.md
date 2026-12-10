@@ -250,3 +250,46 @@ Parallel gebaut von drei Subagents (Sonnet) in eigenen Worktrees, danach zusamme
 
 #### Auftrag 2.15 Maps
 - 8 bis 10 vorgefertigte Maps (z. B. Hügelland, Schlucht, Plateau, Doppelberg, Senke) als Generator-Parameter plus der Zufalls-Generator. Map-Code zum Teilen (Seed plus Parameter).
+
+## Welle 2 (10.12.): 2.6, 2.8, Items aus 2.11, 2.9, 2.10, 2.13 ✅ erledigt
+
+Wieder drei Subagents (Sonnet) parallel. Werte und Entscheidungen im Design-Dokument (Waffen „Festgelegt in 2.6“, „Umgesetzt in 2.8“; Spielregeln „Umgesetzt in 2.9, 2.10 und 2.13“, „Umgesetzt in 2.11“). `SAVE_VERSION` 5. Konflikte beim Zusammenführen nur in Creator, Einstellungen, MatchOptions, `nextTurn` und Determinismus-Test (beide Seiten behalten).
+
+### 2.6 Waffen, Paket 3
+- `src/sim/weapons/paket3.ts` (auch Ananasregen, Kakteenhagel, Maulwurfsauge, Spürnase). Bausteine: `graben`, `untergrund` (reihe/zufall), `wuehlen` (umgekehrte Schwerkraft im Boden), `anhalten` (oben/unten über dem Gegner), `leuchtsignal` (angriff oben/unten, Bomben als Geschosse derselben Waffe mit st `leuchtsignal.bombe`), `spuernase`, `durchschuss`. Zeichner in `render/effekte/`.
+- Amboss und Bodenstoß halten über Panzern anderer Teams; der Flug-Haken kennt `welt.feinde` nicht, im Juggernaut also nach Teams.
+- Tests: `tests/paket3*.test.ts`, Hilfe `tests/paket3-hilfe.ts`; Test auf 87 Waffen und lückenlose Stufen.
+
+### 2.8 Einmal-Waffen und 2.11 Items
+- `src/sim/vorrat.ts` (Ziehen, Nachschub, `gibWaffe`, `gibItem`, `hatWaffe`, `verbrauche`), `src/sim/items.ts` (`nutzeItem`, `flugvorschau` fürs Radar), `src/sim/schild.ts` (`schildPrallAb`). Tank-Felder `waffen`, `unbegrenzt`, `items`, `schild`, `radar`. `Input` hat `item`, `itemX`, `itemY`. `MatchOptions.waffen` (eigen, ganz, alle) und `items`; ohne `waffen` darf jeder alles (Tests).
+- Leiste: `src/render/waffenRaster.ts`, `src/render/items.ts`, `src/ui/leiste.ts`; `panelLayout(breite, anzahlItems)`, `panelTreffer(l, raster, x, y)`. `LEISTE` und `waffenSeite.ts` sind weg.
+- Bot: `botWaffen` (je Familie die höchste Stufe, höchstens 8). Zeitgrenze in `tests/bot.test.ts` 800 ms (bester von 3 Läufen).
+- Tests: `tests/vorrat.test.ts`, `items.test.ts`, `leiste.test.ts`.
+
+### 2.9, 2.10, 2.13 Map-Objekte
+- `src/sim/objekte.ts` (Zustand `World.objekte`, `objekteSchritt` pro Pixel-Schritt im Flug, `objekteNeueRunde`), `src/sim/objektePlatz.ts` (Platzierung), `src/render/objekte.ts`. `stepProjectile` hat den optionalen Parameter `objekte`, der Bot gibt ihn mit. Felder setzen `boost = max(boost, faktor)`. Portale merken sich `portal.drin` in `p.st`.
+- `World.isQuiet` ignoriert `vy` zerstörter Panzer (vorher hing das Auflösen, wenn ein Panzer im Fallen starb).
+- Für 2.14: `evaluateShot` im Bot rechnet `boost` noch nicht ein.
+- Tests: `tests/objekte.test.ts`, Determinismus-Lauf mit allen Objekten.
+
+### Ursprünglicher Auftrag
+
+#### Auftrag 2.6 Waffen, Paket 3: Graben, Untergrund, Leuchtsignal
+- Neue Bausteine: Graben (mehrere Explosionen an einer Stelle), Explosionen im Boden, Flug durch den Boden mit umgekehrter Schwerkraft, Leuchtsignal (Angriff von oben oder unten), Anhalten über dem Gegner.
+- Familien: Maulwurf, Erdloch, Wühlmaus, Luftpost, Amboss, dazu Ananasregen, Kakteenhagel, Maulwurfsauge, Spürnase.
+- Fertig, wenn alle 28 Familien mit 87 Stufen spielbar und getestet sind.
+
+#### Auftrag 2.8 Einmal-Waffen und Waffen-Einstellungen
+- Zu Beginn zieht jeder 12 Waffen, nach 6 Runden kommen 12 dazu. Jede gezogene Waffe feuert genau einmal.
+- Einstellungen im Game Creator: Eigener Pool, Ganzer Pool, Alle Waffen (nur gegen Bots).
+- Die Waffenleiste unten wird für 12 und mehr Waffen umgebaut (Raster mit Anzahl).
+- Entschieden: Alle geplanten Waffen (28 Familien, alle 87 Stufen) sind der Grundbestand jedes Spielers. Progression bekommen später neue Waffen-Ideen, die der Nutzer noch ausarbeitet. Bis es die gibt, sind „Eigener Pool“ und „Ganzer Pool“ gleich; trotzdem beide Einstellungen anlegen.
+
+#### Auftrag 2.9 Bumper
+- Lila Striche und Kreise, zufällig platziert, unzerstörbar, Geschosse prallen ab. Im Game Creator an/aus.
+
+#### Auftrag 2.10 x2- und x3-Felder
+- Jede Runde 40 % Chance auf ein Feld in der Luft zwischen zwei Gegnern, es bleibt 1 bis 3 Runden. Verstärkt nur das Projektil, das hindurchfliegt; Teile erben den Bonus.
+
+#### Auftrag 2.13 Portale
+- Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.

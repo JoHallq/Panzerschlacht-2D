@@ -199,7 +199,7 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 
 **Arbeit in Wellen** (vom Nutzer am 10.12. gewünscht): Die Schritte laufen parallel mit bis zu drei Subagents, je in einem eigenen Worktree. Der Hauptagent führt die Zweige zusammen, prüft Tests, Build und Determinismus, trägt Entscheidungen ins Design-Dokument ein und erhöht `SAVE_VERSION`. Der Nutzer sieht nach jeder Welle alles Neue auf einmal.
 - Welle 1 ✅ (10.12.): A = 2.4 + 2.5, B = 2.7, C = 2.12 + 2.15.
-- Welle 2 (läuft seit 10.12.): A = 2.6, B = 2.9 + 2.10 + 2.13, C = 2.8 + Items aus 2.11 (Vorrat, Leiste, Wirkung).
+- Welle 2 ✅ (10.12.): A = 2.6, B = 2.9 + 2.10 + 2.13, C = 2.8 + Items aus 2.11 (Vorrat, Leiste, Wirkung).
 - Welle 3: Kisten (Rest von 2.11, brauchen Flug-Kollision aus B und Vorrat aus C) und 2.14 Bots, dann 2.16 Abnahme.
 - Vorbereitet durch den „Umbau für parallele Arbeit“ (Details in docs/umgesetzt.md): Waffen je Paket in eigener Datei, Bausteine mit Haken in `src/sim/bausteine/`, Effekte, `World.hurt`.
 
@@ -218,33 +218,21 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.12 Juggernaut und Punkte-Modus ✅
 ### 2.15 Maps ✅
 - Welle 1, Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 1“.
-- Noch offen aus Welle 1: `src/sim/turn.ts` hat 375 Zeilen, beim nächsten passenden Schritt aufteilen. „Alle 28 Familien mit 87 Stufen“ (früher Fertig-Bedingung von 2.7) ist erst nach 2.6 erfüllt.
-- Vorläufig bis 2.8: Die Leiste unten blättert mit Q/E durch alle Waffen (`src/ui/waffenSeite.ts`), der Bot nutzt nur `LEISTE` (die ersten fünf).
+- Alle 28 Familien mit 87 Stufen sind seit 2.6 (Welle 2) spielbar.
 
-### 2.6 Waffen, Paket 3: Graben, Untergrund, Leuchtsignal
-- Neue Bausteine: Graben (mehrere Explosionen an einer Stelle), Explosionen im Boden, Flug durch den Boden mit umgekehrter Schwerkraft, Leuchtsignal (Angriff von oben oder unten), Anhalten über dem Gegner.
-- Familien: Maulwurf, Erdloch, Wühlmaus, Luftpost, Amboss, dazu Ananasregen, Kakteenhagel, Maulwurfsauge, Spürnase.
-- Fertig, wenn alle 28 Familien mit 87 Stufen spielbar und getestet sind.
+### 2.6 Waffen, Paket 3: Graben, Untergrund, Leuchtsignal ✅
+### 2.8 Einmal-Waffen und Waffen-Einstellungen ✅
+### 2.9 Bumper ✅
+### 2.10 x2- und x3-Felder ✅
+### 2.13 Portale ✅
+- Welle 2, Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 2“. Von 2.11 sind die Items fertig, die Kisten offen.
+- Noch offen aus Welle 2: Zu lang sind `src/sim/turn.ts` (401 Zeilen), `projectile.ts` (361), `render/creator.ts` (342), `world.ts` (324). Vor Welle 3 aufteilen.
 
-### 2.8 Einmal-Waffen und Waffen-Einstellungen
-- Zu Beginn zieht jeder 12 Waffen, nach 6 Runden kommen 12 dazu. Jede gezogene Waffe feuert genau einmal.
-- Einstellungen im Game Creator: Eigener Pool, Ganzer Pool, Alle Waffen (nur gegen Bots).
-- Die Waffenleiste unten wird für 12 und mehr Waffen umgebaut (Raster mit Anzahl).
-- Entschieden: Alle geplanten Waffen (28 Familien, alle 87 Stufen) sind der Grundbestand jedes Spielers. Progression bekommen später neue Waffen-Ideen, die der Nutzer noch ausarbeitet. Bis es die gibt, sind „Eigener Pool“ und „Ganzer Pool“ gleich; trotzdem beide Einstellungen anlegen.
-
-### 2.9 Bumper
-- Lila Striche und Kreise, zufällig platziert, unzerstörbar, Geschosse prallen ab. Im Game Creator an/aus.
-
-### 2.10 x2- und x3-Felder
-- Jede Runde 40 % Chance auf ein Feld in der Luft zwischen zwei Gegnern, es bleibt 1 bis 3 Runden. Verstärkt nur das Projektil, das hindurchfliegt; Teile erben den Bonus.
-
-### 2.11 Kisten und Items
+### 2.11 Kisten und Items (Items ✅, Kisten offen)
+- Für die Kisten gibt es `gibWaffe` und `gibItem` in `src/sim/vorrat.ts`; Kollision im Flug geht wie bei den Map-Objekten (`src/sim/objekte.ts`).
 - Kisten komplett zufällig, 50/50 liegend oder am Fallschirm (treibt im Wind). Inhalt 2 bis 3 Dinge: Waffen jeder Stufe, Schild-Leiste oder Items.
 - Items in der Leiste unten: Schild, Sprung, Reparatur, Radar.
 - Entschieden: Sprung setzt den Panzer an eine Stelle im Zielkreis (ohne Schaden, verbraucht den Zug nicht). Reparatur gibt 50 % der maximalen Leben zurück. Radar zeigt beim nächsten Schuss die ganze Flugbahn als Vorschau, nur dieses eine Mal.
-
-### 2.13 Portale
-- Paarweise, fest oder zufällig. Ein Geschoss tritt mit gleicher Geschwindigkeit am anderen Portal aus.
 
 ### 2.14 Bots werden schlauer
 - Bots fahren an bessere Stellen, rechnen Wind ein, zielen durch x2-Felder und holen Kisten. Persönlichkeiten: Scharfschütze, Baumeister, Raufbold.
