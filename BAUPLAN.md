@@ -202,7 +202,7 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 **Arbeit in Wellen** (vom Nutzer am 10.12. gewünscht): Die Schritte laufen parallel mit bis zu drei Subagents, je in einem eigenen Worktree. Der Hauptagent führt die Zweige zusammen, prüft Tests, Build und Determinismus, trägt Entscheidungen ins Design-Dokument ein und erhöht `SAVE_VERSION`. Der Nutzer sieht nach jeder Welle alles Neue auf einmal.
 - Welle 1 ✅ (10.12.): A = 2.4 + 2.5, B = 2.7, C = 2.12 + 2.15.
 - Welle 2 ✅ (10.12.): A = 2.6, B = 2.9 + 2.10 + 2.13, C = 2.8 + Items aus 2.11 (Vorrat, Leiste, Wirkung).
-- Welle 3: Kisten (Rest von 2.11, brauchen Flug-Kollision aus B und Vorrat aus C) und 2.14 Bots, dann 2.16 Abnahme.
+- Welle 3 ✅ (10.12.): Kisten (Rest von 2.11) und 2.14 Bots, nacheinander vom Hauptagenten. Offen: 2.16 Abnahme.
 - Vorbereitet durch den „Umbau für parallele Arbeit“ (Details in docs/umgesetzt.md): Waffen je Paket in eigener Datei, Bausteine mit Haken in `src/sim/bausteine/`, Effekte, `World.hurt`.
 
 ### Umbau für parallele Arbeit ✅
@@ -237,9 +237,8 @@ Die offenen Fragen hat der Nutzer am 9.12. beantwortet, die Antworten stehen bei
 ### 2.11 Kisten und Items ✅ (Kisten 10.12., Welle 3)
 - Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 3“.
 
-### 2.14 Bots werden schlauer
-- Bots fahren an bessere Stellen, rechnen Wind ein, zielen durch x2-Felder und holen Kisten. Persönlichkeiten: Scharfschütze, Baumeister, Raufbold.
-- Das Planen wird teurer: in einen Web Worker verlegen oder auf mehrere Ticks verteilen.
+### 2.14 Bots werden schlauer ✅ (10.12., Welle 3)
+- Umsetzung: [docs/umgesetzt.md](docs/umgesetzt.md), Abschnitt „Welle 3“.
 
 ### 2.16 Abnahme mit dem Nutzer
 - Link schicken, Feedback einholen, Werte justieren, Entscheidungen ins Design-Dokument.

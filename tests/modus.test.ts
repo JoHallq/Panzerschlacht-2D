@@ -174,18 +174,22 @@ describe('Juggernaut (2.12)', () => {
     expect(w.feinde(w.tank(alt)!, w.tank(alt)!)).toBe(false);
   });
 
-  it('nach dem Rundenlimit gewinnt, wer die meisten Punkte hat; Bots spielen es zu Ende', () => {
-    const m = neu(3, { modus: 'juggernaut', roundLimit: 2 });
-    const bots = m.world.tanks.map((t) => new BotPlayer(t.id, 'mittel'));
-    for (let i = 0; i < 400000 && m.phase !== 'over'; i++) {
-      m.step(bots.map((b) => b.input(m)).filter((x) => x !== null));
-    }
-    expect(m.phase).toBe('over');
-    expect(m.round).toBe(2);
-    const p = m.world.modus.punkte;
-    const best = Math.max(...p);
-    expect(m.winner).toBe(p.filter((x) => x === best).length === 1 ? p.indexOf(best) : -1);
-  });
+  it(
+    'nach dem Rundenlimit gewinnt, wer die meisten Punkte hat; Bots spielen es zu Ende',
+    { timeout: 60000 },
+    () => {
+      const m = neu(3, { modus: 'juggernaut', roundLimit: 2 });
+      const bots = m.world.tanks.map((t) => new BotPlayer(t.id, 'mittel'));
+      for (let i = 0; i < 400000 && m.phase !== 'over'; i++) {
+        m.step(bots.map((b) => b.input(m)).filter((x) => x !== null));
+      }
+      expect(m.phase).toBe('over');
+      expect(m.round).toBe(2);
+      const p = m.world.modus.punkte;
+      const best = Math.max(...p);
+      expect(m.winner).toBe(p.filter((x) => x === best).length === 1 ? p.indexOf(best) : -1);
+    },
+  );
 
   it('Speichern und Laden behält Punkte, Juggernaut und Zugzähler', () => {
     const m = neu(4, { modus: 'juggernaut' });

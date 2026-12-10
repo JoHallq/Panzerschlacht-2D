@@ -340,6 +340,7 @@ footer{border-top:1px solid var(--line)}
  <p><b>Erster Bot (Etappe 1):</b> Er wählt Waffe, Winkel und Kraft nach dem erwarteten Schaden und meidet Schüsse, die ihn selbst treffen. Wind rechnet er von Anfang an mit ein. Vor dem Schuss denkt er knapp eine Sekunde und zeigt dann kurz seinen Zielkegel. Gemessen auf 30 Zufallsmaps trifft er den ersten Schuss so oft: Leicht 26 %, Mittel 36 %, Schwer 68 %, Unmöglich 100 %. Fahren und Persönlichkeiten kommen in Etappe 2.</p>
 <p><b>Nach der Abnahme von Etappe 1:</b> „Leicht“ ist noch viel zu gut. Nach einem Schuss zum Einschießen trifft er zuverlässig, besonders einen Panzer, der in einem Loch festsitzt. Leicht muss deutlich öfter danebenschießen. Vorschlag: höchstens etwa jeder zehnte Schuss trifft, mit Fehler auch bei der Kraft, und er wird von Zug zu Zug nicht genauer.</p>
 <p><b>Umgesetzt in 2.0:</b> Leicht und Mittel würfeln jeden Zug neu aus, ob sie ernsthaft zielen. Tun sie es, kommt ein Fehler bei Winkel und Kraft dazu. Sonst schießen sie absichtlich knapp daneben, höchstens 300 Pixel vom Gegner entfernt, und prüfen das vorher in der Simulation. Leicht zielt in 20 % der Züge ernsthaft (±8°, Kraft ±8), Mittel in 80 % (±4°, Kraft ±2). Schwer und Unmöglich bleiben wie bisher. Gemessen ohne Wind wie im Übungsmatch, auf 30 Maps beim ersten Schuss und auf 8 Maps mit je 6 Schüssen in Folge gegen einen Panzer in einer Grube, in 1340, 870 und 520 Pixeln Abstand. Vorher: Leicht 37 % / 42 %, Mittel 50 % / 48 %, Schwer 60 % / 72 %. Nachher: Leicht 7 % / 7 %, Mittel 17 % / 32 %, Schwer 60 % / 75 %, Unmöglich immer 100 %.</p>
+<p><b>Umgesetzt in 2.14 (10.12., Welle 3):</b> Ein Bot-Zug läuft so: kurz denken, Items einsetzen, einen besseren Platz suchen und hinfahren, dann zielen und schießen. Leicht fährt nicht. Mittel probiert 60 Pixel links und rechts, Schwer 60 und 120, Unmöglich 50 bis 150 Pixel; dazu liegende Kisten in Reichweite. Er fährt auf einer Kopie zur Probe hin und schätzt von dort, wie gut er treffen kann, und fährt nur, wenn es sich deutlich lohnt. Wind rechnen alle über die Simulation ein; x2-/x3-Felder und Kisten (holen durch Hinfahren oder Schuss, eine Kiste zählt wie 25 Schaden) erst ab Schwer. Items: ab Mittel Reparatur bei höchstens halben Leben, ab Schwer auch Schild bei höchstens 60 Leben plus Rüstung. <b>Persönlichkeiten</b>, je Match aus Seed und Panzer fest verteilt: <b>Scharfschütze</b> mag Waffen mit einem Geschoss (+15 %) und hohe Plätze; <b>Baumeister</b> mag hohe Plätze und baut mit einer Aufbau-Waffe Deckung 70 Pixel vor sich, wenn er niemanden treffen kann; <b>Raufbold</b> mag Waffen mit vielen Geschossen (+15 %) und fährt auf den Gegner zu. Die Suche läuft verteilt über mehrere Ticks (12 Probeschüsse pro Tick), damit das Spiel nicht hängt; vorher rechnete der Bot etwa 0,4 Sekunden am Stück. Ein Web Worker war dafür nicht nötig.</p>
  <div class="scroll"><table class="stack"><thead><tr><th>Stufe</th><th>Zielfehler</th><th>Waffenwahl</th><th>Bewegung</th><th>Nutzt Wind / x2 / Kisten</th></tr></thead><tbody id="botT"></tbody></table></div>
 </div></section>
 
@@ -541,10 +542,10 @@ const ideas=[
 $('ideas').innerHTML=ideas.map(([t,on,d])=>`<div class="idea${on?'':' later'}"><span class="tag ${on?'t-new':'t-later'}">${on?'Beschlossen':'Vielleicht später'}</span><h3 style="margin-top:8px">${t}</h3><div>${d}</div></div>`).join('');
 
 const bots=[
- ['Leicht','±8°, Kraft ±8; zielt nur in jedem 5. Zug ernsthaft, trifft etwa jeden 10. Schuss','zufällig','kaum','nein'],
- ['Mittel','±4°, Kraft ±2; zielt in 4 von 5 Zügen ernsthaft','passend zur Distanz','weicht Kratern aus','Wind ja'],
- ['Schwer','±1,5°','beste Erwartung','sucht Deckung und Höhe','Wind, x2, Kisten'],
- ['Unmöglich','fast null','beste plus Kombos','optimal','alles, inkl. Abpraller']
+ ['Leicht','±8°, Kraft ±8; zielt nur in jedem 5. Zug ernsthaft, trifft etwa jeden 10. Schuss','beste Erwartung, dann Fehler','fährt nicht','Wind; keine Items'],
+ ['Mittel','±4°, Kraft ±2; zielt in 4 von 5 Zügen ernsthaft','beste Erwartung','probiert ±60 px','Wind; Reparatur'],
+ ['Schwer','±1,5°','beste Erwartung','probiert ±60 und ±120 px, fährt zu Kisten','Wind, x2, Kisten; Reparatur, Schild'],
+ ['Unmöglich','null','beste Erwartung','probiert ±50 bis ±150 px, fährt zu Kisten','Wind, x2, Kisten, Abpraller; Reparatur, Schild']
 ];
 $('botT').innerHTML=bots.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('');
 

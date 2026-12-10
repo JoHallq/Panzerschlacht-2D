@@ -328,3 +328,8 @@ Wünsche des Nutzers nach dem Ansehen von Welle 1 und 2. Regeln im Design-Dokume
 - Game Creator: Zeile KISTEN links unter ITEMS (`Einstellungen.kisten`, Standard an).
 - Tests: `tests/kisten.test.ts`; der Determinismus-Test „Map-Objekte“ spielt mit Kisten (Map-Code `SCH-50-60-100-35-48215`, dort kommen Bumper, Portale und Kisten vor).
 - Schadenszahlen: jeder Treffer einzeln, bis zu 4 Reihen (`ZAHL_REIHEN`, `ZAHL_BELEGT`), auf Wunsch des Nutzers am 10.12.
+
+### 2.14 Bots werden schlauer
+- `src/bot/` aufgeteilt: `bewertung.ts` (`evaluateShot` mit `Sicht` für x2 und Kisten, `KISTE_WERT` 25, `landePunkt`, Zielwahl, `botWaffen`), `plan.ts` (`planSchritte` als Generator, ein yield pro Probeschuss; `planShot` rechnet alles; Baumeister-Deckung `DECKUNG_ABSTAND` 70), `platz.ts` (`platzSchritte`, `probefahrt` auf einer Panzerkopie, `PLATZ_SCHWELLE` 8000), `persoenlichkeit.ts`, `bot.ts` (`BotPlayer` mit Phasen denken → platz → fahren → planen → zielen, `VERHALTEN` je Stufe, `itemWahl`, `SCHRITTE_PRO_TICK` 12, bei knapper Zugzeit rechnet er den Rest auf einmal).
+- Gemessen vorher: `planShot` etwa 400 ms am Stück. Jetzt höchstens ein Bruchteil pro Tick (Test in `tests/botverhalten.test.ts`: unter 120 ms im langsamsten Tick, meist wenige ms).
+- Bots setzen den Sprung und das Radar nicht ein.
