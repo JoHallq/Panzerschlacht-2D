@@ -236,6 +236,26 @@ describe('PeerJS-Transport', () => {
     host.schliessen();
   });
 
+  it('Annahme-Rückruf des Hosts: voll und läuft lehnen ab, austauschbar, Name kommt an', async () => {
+    const { transport: host, code } = await hosten('H', Z);
+    const gefragt: string[] = [];
+    host.annahme = (_peer, hallo) => (gefragt.push(hallo.name), 'voll');
+    const voll = await beitreten(code, 'EINS', Z).catch((e: unknown) => e);
+    expect(voll).toBeInstanceOf(NetzFehler);
+    expect((voll as NetzFehler).grund).toBe('voll');
+    expect((voll as NetzFehler).message).toBe('Das Match ist voll');
+    host.annahme = () => 'laeuft';
+    const laeuft = await beitreten(code, 'ZWEI', Z).catch((e: unknown) => e);
+    expect((laeuft as NetzFehler).grund).toBe('laeuft');
+    expect(host.peers()).toEqual([]);
+    host.annahme = null;
+    const gast = await beitreten(code, 'DREI', Z);
+    expect(gefragt).toEqual(['EINS']);
+    expect(host.peers()).toEqual([gast.ich]);
+    host.schliessen();
+    gast.schliessen();
+  });
+
   it('beitreten: Ablehnung des Hosts wird zum NetzFehler mit Grund', async () => {
     const stumm = new FakePeer(`${PEER_PRAEFIX}VOLL2`);
     stumm.on('connection', ((c: {

@@ -6,6 +6,7 @@
  * verzögert (setTimeout 0), damit die Aufrufer ihre Rückrufe noch anmelden können.
  */
 import type { DataConnection, Peer } from 'peerjs';
+import { ONLINE_TEXTE } from '../i18n/online';
 import {
   Basis,
   type Draht,
@@ -50,9 +51,10 @@ export function handschlag(
         ok(verb);
       }
     };
-    const frist = setTimeout(() => ende(new NetzFehler('host-weg', 'Zeitüberschreitung')), ms);
+    const frist = setTimeout(() => ende(new NetzFehler('host-weg')), ms);
     const beiFehler = (e: { type?: string }): void => {
-      if (e.type === 'peer-unavailable') ende(new NetzFehler('host-weg', 'Unbekannter Code'));
+      if (e.type === 'peer-unavailable')
+        ende(new NetzFehler('host-weg', ONLINE_TEXTE.fehler.nichtGefunden));
     };
     peer.on('error', beiFehler);
     conn.on('open', () => conn.send({ t: 'n', n: { art: 'hallo', version: NETZ_VERSION, name } }));
@@ -63,8 +65,8 @@ export function handschlag(
       if (d.n.art === 'abgelehnt') ende(new NetzFehler(d.n.grund));
       else if (d.n.art === 'hallo') ende(undefined, d.n);
     });
-    conn.on('close', () => ende(new NetzFehler('host-weg', 'Verbindung geschlossen')));
-    conn.on('error', () => ende(new NetzFehler('host-weg', 'Verbindungsfehler')));
+    conn.on('close', () => ende(new NetzFehler('host-weg')));
+    conn.on('error', () => ende(new NetzFehler('host-weg')));
   });
 }
 

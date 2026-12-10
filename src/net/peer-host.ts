@@ -2,18 +2,20 @@
  * Host-Seite des PeerJS-Transports: nimmt Gäste an (Handschlag), reicht Nachrichten weiter und
  * schickt allen Gästen die Liste der verbundenen Gäste.
  *
- * Handschlag: Der Gast schickt „hallo“. Passt die Version nicht, antwortet der Host mit
- * „abgelehnt“ (grund 'version') und trennt. Sonst antwortet er mit seinem „hallo“; erst dann gilt
+ * Handschlag: Der Gast schickt „hallo“. Passt die Version nicht oder lehnt der Annahme-Rückruf
+ * (this.annahme, z. B. voll oder läuft schon) ab, antwortet der Host mit „abgelehnt“ und trennt. Sonst antwortet er mit seinem „hallo“; erst dann gilt
  * der Gast als verbunden. Das hallo des Gastes wird an beiNachricht weitergegeben (die Lobby
  * braucht den Namen), und zwar vor der Meldung beiVerbindung(gast, true).
  */
 import type { DataConnection, Peer } from 'peerjs';
 import { Basis, type Draht, type Zeiten } from './peer-gemeinsam';
 import { NETZ_VERSION, type NetzNachricht } from './protokoll';
-import type { Transport } from './transport';
+import type { Annahme, Transport } from './transport';
 
 export class HostTransport extends Basis implements Transport {
   readonly host: string;
+  /** Rückruf für die Annahme nach der Versionsprüfung (siehe Transport.annahme). */
+  annahme: Annahme | null = null;
   /** Verbundene Gäste (nach dem Handschlag). */
   private readonly gaeste = new Map<string, DataConnection>();
 
@@ -86,8 +88,12 @@ export class HostTransport extends Basis implements Transport {
   private handschlag(conn: DataConnection, hallo: NetzNachricht): boolean {
     if (hallo.art !== 'hallo') return false;
     const id = conn.peer;
-    if (hallo.version !== NETZ_VERSION) {
-      this.schicke(conn, { t: 'n', von: this.ich, n: { art: 'abgelehnt', grund: 'version' } });
+    const grund =
+      hallo.version !== NETZ_VERSION
+        ? 'version'
+        : (this.annahme?.(id, { version: hallo.version, name: hallo.name }) ?? null);
+    if (grund) {
+      this.schicke(conn, { t: 'n', von: this.ich, n: { art: 'abgelehnt', grund } });
       // kurz warten, damit die Ablehnung noch ankommt
       setTimeout(() => conn.close(), 500);
       return false;

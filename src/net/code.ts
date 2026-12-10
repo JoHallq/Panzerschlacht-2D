@@ -3,8 +3,15 @@ export const CODE_ZEICHEN = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const CODE_LAENGE = 5;
 export const PEER_VORSATZ = 'panzerschlacht-2d-';
 
-/** Neuer zufälliger Code (zufällig, aber nicht Teil der Simulation). */
-export function zufallsCode(zufall: () => number = Math.random): string {
+/**
+ * Neuer zufälliger Code (nicht Teil der Simulation). Ohne Zufallsquelle kommt er aus crypto
+ * (32 Zeichen, also ohne Verzerrung per Rest); Tests geben eine feste Quelle mit.
+ */
+export function zufallsCode(zufall?: () => number): string {
+  if (!zufall) {
+    const zufaellig = crypto.getRandomValues(new Uint8Array(CODE_LAENGE));
+    return Array.from(zufaellig, (z) => CODE_ZEICHEN[z % CODE_ZEICHEN.length]).join('');
+  }
   let code = '';
   for (let i = 0; i < CODE_LAENGE; i++) {
     code += CODE_ZEICHEN[Math.floor(zufall() * CODE_ZEICHEN.length)]!;
