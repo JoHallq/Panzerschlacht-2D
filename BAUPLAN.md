@@ -252,7 +252,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 **Annahmen** (vom Hauptagenten am 10.12. festgelegt, der Nutzer kann sie ändern):
 - Stern um den Host: Gäste verbinden sich nur mit dem Host, sein Transport reicht Nachrichten weiter. Der Host verwaltet die Lobby und meldet Aufgaben.
 - PeerJS-Cloud als Vermittler, STUN von Google. Match-Code: 5 Zeichen aus `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, Peer-id `panzerschlacht-2d-<code>`.
-- Eingabeverzögerung 6 Ticks (100 ms). Bots rechnet jeder Browser selbst (sie sind deterministisch), über das Netz gehen nur Eingaben von Menschen.
+- Eingabeverzögerung 6 Ticks (100 ms). Bots rechnet nur der Host; ihre Eingaben gehen wie die von Menschen durch den Lockstep (geändert nach Welle 1, sonst ginge der Wiedereinstieg nicht, weil halbfertige Bot-Planung nicht übertragbar ist).
 - Online gibt es kein Training und nicht „Alle Waffen“ (das ist nur gegen Bots gedacht). Die Pause hält online nichts an; Aufgeben geht.
 - Höchstens 8 Panzer wie im Game Creator. Namen „SPIELER 1“ usw., bis es Profile gibt (Etappe 4).
 - Schnell-Chat-Sätze: „Viel Glück!“, „Guter Schuss!“, „Glück gehabt!“, „Oha!“, „Sorry!“, „Danke!“, „Gleich knallt’s!“, „Gutes Spiel!“.
@@ -264,7 +264,9 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
   - A **Verbindung** (3.1, 3.4): `src/net/peer.ts`, Transport über PeerJS; Host öffnet mit Code, Gast tritt bei, Weiterreichen beim Host, Hallo mit Versionsvergleich, Verbindungsmeldungen. Ohne Oberfläche.
   - B **Lockstep** (3.3, 3.5 Simulation): `src/net/lockstep.ts`; Eingaben mit Verzögerung austauschen, warten wenn etwas fehlt, Prüfsumme je Runde, unmögliche Eingaben erkennen, Aufgabe als Eingabe in der Simulation (`Input.aufgeben`), Getrennte nach 30 s aufgeben lassen.
   - C **Lobby und Oberfläche** (3.2, 3.6): Lobby-Logik `src/net/lobby.ts`, Bildschirme ONLINE / Lobby, Schnell-Chat, „Mensch ist Panzer 0“ verallgemeinern (lokaler Panzer, Steuerer „fern“).
-- Welle 2: A **Zusammenbau** (Online-Ablauf von Home bis Ergebnis, Wiedereinstieg mit Spielstand vom Host, Abbruch-Hinweise), B **Härtetest** (ganze Bot-Matches über `LoopbackHub` mit Verzögerung und 3 Teilnehmern, zwei echte Browser über `tools/`).
+- Welle 2, parallel:
+  - A **Zusammenbau**: PeerJS-Fabrik, Lockstep im Spielablauf (Home bis Ergebnis), Bots nur beim Host, Wiedereinstieg über Spielstand und Eingabe-Log vom Host, Hinweise für Warten und Abbruch, Aufgeben online. Teilt `app.ts`, `eingabe.ts`, `matchAnsicht.ts`, `lockstep.ts` auf.
+  - B **Lobby-Fehler und Härtetest**: teilt `lobby.ts` auf, doppeltes Hallo weg, Host lehnt bei „voll“ oder „läuft“ ab, ein einziger Code-Erzeuger, Namensfeld, Dauertest Lobby → Match → Lockstep über den Fake mit Verzögerung und 3 Teilnehmern, Skript für zwei echte Browser in `tools/`.
 - Danach: Abnahme mit dem Nutzer an zwei Geräten. Punkt 7 (Lobby-Liste, TURN) erst nach Rückfrage, er braucht ein Konto beim Anbieter.
 
 ## 6. Etappe 4: Karriere und Fortschritt
