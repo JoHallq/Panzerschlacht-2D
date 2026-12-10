@@ -5,6 +5,8 @@ import { mapAusCode } from '../src/sim/maps';
 import type { SpielModus } from '../src/sim/modus';
 import { SAVE_VERSION, decodeRuns, encodeRuns, loadMatch, saveMatch } from '../src/sim/save';
 import { Match, type MatchOptions } from '../src/sim/turn';
+import { ITEM_ARTEN } from '../src/sim/items';
+import { tankCol } from '../src/sim/tank';
 import type { Input } from '../src/sim/world';
 
 const AUFBAU = [
@@ -197,4 +199,67 @@ describe('Determinismus: Punkte-Modus und Juggernaut', { timeout: 120000 }, () =
       expect(n.world.modus).toEqual(m.world.modus);
     });
   }
+});
+
+/**
+ * Bots mit gezogenen Einmal-Waffen (2.8) und Items (2.11): Ziehen, Verbrauch, Nachschub nach
+ * 6 Runden, Schild, Radar, Sprung und Reparatur; Aufnahme, Wiedergabe mit Speichern und Laden.
+ */
+describe('Determinismus: Einmal-Waffen und Items', { timeout: 120000 }, () => {
+  const aufbau = aufstellung([0, 1, 2], 'gemischt', 777);
+  const optionen: MatchOptions = {
+    windMax: 10,
+    roundLimit: 8,
+    turnSeconds: 20,
+    waffen: 'eigen',
+    items: true,
+  };
+
+  /** Zu Beginn jedes Zugs setzt der Panzer ein Item ein, reihum (nach der Zugnummer). */
+  function itemEingabe(m: Match): Input | null {
+    if (m.phase !== 'plan' || m.timer !== m.turnTicks - 1 || m.turnMode !== 'einzeln') return null;
+    const t = m.currentTank();
+    const item = m.turn % ITEM_ARTEN.length;
+    const x = tankCol(t) + (t.x < 800 * 256 ? 80 : -80);
+    const y = m.world.terrain.surfaceY(x) - 10;
+    return { tankId: t.id, move: 0, angle: t.angle, power: t.power, item, itemX: x, itemY: y };
+  }
+
+  it('gleiche Eingaben ergeben dieselbe Prüfsumme, auch mit Speichern und Laden', () => {
+    const m = Match.create(4711, aufbau, optionen);
+    const bots = aufbau.map((_, i) => new BotPlayer(i, 'mittel'));
+    const eingaben: Input[][] = [];
+    const hashes = new Map<number, number>();
+    const benutzt = new Set<number>();
+    while (m.phase !== 'over' && eingaben.length < 400000) {
+      const inputs = bots.map((b) => b.input(m)).filter((x) => x !== null);
+      const extra = itemEingabe(m);
+      if (extra) {
+        inputs.push(extra);
+        benutzt.add(extra.item!);
+      }
+      eingaben.push(inputs.map((x) => ({ ...x })));
+      m.step(inputs);
+      if (eingaben.length % 120 === 0) hashes.set(eingaben.length, m.hash());
+    }
+    expect(m.phase).toBe('over');
+    expect(benutzt.size).toBe(ITEM_ARTEN.length);
+    // es wurde mit gezogenen Waffen gespielt: Vorrat verbraucht, Nachschub gekommen
+    expect(m.round).toBeGreaterThan(6);
+    expect(m.world.tanks.every((t) => !t.unbegrenzt)).toBe(true);
+    expect(m.world.tanks.some((t) => t.waffen.length < 24 && t.waffen.length > 0)).toBe(true);
+
+    let n = Match.create(4711, aufbau, optionen);
+    eingaben.forEach((inputs, tick) => {
+      if (tick % 900 === 450) {
+        const vorher = n.hash();
+        n = durchJson(n);
+        expect(n.hash()).toBe(vorher);
+      }
+      n.step(inputs);
+      if ((tick + 1) % 120 === 0) expect(n.hash(), `Tick ${tick + 1}`).toBe(hashes.get(tick + 1));
+    });
+    expect(n.hash()).toBe(m.hash());
+    expect(n.world.tanks).toEqual(m.world.tanks);
+  });
 });

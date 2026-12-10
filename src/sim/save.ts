@@ -14,6 +14,7 @@ import { Rng } from './rng';
 import type { Tank } from './tank';
 import { Terrain } from './terrain';
 import type { ModusZustand, SpielModus } from './modus';
+import type { WaffenPool } from './vorrat';
 import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
@@ -31,6 +32,7 @@ export interface MatchSave {
     turnMode: TurnMode;
     roundLimit: number;
     modus: SpielModus;
+    waffen: WaffenPool | null;
   };
   world: {
     seed: number;
@@ -85,6 +87,11 @@ export function decodeRuns(runs: readonly number[], length: number): Uint8Array 
   return out;
 }
 
+/** Panzer kopieren, auch Vorrat und Items (Listen werden nicht geteilt). */
+function kopiereTank(t: Tank): Tank {
+  return { ...t, waffen: [...t.waffen], items: [...t.items] };
+}
+
 export function saveMatch(m: Match): MatchSave {
   const w = m.world;
   const t = w.terrain;
@@ -100,6 +107,7 @@ export function saveMatch(m: Match): MatchSave {
       turnMode: m.turnMode,
       roundLimit: m.roundLimit,
       modus: m.modus,
+      waffen: m.waffen,
     },
     world: {
       seed: w.seed,
@@ -115,7 +123,7 @@ export function saveMatch(m: Match): MatchSave {
         settle: t.getSettleRange(),
         mask: encodeRuns(t.mask),
       },
-      tanks: w.tanks.map((tank) => ({ ...tank })),
+      tanks: w.tanks.map(kopiereTank),
       projectiles: w.projectiles.map((p) => ({
         ...p,
         st: { ...p.st },
@@ -142,12 +150,7 @@ export function loadMatch(s: MatchSave): Match {
 
   const rng = new Rng(0);
   rng.setState(ws.rng);
-  const world = new World(
-    ws.seed,
-    terrain,
-    ws.tanks.map((t) => ({ ...t })),
-    rng,
-  );
+  const world = new World(ws.seed, terrain, ws.tanks.map(kopiereTank), rng);
   world.tick = ws.tick;
   world.wind = ws.wind;
   world.shotsFired = ws.shotsFired;
@@ -167,6 +170,14 @@ export function loadMatch(s: MatchSave): Match {
     trail: world.trails.get(rest.owner)?.[trailIndex] ?? [...trail],
   }));
 
-  const { turnSeconds, windMax, turnMode, roundLimit, modus, ...state } = s.match;
-  return new Match(world, { turnSeconds, windMax, turnMode, roundLimit, modus }, state);
+  const { turnSeconds, windMax, turnMode, roundLimit, modus, waffen, ...state } = s.match;
+  const optionen = {
+    turnSeconds,
+    windMax,
+    turnMode,
+    roundLimit,
+    modus,
+    waffen: waffen ?? undefined,
+  };
+  return new Match(world, optionen, state);
 }

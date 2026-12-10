@@ -1,7 +1,9 @@
 import { NEON, leuchten } from './neon';
+import { rasterTreffer, zeichneRaster, type RasterDaten, type RasterLayout } from './waffenRaster';
 
 /**
- * Leiste am unteren Bildschirmrand: Leben und Rüstung (je x/y), Items, Waffen, Feuer-Knopf.
+ * Leiste am unteren Bildschirmrand: Leben und Rüstung (je x/y), Items, Waffen-Raster, Feuer-Knopf.
+ * Das Raster (waffenRaster.ts) wächst bei vielen Waffen nach oben.
  * Alles in Welteinheiten (1600 × 900), damit Klicks über stage.zuWelt passen.
  */
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -20,17 +22,14 @@ export interface PanelLayout {
   leben: Feld;
   ruestung: Feld;
   items: Feld[];
-  waffen: Feld[];
+  /** Platz für das Waffen-Raster, in Leistenhöhe am unteren Rand. */
+  waffenBereich: Feld;
   feuer: Feld;
 }
 
 export type PanelTreffer = { art: 'item' | 'waffe'; index: number } | { art: 'feuer' };
 
-export function panelLayout(
-  breite: number,
-  anzahlItems: number,
-  anzahlWaffen: number,
-): PanelLayout {
+export function panelLayout(breite: number, anzahlItems: number): PanelLayout {
   const links = 24;
   const balkenB = 250;
   const leben = { x: links, y: OBEN + 14, b: balkenB, h: 12 };
@@ -46,13 +45,8 @@ export function panelLayout(
   const feuerB = 230;
   const feuer = { x: breite - links - feuerB, y: OBEN, b: feuerB, h: HOEHE };
   const platz = feuer.x - 20 - x;
-  const waffeB = Math.floor((platz - (anzahlWaffen - 1) * LUECKE) / Math.max(1, anzahlWaffen));
-  const waffen = Array.from({ length: anzahlWaffen }, () => {
-    const f = { x, y: OBEN, b: waffeB, h: HOEHE };
-    x += waffeB + LUECKE;
-    return f;
-  });
-  return { leben, ruestung, items, waffen, feuer };
+  const waffenBereich = { x, y: OBEN, b: platz, h: HOEHE };
+  return { leben, ruestung, items, waffenBereich, feuer };
 }
 
 function drin(f: Feld, x: number, y: number): boolean {
@@ -60,9 +54,14 @@ function drin(f: Feld, x: number, y: number): boolean {
 }
 
 /** Was liegt unter dem Punkt? */
-export function panelTreffer(l: PanelLayout, x: number, y: number): PanelTreffer | null {
+export function panelTreffer(
+  l: PanelLayout,
+  raster: RasterLayout,
+  x: number,
+  y: number,
+): PanelTreffer | null {
   if (drin(l.feuer, x, y)) return { art: 'feuer' };
-  const w = l.waffen.findIndex((f) => drin(f, x, y));
+  const w = rasterTreffer(raster, x, y);
   if (w >= 0) return { art: 'waffe', index: w };
   const i = l.items.findIndex((f) => drin(f, x, y));
   if (i >= 0) return { art: 'item', index: i };
@@ -78,8 +77,12 @@ export interface PanelDaten {
   farbe: string;
   itemNamen: readonly string[];
   itemAnzahl: readonly number[];
-  waffenNamen: readonly string[];
-  waffe: number;
+  /** Tasten der Items (leer = keine). */
+  itemTasten: readonly string[];
+  /** Item gerade wirksam oder vorbereitet (Schild, Radar, Sprung wartet aufs Ziel). */
+  itemAn: readonly boolean[];
+  raster: RasterLayout;
+  waffen: RasterDaten;
   /** Darf gerade gezielt und geschossen werden? Sonst ist alles gedimmt. */
   aktiv: boolean;
   texte: { leben: string; ruestung: string; feuer: string; feuerTaste: string };
@@ -159,11 +162,18 @@ export function zeichnePanel(c: CanvasRenderingContext2D, l: PanelLayout, d: Pan
 
   l.items.forEach((f, i) => {
     const anzahl = d.itemAnzahl[i] ?? 0;
-    knopf(c, f, d.aktiv && anzahl > 0, false, '', d.itemNamen[i] ?? '', `${anzahl}`);
+    const taste = d.itemTasten[i] ?? '';
+    knopf(
+      c,
+      f,
+      d.aktiv && anzahl > 0,
+      d.itemAn[i] ?? false,
+      taste,
+      d.itemNamen[i] ?? '',
+      `${anzahl}`,
+    );
   });
-  l.waffen.forEach((f, i) => {
-    knopf(c, f, d.aktiv, i === d.waffe, String(i + 1), d.waffenNamen[i] ?? '');
-  });
+  zeichneRaster(c, d.raster, d.waffen);
 
   // Feuer-Knopf: groß und rot
   const f = l.feuer;
@@ -203,21 +213,5 @@ export function zeichnePanel(c: CanvasRenderingContext2D, l: PanelLayout, d: Pan
   c.font = `700 10px ${SCHRIFT}`;
   c.globalAlpha *= 0.8;
   c.fillText(d.texte.feuerTaste, f.x + f.b / 2, f.y + f.h - 10);
-  c.restore();
-}
-
-/** Vorläufig bis 2.8: Hinweis über den Waffenplätzen, welche Seite gerade zu sehen ist. */
-export function zeichneSeite(
-  c: CanvasRenderingContext2D,
-  ersterPlatz: Feld,
-  seite: number,
-  seiten: number,
-): void {
-  c.save();
-  c.font = `700 11px ${SCHRIFT}`;
-  c.fillStyle = '#ffffff';
-  c.globalAlpha = 0.6;
-  c.textAlign = 'left';
-  c.fillText(`Q ‹  WAFFEN ${seite}/${seiten}  › E`, ersterPlatz.x, ersterPlatz.y - 6);
   c.restore();
 }

@@ -1,16 +1,22 @@
 import { TEXTE } from '../i18n/de';
 import { BotPlayer, type BotLevel } from '../bot/bot';
 import { FP_ONE } from '../sim/fixed';
+import { ITEM_ARTEN } from '../sim/items';
 import type { Tank } from '../sim/tank';
+import { hatWaffe, waffenListe } from '../sim/vorrat';
 import { WORLD_W } from '../sim/terrain';
 import type { Match } from '../sim/turn';
 import type { Input } from '../sim/world';
 import type { Zielwerte } from '../render/aim';
 import type { PunkteZeile } from '../render/punkte';
+import { SPALTEN, ZEILEN_MAX, scrollBegrenzen } from '../render/waffenRaster';
 import { PANZER_FARBEN, type PanzerAnsicht } from '../render/tank';
 
 /** Wer einen Panzer steuert: ein Mensch an Maus und Tastatur oder ein Bot. */
 export type Steuerer = { art: 'mensch' } | { art: 'bot'; bot: BotPlayer };
+
+/** Index des Items Sprung in ITEM_ARTEN. */
+const SPRUNG = ITEM_ARTEN.indexOf('sprung');
 
 /** Der Mensch spielt immer Panzer 0 (Team 0). */
 export const MENSCH = 0;
@@ -46,6 +52,13 @@ export class Spieler {
   /** Zielstellung beim letzten eigenen Schuss, für den grauen Kegel. */
   private readonly letzteZiele = new Map<number, Zielwerte>();
 
+  /** Erste sichtbare Zeile des Waffen-Rasters in der Leiste (2.8). */
+  waffenScroll = 0;
+  /** Item für den nächsten Tick vorgemerkt (Index in ITEM_ARTEN), beim Sprung mit Zielpunkt. */
+  private itemBefehl: { item: number; x?: number; y?: number } | null = null;
+  /** Sprung ist gewählt und wartet auf den Klick ins Ziel. */
+  sprungBereit = false;
+
   readonly gedrueckt = new Set<string>();
   /** Schuss für den nächsten Tick vorgemerkt. */
   feuern = false;
@@ -78,6 +91,19 @@ export class Spieler {
     this.gedrueckt.clear();
     this.feuern = false;
     this.zielenAktiv = false;
+    this.itemBefehl = null;
+    this.sprungBereit = false;
+  }
+
+  /** Item benutzen; der Sprung (Index 1) wartet erst auf das Ziel (Klick in den Zielkreis). */
+  itemWaehlen(item: number): void {
+    if (item === SPRUNG) this.sprungBereit = !this.sprungBereit;
+    else this.itemBefehl = { item };
+  }
+  /** Der Sprung geht zum Punkt (x, y) in Pixeln. */
+  sprungZu(x: number, y: number): void {
+    this.itemBefehl = { item: SPRUNG, x, y };
+    this.sprungBereit = false;
   }
 
   zielVon(id: number): Zielwerte {
@@ -97,6 +123,33 @@ export class Spieler {
   }
   waffeWaehlen(id: number, waffe: number): void {
     this.waffen.set(id, waffe);
+  }
+  /**
+   * Die gewählte Waffe, die der Panzer auch noch hat: Ist sie verbraucht, kommt die nächste
+   * (höhere id, sonst die erste) im Vorrat; ohne Waffen bleibt es bei der alten.
+   */
+  waffeSichern(t: Tank): number {
+    const gewaehlt = this.waffeVon(t.id);
+    if (hatWaffe(t, gewaehlt)) return gewaehlt;
+    const liste = waffenListe(t);
+    const neu = (liste.find((p) => p.id > gewaehlt) ?? liste[0])?.id ?? gewaehlt;
+    this.waffen.set(t.id, neu);
+    return neu;
+  }
+  /** Q/E: die vorige oder nächste Waffe im Vorrat wählen und das Raster dorthin blättern. */
+  waffeVerschieben(t: Tank, richtung: number): void {
+    const liste = waffenListe(t);
+    if (liste.length === 0) return;
+    const jetzt = liste.findIndex((p) => p.id === this.waffeSichern(t));
+    const i = (jetzt + richtung + liste.length) % liste.length;
+    this.waffen.set(t.id, liste[i]!.id);
+    const zeile = Math.floor(i / SPALTEN);
+    if (zeile < this.waffenScroll) this.waffenScroll = zeile;
+    else if (zeile >= this.waffenScroll + ZEILEN_MAX) this.waffenScroll = zeile - ZEILEN_MAX + 1;
+  }
+  /** Mausrad: das Raster um richtung Zeilen blättern. */
+  waffenBlaettern(richtung: number, anzahl: number): void {
+    this.waffenScroll = scrollBegrenzen(this.waffenScroll + richtung, anzahl);
   }
 
   /** Darstellung eines Panzers aus dem Simulationszustand. */
@@ -136,6 +189,8 @@ export class Spieler {
     }
     if (!this.istMensch(MENSCH) || !match.isActive(MENSCH)) {
       this.feuern = false;
+      this.itemBefehl = null;
+      this.sprungBereit = false;
       return liste;
     }
     const move = (this.gedrueckt.has('d') ? 1 : 0) - (this.gedrueckt.has('a') ? 1 : 0);
@@ -143,13 +198,18 @@ export class Spieler {
     this.feuern = false;
     const z = this.zielVon(MENSCH);
     if (confirm) this.letzteZiele.set(MENSCH, { ...z });
+    const befehl = this.itemBefehl;
+    this.itemBefehl = null;
     liste.push({
       tankId: MENSCH,
       move,
       angle: Math.round(z.winkel * 10),
       power: z.kraft,
-      weaponId: this.waffeVon(MENSCH),
+      weaponId: this.waffeSichern(match.world.tank(MENSCH)!),
       confirm,
+      item: befehl?.item,
+      itemX: befehl?.x,
+      itemY: befehl?.y,
     });
     return liste;
   }

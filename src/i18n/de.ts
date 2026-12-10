@@ -24,8 +24,11 @@ export const TEXTE = {
   ruestung: 'RÜSTUNG',
   feuer: 'FEUER',
   feuerTaste: 'LEERTASTE',
-  /** Items in der Leiste unten (kommen in Etappe 2). */
+  /** Items in der Leiste unten (Reihenfolge wie ITEM_ARTEN) und ihre Tasten. */
   items: ['Schild', 'Sprung', 'Reparatur', 'Radar'],
+  itemTasten: ['F', 'J', 'H', 'R'],
+  keineWaffen: 'KEINE WAFFEN MEHR',
+  sprungHinweis: 'SPRUNG: ZIEL IM KREIS ANKLICKEN (ESC ABBRECHEN)',
 
   // Startbildschirm
   titel: 'PANZERSCHLACHT',
@@ -42,7 +45,8 @@ export const TEXTE = {
     ['Zielen', 'Im Kreis um deinen Panzer ziehen'],
     ['', 'oder ←/→ Winkel (Umschalt: fein), ↑/↓ Kraft'],
     ['Fahren', 'A / D'],
-    ['Waffe', '1 bis 5 oder Klick in der Leiste'],
+    ['Waffe', '1 bis 0, Q/E oder Klick in der Leiste (Mausrad blättert)'],
+    ['Items', 'F Schild, J Sprung, H Reparatur, R Radar oder Klick'],
     ['Schießen', 'Leertaste oder roter Feuer-Knopf'],
     ['Pause', 'Esc'],
   ],

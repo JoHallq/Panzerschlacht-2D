@@ -9,14 +9,22 @@ import {
   type Knopf,
 } from '../render/menu';
 import { panelTreffer } from '../render/panel';
+import { imRaster } from '../render/waffenRaster';
+import { waffenListe } from '../sim/vorrat';
 import type { Stage } from '../render/stage';
-import { blaettern, sichtbareWaffen } from './waffenSeite';
+import { TEXTE } from '../i18n/de';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
-import { LAYOUTS } from './matchAnsicht';
+import { LAYOUTS, fokusPanzer, rasterVon } from './matchAnsicht';
 import { MENSCH } from './spieler';
 
-/** Tasten im Match: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, 1–5 Waffe, Q/E Waffenseite, Leertaste schießen. */
+const ITEM_TASTEN = TEXTE.itemTasten.map((t) => t.toLowerCase());
+
+/**
+ * Tasten im Match: A/D fahren, ←/→ Winkel (mit Umschalt fein), ↑/↓ Kraft, 1–9 und 0 die ersten
+ * zehn sichtbaren Waffen der Leiste, Q/E vorige/nächste Waffe, F/J/H/R die Items Schild, Sprung,
+ * Reparatur, Radar, Leertaste schießen.
+ */
 const STEUERUNG = [
   'a',
   'd',
@@ -30,8 +38,14 @@ const STEUERUNG = [
   '3',
   '4',
   '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '0',
   'q',
   'e',
+  ...ITEM_TASTEN,
 ];
 
 /** Maus und Tastatur: je nach Bildschirm Knopf-Klicks, Zielen und Tasten. */
@@ -47,6 +61,19 @@ export class Eingabe {
     const { canvas, app } = this;
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('mousedown', (e) => this.mausUnten(e));
+    // Mausrad über dem Waffen-Raster blättert die Zeilen
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (app.bildschirm !== 'match') return;
+        const w = this.stage.zuWelt(e.clientX, e.clientY);
+        const t = fokusPanzer(app);
+        if (!imRaster(rasterVon(app, t), w.x, w.y)) return;
+        app.spieler.waffenBlaettern(e.deltaY > 0 ? 1 : -1, waffenListe(t).length);
+        e.preventDefault();
+      },
+      { passive: false },
+    );
     window.addEventListener('mousemove', (e) => this.mausBewegt(e));
     window.addEventListener('mouseup', () => {
       app.spieler.zielenAktiv = false;
@@ -126,19 +153,23 @@ export class Eingabe {
       return;
     }
     if (app.bildschirm !== 'match') return;
-    const p = panelTreffer(LAYOUTS.panel, w.x, w.y);
+    const ich = app.match.world.tank(MENSCH)!;
+    const p = panelTreffer(LAYOUTS.panel, rasterVon(app, ich), w.x, w.y);
     if (p) {
       if (!app.ichDran()) return;
       if (p.art === 'waffe') {
-        const w = sichtbareWaffen()[p.index];
-        if (w !== undefined) app.spieler.waffeWaehlen(MENSCH, w);
+        const id = waffenListe(ich)[p.index]?.id;
+        if (id !== undefined) app.spieler.waffeWaehlen(MENSCH, id);
+      } else if (p.art === 'item') {
+        if ((ich.items[p.index] ?? 0) > 0) app.spieler.itemWaehlen(p.index);
       } else if (p.art === 'feuer') app.spieler.feuern = true;
       return;
     }
-    if (
-      app.ichDran() &&
-      imZielkreis(app.spieler.ansicht(app.match.world.tank(MENSCH)!), w.x, w.y)
-    ) {
+    if (app.ichDran() && imZielkreis(app.spieler.ansicht(ich), w.x, w.y)) {
+      if (app.spieler.sprungBereit) {
+        app.spieler.sprungZu(w.x, w.y);
+        return;
+      }
       app.spieler.zielenAktiv = true;
       this.zielenMitMaus(e);
     }
@@ -155,15 +186,12 @@ export class Eingabe {
   private tasteImMatch(e: KeyboardEvent, taste: string): boolean {
     const { app } = this;
     if (taste === 'Escape') {
-      app.pausieren();
+      // zuerst einen vorbereiteten Sprung abbrechen
+      if (app.spieler.sprungBereit) app.spieler.sprungBereit = false;
+      else app.pausieren();
       return true;
     }
     if (!STEUERUNG.includes(taste)) return false;
-    // Blättern geht immer, auch wenn gerade ein anderer dran ist
-    if (taste === 'q' || taste === 'e') {
-      blaettern(taste === 'q' ? -1 : 1);
-      return true;
-    }
     if (!app.ichDran()) return true;
     const sp = app.spieler;
     const id = MENSCH;
@@ -189,9 +217,21 @@ export class Eingabe {
       case ' ':
         if (!e.repeat) sp.feuern = true;
         break;
+      case 'q':
+      case 'e':
+        sp.waffeVerschieben(app.match.world.tank(id)!, taste === 'q' ? -1 : 1);
+        break;
       default: {
-        const w = sichtbareWaffen()[Number(taste) - 1];
-        if (w !== undefined) sp.waffeWaehlen(id, w);
+        const item = ITEM_TASTEN.indexOf(taste);
+        const ich = app.match.world.tank(id)!;
+        if (item >= 0) {
+          if ((ich.items[item] ?? 0) > 0 && !e.repeat) sp.itemWaehlen(item);
+          break;
+        }
+        // 1 bis 9 und 0: die sichtbaren Kacheln der Leiste von links oben
+        const k = rasterVon(app, ich).kacheln.find((kachel) => kachel.taste === taste);
+        const platz = k && waffenListe(ich)[k.index];
+        if (platz) sp.waffeWaehlen(id, platz.id);
       }
     }
     return true;

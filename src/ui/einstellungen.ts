@@ -8,6 +8,7 @@ import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
 import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
 import { SPIEL_MODI, type SpielModus } from '../sim/modus';
+import { WAFFEN_POOLS, type WaffenPool } from '../sim/vorrat';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
 import { Match, type TurnMode } from '../sim/turn';
 
@@ -54,6 +55,10 @@ export interface Einstellungen {
   wind: boolean;
   /** Höchste Windstärke 1 bis WIND_MAX. */
   windMax: number;
+  /** Waffen: Eigener Pool, Ganzer Pool oder Alle Waffen (2.8). */
+  waffen: WaffenPool;
+  /** Jeder startet mit je einem Stück von jedem Item (2.11), bis es Kisten gibt. */
+  items: boolean;
 }
 
 export const MAX_TEAMS = 4;
@@ -85,6 +90,8 @@ export function standardEinstellungen(): Einstellungen {
     letzterCode: '',
     wind: true,
     windMax: WIND_MAX,
+    waffen: 'eigen',
+    items: true,
   };
 }
 
@@ -132,6 +139,8 @@ export function bereinigen(roh: Partial<Einstellungen> & { mapZufall?: boolean }
     letzterCode: text(roh.letzterCode, MAP_CODE_MAX),
     wind: typeof roh.wind === 'boolean' ? roh.wind : s.wind,
     windMax: ganz(roh.windMax, 1, WIND_MAX, s.windMax),
+    waffen: WAFFEN_POOLS.includes(roh.waffen as WaffenPool) ? (roh.waffen as WaffenPool) : s.waffen,
+    items: typeof roh.items === 'boolean' ? roh.items : s.items,
   };
 }
 
@@ -194,6 +203,8 @@ export function matchAus(e: Einstellungen, wurf: number): Match {
     roundLimit: hatRundenlimit(e) ? e.runden : 0,
     modus: e.spielart,
     map: wahl.params,
+    waffen: e.waffen,
+    items: e.items,
   });
 }
 

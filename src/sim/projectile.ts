@@ -11,6 +11,7 @@
 import { bausteineVon } from './bausteine';
 import { FP_ONE, clamp, isqrt, mulCos, mulSin, toFp } from './fixed';
 import type { Hasher } from './hash';
+import { schildPrallAb } from './schild';
 import { TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
 import type { Terrain } from './terrain';
 import type { BodenErgebnis } from './bausteine';
@@ -251,9 +252,16 @@ export function stepProjectile(
     // ohne Schwerkraft kommt nichts zurück, was das Feld verlassen hat
     if (!p.gravity && (x < -64 || x >= terrain.width + 64 || y < -64)) return { kind: 'gone' };
 
+    let abgeprallt = false;
     for (const t of tanks) {
       if (t.hp <= 0 || (t.id === p.owner && !p.leftOwner)) continue;
-      if (inHitbox(t, x, y)) return { kind: 'hit', x, y, tank: true };
+      if (!inHitbox(t, x, y)) continue;
+      if (!t.schild) return { kind: 'hit', x, y, tank: true };
+      abgeprallt = schildPrallAb(p, t, x, y, dx, dy) || abgeprallt; // Item Schild (2.11)
+    }
+    if (abgeprallt) {
+      p.trail.push(subToPx(p.x), subToPx(p.y));
+      break;
     }
     if (terrain.isSolid(x, y)) {
       let boden: BodenErgebnis;

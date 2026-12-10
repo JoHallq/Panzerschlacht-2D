@@ -142,3 +142,27 @@ describe('Spielarten und Maps im Game Creator (2.12, 2.15)', () => {
     expect(c.hash()).toBe(a.hash());
   });
 });
+
+describe('Waffen-Pool und Start-Items im Game Creator (2.8, 2.11)', () => {
+  it('Standard: Eigener Pool und je ein Item; Fremdes wird bereinigt', () => {
+    const s = standardEinstellungen();
+    expect(s.waffen).toBe('eigen');
+    expect(s.items).toBe(true);
+    const b = bereinigen({ waffen: 'quatsch' as never, items: 3 as never });
+    expect(b.waffen).toBe('eigen');
+    expect(b.items).toBe(true);
+    expect(bereinigen({ waffen: 'alle', items: false })).toMatchObject({
+      waffen: 'alle',
+      items: false,
+    });
+  });
+
+  it('das Match zieht nach der Einstellung', () => {
+    const eigen = matchAus(mit({ waffen: 'eigen', items: true }), 5);
+    expect(eigen.world.tanks.every((t) => !t.unbegrenzt && t.waffen.length === 12)).toBe(true);
+    expect(eigen.world.tanks.every((t) => t.items.every((n) => n === 1))).toBe(true);
+    const alle = matchAus(mit({ waffen: 'alle', items: false }), 5);
+    expect(alle.world.tanks.every((t) => t.unbegrenzt)).toBe(true);
+    expect(alle.world.tanks.every((t) => t.items.every((n) => n === 0))).toBe(true);
+  });
+});
