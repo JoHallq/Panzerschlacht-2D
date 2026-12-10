@@ -155,13 +155,11 @@ export function zeichneRaster(c: CanvasRenderingContext2D, l: RasterLayout, d: R
     c.textAlign = 'center';
     c.globalAlpha = !d.aktiv ? 0.3 : hervor ? 1 : 0.8;
     const name = d.namen[k.index] ?? '';
-    const platz = gross ? f.b - 10 : f.b - (k.taste ? 24 : 12) - (n > 1 ? 18 : 0);
-    passend(c, name, platz, gross ? 14 : 12, hervor ? 800 : 600);
-    c.fillText(
-      name,
-      f.x + (gross || !k.taste ? f.b / 2 : f.b / 2 + 3),
-      gross ? f.y + f.h / 2 + 8 : f.y + f.h / 2 + 1,
-    );
+    // Name zwischen Taste und Anzahl
+    const links = f.x + (k.taste ? 20 : 6);
+    const rechts = f.x + f.b - (n > 1 && !gross ? 26 : 6);
+    passend(c, name, rechts - links, gross ? 14 : 12, hervor ? 800 : 600);
+    c.fillText(name, (links + rechts) / 2, gross ? f.y + f.h / 2 + 8 : f.y + f.h / 2 + 1);
   }
   // Blätter-Anzeige rechts neben dem Raster, wenn nicht alles sichtbar ist
   if (l.zeilen > l.sichtbar) {

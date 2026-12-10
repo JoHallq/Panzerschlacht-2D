@@ -27,11 +27,8 @@ import {
 } from '../render/menu';
 import { NEON } from '../render/neon';
 import { zeichnePunkte } from '../render/punkte';
-import { panelLayout, zeichnePanel } from '../render/panel';
-import { rasterLayout, type RasterLayout } from '../render/waffenRaster';
-import { flugvorschau, ITEM_ARTEN } from '../sim/items';
-import { waffenListe } from '../sim/vorrat';
-import { zeichneHinweis, zeichneRadar, zeichneSchild } from '../render/items';
+import { zeichneSchild } from '../render/items';
+import { LeistenAnsicht, PANEL_LAYOUT } from './leiste';
 import {
   zeichneExplosion,
   zeichneGeschoss,
@@ -47,7 +44,7 @@ import { MENSCH, nameVon, punkteZeilen, seiteVon } from './spieler';
 
 /** Lagen der Bedienelemente; die Eingabe braucht sie für die Treffer-Prüfung. */
 export const LAYOUTS = {
-  panel: panelLayout(WORLD_W, TEXTE.items.length),
+  panel: PANEL_LAYOUT,
   home: homeLayout(
     BOT_LEVELS,
     BOT_LEVELS.map((l) => TEXTE.botStufen[l]),
@@ -61,8 +58,7 @@ export class MatchAnsicht {
   private readonly hintergrund = new Hintergrund(WORLD_W, WORLD_H);
   private readonly gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
 
-  private radarSchluessel = '';
-  private radarBahnen: number[][] = [];
+  private readonly leiste = new LeistenAnsicht();
 
   constructor(private readonly stage: Stage) {}
 
@@ -174,44 +170,7 @@ export class MatchAnsicht {
         zeichneZielanzeige(c, spieler.ansicht(t), spieler.zielVon(id), spieler.letztesZielVon(id));
       }
     }
-    this.radar(c, app, fokus);
-    if (spieler.sprungBereit) zeichneHinweis(c, TEXTE.sprungHinweis, WORLD_W / 2, 140);
-    const raster = rasterVon(app, fokus);
-    const liste = waffenListe(fokus);
-    zeichnePanel(c, LAYOUTS.panel, {
-      leben: fokus.hp,
-      maxLeben: fokus.maxHp,
-      ruestung: fokus.armor,
-      maxRuestung: fokus.maxArmor,
-      farbe: PANZER_FARBEN[seiteVon(fokus)],
-      itemNamen: TEXTE.items,
-      itemAnzahl: fokus.items,
-      itemTasten: TEXTE.itemTasten,
-      itemAn: ITEM_ARTEN.map((art) =>
-        art === 'schild'
-          ? fokus.schild
-          : art === 'radar'
-            ? fokus.radar
-            : art === 'sprung'
-              ? spieler.sprungBereit
-              : false,
-      ),
-      raster,
-      waffen: {
-        namen: liste.map((p) => weapon(p.id).name),
-        anzahl: liste.map((p) => p.anzahl),
-        gewaehlt: liste.findIndex((p) => p.id === spieler.waffeSichern(fokus)),
-        aktiv: app.ichDran(),
-        leer: TEXTE.keineWaffen,
-      },
-      aktiv: app.ichDran(),
-      texte: {
-        leben: TEXTE.leben,
-        ruestung: TEXTE.ruestung,
-        feuer: TEXTE.feuer,
-        feuerTaste: TEXTE.feuerTaste,
-      },
-    });
+    this.leiste.zeichne(c, app, fokus);
     zeichneAnzeige(c, match.round, match.world.wind);
     if (match.modus !== 'normal') zeichnePunkte(c, TEXTE.punkte, punkteZeilen(match));
     zeichneTreibstoff(c, fokus.fuel / FUEL_MAX);
@@ -227,28 +186,6 @@ export class MatchAnsicht {
       zeichneBotStufe(c, PAUSE_KNOPF.feld.x - 16, TEXTE.botStufe(TEXTE.botStufen[app.stufe]));
     }
     zeichnePauseKnopf(c, app.bildschirm === 'match' && app.hover === PAUSE_KNOPF.id);
-  }
-
-  /** Item Radar: Flugbahn des nächsten Schusses vorab zeichnen (nur im Planen, nur für dich). */
-  private radar(c: CanvasRenderingContext2D, app: App, fokus: Tank): void {
-    const { match, spieler } = app;
-    if (!fokus.radar || match.phase !== 'plan' || fokus.id !== MENSCH) return;
-    const z = spieler.zielVon(fokus.id);
-    const probe: Tank = {
-      ...fokus,
-      angle: Math.round(z.winkel * 10),
-      power: z.kraft,
-      weapon: spieler.waffeSichern(fokus),
-    };
-    const w = match.world;
-    const schluessel = [probe.angle, probe.power, probe.weapon, fokus.x, fokus.y, w.wind]
-      .concat(w.terrain.version)
-      .join('|');
-    if (schluessel !== this.radarSchluessel) {
-      this.radarSchluessel = schluessel;
-      this.radarBahnen = flugvorschau(w.terrain, w.tanks, w.wind, probe);
-    }
-    zeichneRadar(c, this.radarBahnen);
   }
 
   private ergebnis(c: CanvasRenderingContext2D, app: App): void {
@@ -325,11 +262,6 @@ export function fokusPanzer(app: App): Tank {
   const ich = m.world.tank(MENSCH);
   if (ich && ich.hp > 0 && m.active.includes(MENSCH)) return ich;
   return m.currentTank();
-}
-
-/** Raster der Waffen des Panzers t in der Leiste (mit dem Blätterstand des Spielers). */
-export function rasterVon(app: App, t: Tank): RasterLayout {
-  return rasterLayout(LAYOUTS.panel.waffenBereich, waffenListe(t).length, app.spieler.waffenScroll);
 }
 
 /** Wer ist dran? Text und Farbe für die Anzeige oben in der Mitte. */

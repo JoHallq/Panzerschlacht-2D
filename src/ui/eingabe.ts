@@ -15,7 +15,8 @@ import type { Stage } from '../render/stage';
 import { TEXTE } from '../i18n/de';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
-import { LAYOUTS, fokusPanzer, rasterVon } from './matchAnsicht';
+import { LAYOUTS, fokusPanzer } from './matchAnsicht';
+import { rasterVon } from './leiste';
 import { MENSCH } from './spieler';
 
 const ITEM_TASTEN = TEXTE.itemTasten.map((t) => t.toLowerCase());

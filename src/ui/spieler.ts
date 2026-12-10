@@ -54,8 +54,8 @@ export class Spieler {
 
   /** Erste sichtbare Zeile des Waffen-Rasters in der Leiste (2.8). */
   waffenScroll = 0;
-  /** Item für den nächsten Tick vorgemerkt (Index in ITEM_ARTEN), beim Sprung mit Zielpunkt. */
-  private itemBefehl: { item: number; x?: number; y?: number } | null = null;
+  /** Vorgemerkte Items (Index in ITEM_ARTEN, beim Sprung mit Zielpunkt); je Tick wird eins benutzt. */
+  private itemBefehle: { item: number; x?: number; y?: number }[] = [];
   /** Sprung ist gewählt und wartet auf den Klick ins Ziel. */
   sprungBereit = false;
 
@@ -91,18 +91,18 @@ export class Spieler {
     this.gedrueckt.clear();
     this.feuern = false;
     this.zielenAktiv = false;
-    this.itemBefehl = null;
+    this.itemBefehle = [];
     this.sprungBereit = false;
   }
 
   /** Item benutzen; der Sprung (Index 1) wartet erst auf das Ziel (Klick in den Zielkreis). */
   itemWaehlen(item: number): void {
     if (item === SPRUNG) this.sprungBereit = !this.sprungBereit;
-    else this.itemBefehl = { item };
+    else this.itemBefehle.push({ item });
   }
   /** Der Sprung geht zum Punkt (x, y) in Pixeln. */
   sprungZu(x: number, y: number): void {
-    this.itemBefehl = { item: SPRUNG, x, y };
+    this.itemBefehle.push({ item: SPRUNG, x, y });
     this.sprungBereit = false;
   }
 
@@ -189,7 +189,7 @@ export class Spieler {
     }
     if (!this.istMensch(MENSCH) || !match.isActive(MENSCH)) {
       this.feuern = false;
-      this.itemBefehl = null;
+      this.itemBefehle = [];
       this.sprungBereit = false;
       return liste;
     }
@@ -198,8 +198,7 @@ export class Spieler {
     this.feuern = false;
     const z = this.zielVon(MENSCH);
     if (confirm) this.letzteZiele.set(MENSCH, { ...z });
-    const befehl = this.itemBefehl;
-    this.itemBefehl = null;
+    const befehl = this.itemBefehle.shift();
     liste.push({
       tankId: MENSCH,
       move,

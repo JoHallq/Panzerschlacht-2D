@@ -148,4 +148,25 @@ describe('Waffenwahl im Spiel', () => {
     const e = sp.eingaben(m).find((x) => x.tankId === 0);
     expect(e?.weaponId).toBe(6);
   });
+
+  it('Items kommen einzeln nacheinander in die Eingabe, der Sprung erst mit Ziel', () => {
+    const { m, sp } = welt();
+    m.active = [0];
+    m.current = 0;
+    sp.itemWaehlen(3);
+    sp.itemWaehlen(0);
+    expect(sp.eingaben(m).find((x) => x.tankId === 0)?.item).toBe(3);
+    expect(sp.eingaben(m).find((x) => x.tankId === 0)?.item).toBe(0);
+    expect(sp.eingaben(m).find((x) => x.tankId === 0)?.item).toBeUndefined();
+    sp.itemWaehlen(1);
+    expect(sp.sprungBereit).toBe(true);
+    expect(sp.eingaben(m).find((x) => x.tankId === 0)?.item).toBeUndefined();
+    sp.sprungZu(500, 300);
+    expect(sp.sprungBereit).toBe(false);
+    expect(sp.eingaben(m).find((x) => x.tankId === 0)).toMatchObject({
+      item: 1,
+      itemX: 500,
+      itemY: 300,
+    });
+  });
 });
