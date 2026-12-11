@@ -52,7 +52,10 @@ export class NetzFehler extends Error {
 
 /** Neuer Peer (mit fester id oder zufälliger); wartet auf „open“, sonst NetzFehler. */
 export async function oeffnePeer(id?: string): Promise<Peer> {
-  const config = { iceServers: await iceServer() };
+  const config: RTCConfiguration = { iceServers: await iceServer() };
+  // Test: ?relais in der Adresse erzwingt den Weg über TURN (prüft, ob das Relais antwortet)
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('relais'))
+    config.iceTransportPolicy = 'relay';
   return new Promise((ok, nein) => {
     const peer = id ? new Peer(id, { config }) : new Peer({ config });
     const fehler = (e: { type?: string }): void => {

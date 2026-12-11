@@ -26,7 +26,9 @@ const EDGE =
   (process.platform === 'win32' ? EDGE_WINDOWS : '/opt/pw-browsers/chromium');
 const PORT_VORSCHAU = 4174;
 const PORT_EDGE = 9341;
-const URL_SPIEL = `http://localhost:${PORT_VORSCHAU}/Panzerschlacht-2D/?netz=peer&testhook`;
+// ZUSATZ=relais erzwingt den Weg über TURN (dafür muss der Build TURN-Zugangsdaten haben, .env.local)
+const ZUSATZ = process.env.ZUSATZ ? `&${process.env.ZUSATZ}` : '';
+const URL_SPIEL = `http://localhost:${PORT_VORSCHAU}/Panzerschlacht-2D/?netz=peer&testhook${ZUSATZ}`;
 const BREITE = 1600;
 const HOEHE = 900;
 
