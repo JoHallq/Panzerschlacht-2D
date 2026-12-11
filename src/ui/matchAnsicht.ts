@@ -98,17 +98,15 @@ export class MatchAnsicht {
     this.hintergrund.draw(c, this.stage.pxScale);
     this.gelaendeBild.draw(c, welt.terrain, this.stage.pxScale);
 
-    // Spuren: deine letzte bleibt immer stehen, dazu die der Panzer, die gerade dran sind
+    // Spur: nur deine eigene (die letzte bleibt stehen, bis du wieder schießt)
     if (app.bildschirm !== 'home') {
-      for (const id of new Set([app.spieler.lokal, ...match.active])) {
-        for (const spur of welt.trails.get(id) ?? []) {
-          const p = welt.projectiles.find((q) => q.trail === spur);
-          zeichneSpur(
-            c,
-            spur,
-            p && p.wait === 0 ? { x: p.x / SUB_ONE, y: p.y / SUB_ONE } : undefined,
-          );
-        }
+      for (const spur of welt.trails.get(app.spieler.lokal) ?? []) {
+        const p = welt.projectiles.find((q) => q.trail === spur);
+        zeichneSpur(
+          c,
+          spur,
+          p && p.wait === 0 ? { x: p.x / SUB_ONE, y: p.y / SUB_ONE } : undefined,
+        );
       }
     }
     zeichneObjekte(c, welt.objekte, welt.tick);

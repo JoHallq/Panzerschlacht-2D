@@ -1,6 +1,7 @@
 import { loopbackMitSpielGast } from './ui/loopbackTest';
 import { peerFabrik } from './net/peerFabrik';
 import { WORLD_H, WORLD_W } from './sim/terrain';
+import { neuesBild } from './render/neon';
 import { Stage } from './render/stage';
 import { App } from './ui/app';
 import { Eingabe } from './ui/eingabe';
@@ -22,6 +23,7 @@ new Eingabe(canvas, stage, app).anmelden();
 
 function bild(jetzt: number): void {
   app.takt(jetzt);
+  neuesBild();
   ansicht.zeichne(app);
   requestAnimationFrame(bild);
 }

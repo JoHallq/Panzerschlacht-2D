@@ -157,6 +157,13 @@ export const AIM_TICKS = 40;
 export const THINK_STAGGER = 6;
 /** So viele Schüsse rechnet der Bot pro Tick durch (Platzwahl und Schussplanung). */
 export const SCHRITTE_PRO_TICK = 12;
+/**
+ * Online rechnet nur der Host die Bots; dort zählt die Zeit statt der Schritte: höchstens so viele
+ * Millisekunden pro Tick für alle Bots zusammen (mindestens ein Schritt je Bot), damit sein Bild
+ * nicht hängt und die anderen nicht auf ihn warten. Wird die Zugzeit knapp, etwas mehr.
+ */
+export const BOT_BUDGET_MS = 3;
+const BOT_BUDGET_KNAPP_MS = 8;
 /** Steht er beim Fahren so viele Ticks auf derselben Spalte, gibt er auf. */
 const FEST_TICKS = 20;
 /** Reicht die Zugzeit nur noch dafür, rechnet er den Rest auf einmal und schießt. */
@@ -191,7 +198,8 @@ export class BotPlayer {
     return this.pers;
   }
 
-  input(match: Match): Input | null {
+  /** frist: Zeitpunkt (performance.now), bis zu dem er rechnen darf; ohne frist SCHRITTE_PRO_TICK. */
+  input(match: Match, frist?: number): Input | null {
     if (!match.isActive(this.tankId)) {
       if (match.phase !== 'plan') this.turnKey = -1;
       return null;
@@ -227,7 +235,7 @@ export class BotPlayer {
       return halt;
     }
     if (ph.art === 'platz') {
-      const platz = this.weiter(ph.g, knapp);
+      const platz = this.weiter(ph.g, knapp, match.timer, frist);
       if (platz) {
         this.phase =
           platz.spalte === tankCol(t)
@@ -247,7 +255,7 @@ export class BotPlayer {
       return { ...halt, move: ph.spalte > col ? 1 : -1 };
     }
     if (ph.art === 'planen') {
-      const plan = this.weiter(ph.g, knapp);
+      const plan = this.weiter(ph.g, knapp, match.timer, frist);
       if (plan) {
         const rng = new Rng((w.hash() ^ Math.imul(this.tankId + 1, 0x9e3779b9)) >>> 0);
         this.phase = {
@@ -268,9 +276,27 @@ export class BotPlayer {
     };
   }
 
-  /** Rechnet SCHRITTE_PRO_TICK Schritte weiter (oder alles, wenn die Zeit knapp ist). */
-  private weiter<T>(g: Generator<void, T>, alles: boolean): T | null {
-    if (alles) return bisZumEnde(g);
+  /**
+   * Rechnet SCHRITTE_PRO_TICK Schritte weiter (oder alles, wenn die Zeit knapp ist). Mit frist
+   * (online beim Host) stattdessen bis zur frist, mindestens einen Schritt; erst ganz am Ende der
+   * Zugzeit alles auf einmal.
+   */
+  private weiter<T>(
+    g: Generator<void, T>,
+    knapp: boolean,
+    timer: number,
+    frist?: number,
+  ): T | null {
+    if (frist !== undefined) {
+      if (timer <= AIM_TICKS) return bisZumEnde(g);
+      const bis = knapp ? frist - BOT_BUDGET_MS + BOT_BUDGET_KNAPP_MS : frist;
+      do {
+        const r = g.next();
+        if (r.done) return r.value;
+      } while (performance.now() < bis);
+      return null;
+    }
+    if (knapp) return bisZumEnde(g);
     for (let i = 0; i < SCHRITTE_PRO_TICK; i++) {
       const r = g.next();
       if (r.done) return r.value;

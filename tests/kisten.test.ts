@@ -4,7 +4,9 @@ import { creatorLayout } from '../src/render/creator';
 import { toFp } from '../src/sim/fixed';
 import {
   KISTEN_MAX,
+  KISTE_CHANCE,
   KISTE_H,
+  SCHWEBE_HOEHE,
   KISTE_RUESTUNG,
   kistenNeueRunde,
   kistenSchritt,
@@ -61,7 +63,7 @@ const ITEM: KistenInhalt = { art: 'item', id: 2 };
 const RUESTUNG: KistenInhalt = { art: 'ruestung', menge: KISTE_RUESTUNG };
 
 describe('Kisten: Erscheinen', () => {
-  it('nur mit Option, höchstens KISTEN_MAX, liegend und am Fallschirm, 2 bis 3 Teile', () => {
+  it('nur mit Option, höchstens KISTEN_MAX, fallend und schwebend, 2 bis 3 Teile', () => {
     const w = welt([200, 1400]);
     w.objekte.optionen.kisten = false;
     for (let i = 0; i < 50; i++) kistenNeueRunde(w);
@@ -81,14 +83,20 @@ describe('Kisten: Erscheinen', () => {
         expect(k.inhalt.length).toBeLessThanOrEqual(3);
         for (const t of w.tanks)
           expect(Math.abs(tankCol(t) - (k.x >> 8))).toBeGreaterThanOrEqual(60);
-        if (k.art === 'boden') expect(k.y >> 8).toBe(BODEN);
-        else expect(k.y >> 8).toBeLessThan(BODEN - 60);
+        // Boden-Kisten fallen oben ins Bild, Schwebe-Kisten hängen deutlich über dem Boden
+        if (k.art === 'boden') expect(k.y >> 8).toBeLessThanOrEqual(80);
+        else {
+          expect(k.y >> 8).toBeGreaterThanOrEqual(SCHWEBE_HOEHE.min);
+          expect(k.y >> 8).toBeLessThanOrEqual(BODEN - 110);
+        }
       }
       // ab und zu holt jemand eine
       if (i % 4 === 3) w.objekte.kisten.shift();
     }
-    expect(arten).toEqual(new Set(['boden', 'schirm']));
+    expect(arten).toEqual(new Set(['boden', 'schwebe']));
     expect(neu).toBeGreaterThan(30);
+    expect(KISTEN_MAX).toBe(2);
+    expect(KISTE_CHANCE).toBe(33);
   });
 
   it('kommt in Matches zu Rundenbeginn und bleibt über die Runde hinaus', () => {
@@ -110,25 +118,26 @@ describe('Kisten: Erscheinen', () => {
   });
 });
 
-describe('Kisten: Fallschirm und Fallen', () => {
-  it('Fallschirm sinkt, treibt mit dem Wind und liegt nach dem Aufsetzen', () => {
+describe('Kisten: Fallen und Schweben', () => {
+  it('Boden-Kiste fällt ins Bild und bleibt liegen, wo sie aufsetzt', () => {
     const w = welt([200]);
-    w.wind = 10;
-    const k = kiste(w, 800, 300, [ITEM], 'schirm');
-    kistenSchritt(w);
-    expect(k.y).toBeGreaterThan(toFp(300));
-    expect(k.x).toBeGreaterThan(toFp(800));
-    for (let i = 0; i < 3000 && k.art === 'schirm'; i++) kistenSchritt(w);
-    expect(k.art).toBe('boden');
+    w.wind = 20;
+    const k = kiste(w, 800, 40, [ITEM]);
+    for (let i = 0; i < 300; i++) kistenSchritt(w);
+    expect(k.x).toBe(toFp(800)); // kein Wind
+    expect(k.y >> 8).toBe(BODEN);
+    for (let i = 0; i < 1000; i++) kistenSchritt(w);
+    expect(w.objekte.kisten).toEqual([k]);
     expect(k.y >> 8).toBe(BODEN);
   });
 
-  it('treibt sie aus dem Feld, ist sie weg', () => {
+  it('Schwebe-Kiste bleibt fest in der Luft', () => {
     const w = welt([200]);
-    w.wind = -20;
-    kiste(w, 5, 300, [ITEM], 'schirm');
-    for (let i = 0; i < 200; i++) kistenSchritt(w);
-    expect(w.objekte.kisten).toHaveLength(0);
+    w.wind = 20;
+    const k = kiste(w, 800, 300, [ITEM], 'schwebe');
+    for (let i = 0; i < 1000; i++) kistenSchritt(w);
+    expect(w.objekte.kisten).toEqual([k]);
+    expect([k.x, k.y]).toEqual([toFp(800), toFp(300)]);
   });
 
   it('liegende Kiste fällt in einen Krater nach', () => {
@@ -162,12 +171,47 @@ describe('Kisten: Holen', () => {
     expect(gesehen).toEqual([0]);
   });
 
-  it('Fallschirm-Kisten kann man nicht anfahren', () => {
+  it('Schwebe-Kisten kann man nicht anfahren', () => {
     const w = welt([800]);
-    kiste(w, 800, BODEN - 5, [ITEM], 'schirm');
-    // Kiste schwebt knapp über dem Panzer: ein Tick später sinkt sie, aber liegt noch nicht
-    w.objekte.kisten[0]!.y = toFp(BODEN - 40);
+    kiste(w, 800, BODEN - 5, [ITEM], 'schwebe');
     kistenSchritt(w);
+    expect(w.objekte.kisten).toHaveLength(1);
+  });
+
+  it('ein Geschoss fliegt durch die Schwebe-Kiste, holt sie für den Schützen und fliegt weiter', () => {
+    const w = welt([200, 1400]);
+    const t = w.tanks[0]!;
+    t.items = [0, 0, 0, 0];
+    kiste(w, 800, BODEN - 200, [ITEM], 'schwebe');
+    const [p] = fire(t, WEAPONS[0]!);
+    p!.x = 700 * SUB_ONE;
+    p!.y = (BODEN - 208) * SUB_ONE;
+    p!.vx = 5 * SUB_ONE;
+    p!.vy = 0;
+    p!.gravity = false;
+    p!.windproof = true;
+    p!.leftOwner = true;
+    w.projectiles = [p!];
+    for (let i = 0; i < 40; i++) w.step();
+    expect(w.objekte.kisten).toHaveLength(0);
+    expect(t.items[2]).toBe(1);
+    expect(w.projectiles).toEqual([p]);
+    expect(p!.x / SUB_ONE).toBeGreaterThan(850);
+  });
+
+  it('die Bot-Bewertung rechnet den Durchflug als Gewinn, ohne die Kiste anzufassen', () => {
+    const w = welt([200, 1400]);
+    kiste(w, 800, BODEN - 200, [ITEM], 'schwebe');
+    const [p] = fire(w.tanks[0]!, WEAPONS[0]!);
+    p!.x = 700 * SUB_ONE;
+    p!.y = (BODEN - 208) * SUB_ONE;
+    p!.vx = 5 * SUB_ONE;
+    p!.vy = 0;
+    p!.gravity = false;
+    p!.windproof = true;
+    const durch: number[] = [];
+    for (let i = 0; i < 40; i++) stepProjectile(p!, w.terrain, w.tanks, 0, w.objekte, durch);
+    expect(durch).toEqual([w.objekte.kisten[0]!.id]);
     expect(w.objekte.kisten).toHaveLength(1);
   });
 
@@ -183,9 +227,9 @@ describe('Kisten: Holen', () => {
     expect(w.tanks[1]!.items[2]).toBe(1);
   });
 
-  it('ein Geschoss schlägt an der Kiste auf', () => {
+  it('ein Geschoss schlägt an der Boden-Kiste auf', () => {
     const w = welt([200]);
-    kiste(w, 800, BODEN - 200, [ITEM], 'schirm');
+    kiste(w, 800, BODEN - 200, [ITEM]);
     const [p] = fire(createTank(0, 0, 100, eben()), WEAPONS[0]!);
     p!.x = 700 * SUB_ONE;
     p!.y = (BODEN - 208) * SUB_ONE;
@@ -242,7 +286,7 @@ describe('Kisten: Anzeige, Speichern, Game Creator', () => {
         objekte: { kisten: true },
       },
     );
-    const k = kiste(m.world, 800, 400, [WAFFE, RUESTUNG], 'schirm');
+    const k = kiste(m.world, 800, 400, [WAFFE, RUESTUNG], 'schwebe');
     const n = loadMatch(JSON.parse(JSON.stringify(saveMatch(m))));
     expect(n.world.objekte.kisten).toEqual(m.world.objekte.kisten);
     expect(n.hash()).toBe(m.hash());

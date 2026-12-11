@@ -5,6 +5,7 @@
  * Wiedereinstieg (neuer Spielstand vom Host) baut es die Anzeige neu.
  */
 import { beobachte, type SchadenZahlen } from '../app/schadenZahlen';
+import { BOT_BUDGET_MS } from '../bot/bot';
 import { Statistik } from '../app/statistik';
 import type { BotLevel } from '../bot/bot';
 import { MATCH_TEXTE } from '../i18n/online';
@@ -84,7 +85,7 @@ export class OnlineSpiel {
       this.info.match,
       transport,
       this.menschen,
-      (m) => this.daten.spieler.botEingaben(m, false),
+      (m) => this.daten.spieler.botEingaben(m, false, performance.now() + BOT_BUDGET_MS),
       { botIds, hostGnade: transport.ich !== transport.host },
     );
     // fremde Ziele (Menschen und Bots anderer Browser) erscheinen mit der Verzögerung, mit der sie wirken

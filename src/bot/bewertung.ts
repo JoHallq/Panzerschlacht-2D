@@ -55,8 +55,10 @@ export function evaluateShot(
   let nearest = 1 << 20;
   const geholt = new Set<number>();
   for (const p of fire(probe, w)) {
+    // Schwebe-Kisten, durch die der Schuss fliegt, holt er
+    const durch: number[] = [];
     for (let i = 0; i < MAX_FLIGHT + p.wait; i++) {
-      const r = stepProjectile(p, world.terrain, tanks, world.wind, world.objekte);
+      const r = stepProjectile(p, world.terrain, tanks, world.wind, world.objekte, durch);
       if (r.kind === 'fly') continue;
       if (r.kind === 'hit') {
         const dmg = impactDamage(p, r.x) * (sicht.boost ? p.boost : 1);
@@ -78,6 +80,7 @@ export function evaluateShot(
       }
       break;
     }
+    if (sicht.kisten) for (const id of durch) geholt.add(id);
   }
   return (damage + KISTE_WERT * geholt.size) * 1000 - Math.min(nearest, 999);
 }

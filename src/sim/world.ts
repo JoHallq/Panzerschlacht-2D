@@ -34,7 +34,7 @@ import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
 import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
 import { objekteNeueRunde } from './objektePlatz';
-import { kistenExplosion, kistenSchritt } from './kisten';
+import { kisteDurchflogen, kistenExplosion, kistenSchritt } from './kisten';
 import { nutzeItem } from './items';
 import { hatWaffe, verbrauche } from './vorrat';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
@@ -227,7 +227,9 @@ export class World {
 
     const flying: Projectile[] = [];
     for (const p of this.projectiles) {
-      const r = stepProjectile(p, this.terrain, this.tanks, this.wind, this.objekte);
+      const durch: number[] = [];
+      const r = stepProjectile(p, this.terrain, this.tanks, this.wind, this.objekte, durch);
+      for (const id of durch) kisteDurchflogen(this, id, p.owner);
       if (r.kind === 'fly') {
         flying.push(p);
         if (r.wall) this.wallFlashes.push({ ...r.wall, tick: this.tick });

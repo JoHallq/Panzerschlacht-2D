@@ -1,51 +1,59 @@
 /**
- * Versorgungskisten im Neon-Stil: gelbe Kiste mit Kreuzband (Polygon), am Fallschirm darüber ein
- * eckiger Schirm in Cyan mit zwei Leinen. Leicht pendelnd, damit die schwebende Kiste lebt.
+ * Versorgungskisten im Neon-Stil: gelbe Kiste mit Kreuzband. Die Schwebe-Kiste trägt oben einen
+ * kleinen Mast mit Propeller in Cyan, der sich dreht, und wippt leicht auf und ab (nur Anzeige,
+ * die Trefferfläche bleibt fest).
  */
 import { fpToInt } from '../sim/fixed';
 import { KISTE_H, KISTE_HALB, type Kiste } from '../sim/kisten';
 import { NEON, leuchten } from './neon';
 
-const SCHIRM_B = 22;
-const SCHIRM_H = 12;
-const LEINE = 18;
+/** Propeller: Mast über der Kiste und halbe Blattlänge, in Pixeln. */
+const MAST = 7;
+const BLATT = 13;
+/** So weit wippt die Schwebe-Kiste (Pixel). */
+const WIPPEN = 2;
+
+function zeichnePropeller(c: CanvasRenderingContext2D, oben: number, tick: number): void {
+  c.strokeStyle = 'rgba(210, 250, 255, 0.8)';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(0, oben);
+  c.lineTo(0, oben - MAST);
+  c.stroke();
+  // Drehung von der Seite gesehen: Blätter werden kürzer und länger
+  const nabe = oben - MAST;
+  const lang = BLATT * Math.abs(Math.cos(tick * 0.45));
+  c.fillStyle = 'rgba(42, 245, 255, 0.18)';
+  c.beginPath();
+  c.ellipse(0, nabe, BLATT, 2.5, 0, 0, Math.PI * 2);
+  c.fill();
+  leuchten(
+    c,
+    NEON.cyan,
+    6,
+    () => {
+      c.strokeStyle = NEON.cyan;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-lang, nabe);
+      c.lineTo(lang, nabe);
+      c.stroke();
+    },
+    1,
+  );
+  c.fillStyle = NEON.cyan;
+  c.fillRect(-1.5, nabe - 1.5, 3, 3);
+}
 
 function zeichneKiste(c: CanvasRenderingContext2D, k: Kiste, tick: number): void {
   const x = fpToInt(k.x);
-  const y = fpToInt(k.y);
-  const schirm = k.art === 'schirm';
+  const schwebt = k.art === 'schwebe';
+  const y = fpToInt(k.y) + (schwebt ? Math.sin((tick + k.id * 37) / 20) * WIPPEN : 0);
   c.save();
   c.translate(x, y);
-  if (schirm) c.rotate(Math.sin((tick + k.id * 37) / 30) * 0.08);
   const l = -KISTE_HALB;
   const o = -KISTE_H;
-  if (schirm) {
-    const oben = o - LEINE;
-    c.strokeStyle = 'rgba(210, 250, 255, 0.7)';
-    c.lineWidth = 1.2;
-    c.beginPath();
-    c.moveTo(l + 1, o);
-    c.lineTo(-SCHIRM_B + 2, oben);
-    c.moveTo(-l - 1, o);
-    c.lineTo(SCHIRM_B - 2, oben);
-    c.stroke();
-    // Schirm als flaches Polygon
-    const ecken: [number, number][] = [];
-    for (let i = 0; i <= 6; i++) {
-      const a = Math.PI + (i / 6) * Math.PI;
-      ecken.push([Math.cos(a) * SCHIRM_B, oben + Math.sin(a) * SCHIRM_H]);
-    }
-    c.beginPath();
-    ecken.forEach(([ex, ey], i) => (i === 0 ? c.moveTo(ex, ey) : c.lineTo(ex, ey)));
-    c.closePath();
-    c.fillStyle = 'rgba(42, 245, 255, 0.25)';
-    c.fill();
-    leuchten(c, NEON.cyan, 8, () => {
-      c.strokeStyle = NEON.cyan;
-      c.lineWidth = 2;
-      c.stroke();
-    });
-  }
+  if (schwebt) zeichnePropeller(c, o, tick + k.id * 7);
   c.fillStyle = 'rgba(255, 194, 26, 0.3)';
   c.fillRect(l, o, 2 * KISTE_HALB, KISTE_H);
   leuchten(c, NEON.gelb, 10, () => {

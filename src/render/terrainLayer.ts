@@ -48,8 +48,12 @@ function hatBoden(t: Terrain, x0: number, y0: number, x1: number, y1: number): b
 /**
  * Zeichnet das Gelände als Low-Poly in ein Offscreen-Canvas und merkt es sich.
  * Die Geometrie wird nur bei geänderter `terrain.version` neu berechnet, das Bild zusätzlich,
- * wenn sich der Maßstab ändert (Fenstergröße), damit es scharf bleibt.
+ * wenn sich der Maßstab ändert (Fenstergröße), damit es scharf bleibt. Ändert sich das Gelände
+ * schnell hintereinander (viele Explosionen), wird höchstens alle NEU_ABSTAND_MS neu gezeichnet.
  */
+/** Gelände höchstens so oft neu zeichnen, wenn es sich schnell hintereinander ändert (ms). */
+export const NEU_ABSTAND_MS = 80;
+
 export class TerrainLayer {
   /** Dauer der letzten Neuberechnung in ms (Zerlegen plus Zeichnen). */
   letzteDauerMs = 0;
@@ -60,6 +64,7 @@ export class TerrainLayer {
   private cache: HTMLCanvasElement | null = null;
   private bildVersion = -1;
   private bildScale = 0;
+  private bildZeit = -Infinity;
 
   constructor(
     private readonly worldW: number,
@@ -71,28 +76,31 @@ export class TerrainLayer {
   /** Zeichnet das Gelände in `ctx` (Weltkoordinaten). `pxScale` = Geräte-Pixel pro Welteinheit. */
   draw(ctx: CanvasRenderingContext2D, terrain: Terrain, pxScale: number): void {
     const scale = Math.round(pxScale * 100) / 100;
-    if (
-      !this.cache ||
-      this.formTerrain !== terrain ||
-      this.bildVersion !== terrain.version ||
-      this.bildScale !== scale
-    ) {
-      const t0 = performance.now();
+    const jetzt = performance.now();
+    const veraltet =
+      this.bildVersion !== terrain.version && jetzt - this.bildZeit >= NEU_ABSTAND_MS;
+    if (!this.cache || this.formTerrain !== terrain || this.bildScale !== scale || veraltet) {
+      const t0 = jetzt;
       if (this.formTerrain !== terrain || this.formVersion !== terrain.version || !this.form) {
         this.form = baueGelaendeform(terrain.mask, terrain.width, terrain.height);
         this.formTerrain = terrain;
         this.formVersion = terrain.version;
       }
       this.cache ??= document.createElement('canvas');
-      this.cache.width = Math.max(1, Math.round(this.worldW * scale));
-      this.cache.height = Math.max(1, Math.round(this.worldH * scale));
+      // Größe nur setzen, wenn sie sich ändert (das legt die Bildfläche jedes Mal neu an)
+      const breite = Math.max(1, Math.round(this.worldW * scale));
+      const hoehe = Math.max(1, Math.round(this.worldH * scale));
+      if (this.cache.width !== breite) this.cache.width = breite;
+      if (this.cache.height !== hoehe) this.cache.height = hoehe;
       const c = this.cache.getContext('2d');
       if (!c) throw new Error('Canvas 2D wird nicht unterstützt');
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, breite, hoehe);
       c.setTransform(scale, 0, 0, scale, 0, 0);
-      c.clearRect(0, 0, this.worldW, this.worldH);
       this.zeichneFlaechen(c, terrain, this.form);
       this.bildVersion = terrain.version;
       this.bildScale = scale;
+      this.bildZeit = jetzt;
       this.letzteDauerMs = performance.now() - t0;
     }
     ctx.drawImage(this.cache, 0, 0, this.worldW, this.worldH);

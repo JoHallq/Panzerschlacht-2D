@@ -8,6 +8,18 @@ export const NEON = {
 } as const;
 
 /**
+ * shadowBlur ist teuer: Pro Bild leuchten höchstens so viele Formen echt, der Rest wird ohne
+ * Leuchten gezeichnet (bei Schüssen mit sehr vielen Teilen fällt das nicht auf, spart aber viel).
+ */
+export const LEUCHTEN_PRO_BILD = 40;
+let leuchtenImBild = 0;
+
+/** Zu Beginn jedes Bilds aufrufen: setzt das Leucht-Budget zurück. */
+export function neuesBild(): void {
+  leuchtenImBild = 0;
+}
+
+/**
  * Leuchten: `zeichne` wird mehrmals mit Schatten in Neonfarbe aufgerufen (wie feMerge in SVG).
  * `unscharf` ist in Welteinheiten. Danach sollte der Aufrufer die scharfe Form noch einmal ohne
  * Leuchten darüberzeichnen, wenn sie hell bleiben soll.
@@ -20,6 +32,11 @@ export function leuchten(
   zeichne: () => void,
   durchgaenge = 2,
 ): void {
+  if (leuchtenImBild >= LEUCHTEN_PRO_BILD) {
+    zeichne();
+    return;
+  }
+  leuchtenImBild++;
   const k = ctx.getTransform().a;
   ctx.save();
   ctx.shadowColor = farbe;

@@ -21,8 +21,8 @@ import { inHitbox, surfaceNormal, wallTop } from './treffer';
 import { FAR_DISTANCE, weapon, type TerrainEffect, type WeaponDef } from './weapons';
 
 export const SUB_ONE = 4096;
-/** Schwerkraft in 1/4096 Pixel pro Tick² (etwa 0,05 px). Halbiert für doppelte Flugweite (Wunsch des Nutzers). */
-export const GRAVITY = 203;
+/** Schwerkraft in 1/4096 Pixel pro Tick² (etwa 0,06 px). Erst halbiert für doppelte Flugweite, am 11.12. um 25 % erhöht (Bögen 20 % kleiner, Tempo gleich; Wunsch des Nutzers). */
+export const GRAVITY = 254;
 /** Geschwindigkeit pro Kraftpunkt in 1/4096 Pixel pro Tick. Kraft 100 = etwa 12,6 px pro Tick. */
 export const SPEED_PER_POWER = 516;
 /** Windbeschleunigung pro Windstufe in 1/4096 Pixel pro Tick². Mit der Schwerkraft halbiert. */
@@ -185,6 +185,8 @@ export function stepProjectile(
   tanks: readonly Tank[],
   wind: number,
   objekte?: Objekte,
+  /** Hier kommen die ids der Schwebe-Kisten hinein, durch die das Geschoss fliegt. */
+  durch?: number[],
 ): FlightResult {
   if (p.wait > 0) {
     p.wait--;
@@ -241,8 +243,15 @@ export function stepProjectile(
       if (!t.schild) return { kind: 'hit', x, y, tank: true };
       abgeprallt = schildPrallAb(p, t, x, y, dx, dy) || abgeprallt; // Item Schild (2.11)
     }
-    // Versorgungskiste getroffen: das Geschoss schlägt dort auf, die Explosion holt die Kiste
-    if (objekte?.kisten.some((k) => inKiste(k, x, y))) return { kind: 'hit', x, y, tank: false };
+    // Boden-Kiste getroffen: das Geschoss schlägt dort auf, die Explosion holt die Kiste.
+    // Durch eine Schwebe-Kiste fliegt es hindurch und holt sie für den Schützen.
+    if (objekte) {
+      for (const k of objekte.kisten) {
+        if (!inKiste(k, x, y)) continue;
+        if (k.art === 'boden') return { kind: 'hit', x, y, tank: false };
+        if (durch && !durch.includes(k.id)) durch.push(k.id);
+      }
+    }
     if (abgeprallt) {
       p.trail.push(subToPx(p.x), subToPx(p.y));
       break;

@@ -44,6 +44,9 @@ export class Lockstep extends LockstepTrennung {
       this.schuld--;
     }
     if (this.istAus()) return;
+    // Fehlt eine Eingabe, ist dieser Browser den anderen voraus: dann nicht später mehrere Ticks auf
+    // einmal nachholen (das ruckelt), sondern im Tempo der anderen weiterlaufen
+    if (this.wartetAuf().length > 0) this.schuld = Math.min(this.schuld, 1);
     if (geschafft > 0) {
       this.zustand = 'laeuft';
       this.warteTakte = 0;

@@ -1,9 +1,11 @@
 import { NEON, leuchten } from './neon';
 
 /**
- * Spur des letzten eigenen Schusses: dezent gestrichelt, bleibt stehen, bis man erneut schießt.
+ * Spur des letzten eigenen Schusses: grau gestrichelt, bleibt stehen, bis man erneut schießt.
  * punkte: x0, y0, x1, y1, … in Pixeln. ende: aktuelle Position des Geschosses, solange es fliegt.
  */
+export const SPUR_FARBE = '#b8c0cc';
+
 export function zeichneSpur(
   c: CanvasRenderingContext2D,
   punkte: readonly number[],
@@ -16,30 +18,63 @@ export function zeichneSpur(
     for (let i = 2; i < punkte.length; i += 2) c.lineTo(punkte[i]! + 0.5, punkte[i + 1]! + 0.5);
     if (ende) c.lineTo(ende.x, ende.y);
   };
+  // grau und ohne Leuchten: Orientierung, aber nicht im Vordergrund
   c.save();
-  c.strokeStyle = NEON.cyan;
-  c.lineWidth = 1.4;
+  c.strokeStyle = SPUR_FARBE;
+  c.lineWidth = 1.2;
   c.lineCap = 'round';
   c.lineJoin = 'round';
   c.setLineDash([2, 7]);
-  c.globalAlpha = 0.45;
-  leuchten(
-    c,
-    NEON.cyan,
-    3,
-    () => {
-      pfad();
-      c.stroke();
-    },
-    1,
-  );
+  c.globalAlpha = 0.4;
   pfad();
   c.stroke();
   c.restore();
 }
 
+/** Halbe Größe des vorgezeichneten Geschoss-Bilds (Leuchten eingeschlossen), in Welteinheiten. */
+const GESCHOSS_R = 9;
+/** Vorgezeichnetes Geschoss je Maßstab: drawImage ist viel billiger als shadowBlur pro Geschoss. */
+const geschossBilder = new Map<number, HTMLCanvasElement>();
+
+function geschossBild(k: number): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const schluessel = Math.round(k * 100) / 100;
+  let bild = geschossBilder.get(schluessel);
+  if (bild) return bild;
+  bild = document.createElement('canvas');
+  const px = Math.ceil(GESCHOSS_R * 2 * schluessel);
+  bild.width = bild.height = px;
+  const g = bild.getContext('2d');
+  if (!g) return null;
+  const m = px / 2;
+  const s = px / (GESCHOSS_R * 2);
+  // Leuchten als weicher Verlauf, dann gelber Punkt und weißer Kern
+  const hof = g.createRadialGradient(m, m, 0, m, m, m);
+  hof.addColorStop(0, 'rgba(255, 225, 77, 0.85)');
+  hof.addColorStop(0.35, 'rgba(255, 225, 77, 0.35)');
+  hof.addColorStop(1, 'rgba(255, 225, 77, 0)');
+  g.fillStyle = hof;
+  g.fillRect(0, 0, px, px);
+  g.fillStyle = NEON.gelb;
+  g.beginPath();
+  g.arc(m, m, 3 * s, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.arc(m, m, 1.6 * s, 0, Math.PI * 2);
+  g.fill();
+  if (geschossBilder.size > 8) geschossBilder.clear();
+  geschossBilder.set(schluessel, bild);
+  return bild;
+}
+
 /** Geschoss im Flug: kleiner leuchtender Punkt. */
 export function zeichneGeschoss(c: CanvasRenderingContext2D, x: number, y: number): void {
+  const bild = geschossBild(c.getTransform().a);
+  if (bild) {
+    c.drawImage(bild, x - GESCHOSS_R, y - GESCHOSS_R, GESCHOSS_R * 2, GESCHOSS_R * 2);
+    return;
+  }
   const punkt = (): void => {
     c.beginPath();
     c.arc(x, y, 3, 0, Math.PI * 2);
@@ -83,10 +118,13 @@ export function zeichneExplosion(
     c.arc(x, y, r * (0.5 + 0.5 * Math.sqrt(a)), 0, Math.PI * 2);
     c.stroke();
   };
+  // Leuchten ohne shadowBlur (teuer bei vielen Explosionen): breiter, blasser Strich darunter
   c.strokeStyle = NEON.pink;
-  c.lineWidth = 2;
+  c.globalAlpha = (1 - a) * 0.25;
+  c.lineWidth = 8;
+  ring();
   c.globalAlpha = 1 - a;
-  leuchten(c, NEON.pink, 8, ring);
+  c.lineWidth = 2;
   ring();
   c.restore();
 }

@@ -233,13 +233,16 @@ export class Spieler {
     return liste;
   }
 
-  /** Eingaben der Bots; mit anzeigen übernimmt die Anzeige ihre Zielwerte sofort (offline). */
-  botEingaben(match: Match, anzeigen = true): Input[] {
+  /**
+   * Eingaben der Bots; mit anzeigen übernimmt die Anzeige ihre Zielwerte sofort (offline). frist:
+   * gemeinsames Zeitbudget aller Bots (online beim Host, siehe BOT_BUDGET_MS).
+   */
+  botEingaben(match: Match, anzeigen = true, frist?: number): Input[] {
     const liste: Input[] = [];
     for (const s of this.steuerer.values()) {
       if (s.art !== 'bot') continue;
       // auch wenn der Bot nicht dran ist, bekommt er den Zustand (dann setzt er sich zurück)
-      const e = s.bot.input(match);
+      const e = s.bot.input(match, frist);
       if (!e) continue;
       if (anzeigen) this.zielZeigen(e);
       liste.push(e);

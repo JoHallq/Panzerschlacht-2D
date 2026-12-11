@@ -99,7 +99,16 @@ export abstract class LockstepBasis {
 
   /** Setzt die aktuelle Eingabe eines lokalen Panzers (null = nichts tun). */
   eingabe(tankId: number, input: Input | null): void {
-    if (this.lokal.includes(tankId) && !this.botIds.has(tankId)) this.aktuell.set(tankId, input);
+    if (!this.lokal.includes(tankId) || this.botIds.has(tankId)) return;
+    // Schuss und Item, die noch nicht verschickt sind (während gewartet wird), nicht überschreiben
+    const alt = this.aktuell.get(tankId);
+    if (input && alt) {
+      if (alt.confirm && !input.confirm) input = { ...input, confirm: true };
+      if (alt.item !== undefined && input.item === undefined) {
+        input = { ...input, item: alt.item, itemX: alt.itemX, itemY: alt.itemY };
+      }
+    }
+    this.aktuell.set(tankId, input);
   }
 
   /** Ein lokaler Panzer gibt auf: die nächste geschickte Eingabe trägt `aufgeben`. */

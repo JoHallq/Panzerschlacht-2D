@@ -4,12 +4,13 @@
  *
  * Komplett zufällig, ob, wann und wo: Zu Beginn jeder Runde (auch der ersten) kommt mit
  * KISTE_CHANCE % eine neue Kiste, solange weniger als KISTEN_MAX auf der Map sind. Anders als
- * Bumper, Felder und Portale bleibt eine Kiste, bis sie jemand holt.
- * - 50/50 liegend am Boden oder am Fallschirm. Die Fallschirm-Kiste sinkt langsam und treibt im
- *   Wind; setzt sie auf, liegt sie. Treibt sie aus dem Feld, ist sie weg. Eine liegende Kiste fällt
- *   nach, wenn der Boden unter ihr weggesprengt wird, und wird von Erde nach oben geschoben.
- * - Holen: hinfahren (nur liegend), sie direkt treffen (das Geschoss schlägt dort auf) oder sie mit
- *   einer Explosion erreichen. Es bekommt der Panzer, der hingefahren ist oder geschossen hat. Die
+ * Bumper, Felder und Portale bleibt eine Kiste, bis sie jemand holt (Wunsch des Nutzers, 11.12.).
+ * - 50/50 Boden-Kiste oder Schwebe-Kiste. Die Boden-Kiste fällt oben ins Bild und bleibt liegen, wo
+ *   sie aufsetzt; sie fällt nach, wenn der Boden unter ihr weggesprengt wird, und wird von Erde nach
+ *   oben geschoben. Die Schwebe-Kiste hängt an einem Propeller fest in der Luft (wie ein x2-Feld).
+ * - Holen: Boden-Kiste hinfahren, direkt treffen (das Geschoss schlägt dort auf) oder mit einer
+ *   Explosion erreichen. Schwebe-Kiste: ein Geschoss fliegt hindurch (und fliegt weiter) oder eine
+ *   Explosion erreicht sie. Es bekommt der Panzer, der hingefahren ist oder geschossen hat. Die
  *   Explosion eines zerstörten Panzers holt keine Kiste.
  * - Inhalt, beim Erscheinen gewürfelt: 2 bis 3 Dinge, je eine Waffe jeder Stufe (1 Schuss),
  *   Rüstung (Schild-Leiste) oder ein Item.
@@ -20,7 +21,7 @@ import { ITEM_ANZAHL, TANK_HALF_W, tankCol, tankFoot, type Tank } from './tank';
 import { gibItem, gibWaffe, ziehe } from './vorrat';
 import type { World } from './world';
 
-export type KistenArt = 'boden' | 'schirm';
+export type KistenArt = 'boden' | 'schwebe';
 
 export type KistenInhalt =
   { art: 'waffe'; id: number } | { art: 'ruestung'; menge: number } | { art: 'item'; id: number };
@@ -36,15 +37,12 @@ export interface Kiste {
   inhalt: KistenInhalt[];
 }
 
-/** Chance auf eine neue Kiste pro Runde in Prozent, höchstens so viele zugleich. */
-export const KISTE_CHANCE = 40;
-export const KISTEN_MAX = 3;
+/** Chance auf eine neue Kiste pro Runde in Prozent, höchstens so viele zugleich (beide Arten). */
+export const KISTE_CHANCE = 33;
+export const KISTEN_MAX = 2;
 /** Halbe Breite und Höhe der Kiste in Pixeln (Treffer- und Zeichenfläche). */
 export const KISTE_HALB = 9;
 export const KISTE_H = 16;
-/** Fallschirm: Sinken pro Tick und Abdrift je Windstärke pro Tick, Festkomma. */
-export const SCHIRM_SINKEN = 64;
-export const SCHIRM_DRIFT = 4;
 /** So viel Rüstung bringt ein Rüstungs-Teil (höchstens bis zur maximalen Rüstung). */
 export const KISTE_RUESTUNG = 40;
 /** Wahrscheinlichkeit der Teile in Prozent: Waffe, Rüstung, sonst Item. */
@@ -52,9 +50,11 @@ export const INHALT_WAFFE = 50;
 export const INHALT_RUESTUNG = 20;
 /** Waagerechter Mindestabstand zu Panzern und anderen Kisten beim Erscheinen, in Pixeln. */
 export const KISTE_SPERRE = 60;
-/** Fallschirm-Kisten erscheinen in dieser Höhe (y in Pixeln) und mindestens so weit über dem Boden. */
-const SCHIRM_HOEHE = { min: 40, max: 120 } as const;
-const SCHIRM_LUFT = 80;
+/** Boden-Kisten fallen ab dieser Höhe (y in Pixeln) ins Bild. */
+const FALL_START = { min: 20, max: 80 } as const;
+/** Schwebe-Kisten hängen in dieser Höhe (y in Pixeln) und mindestens so weit über dem Boden. */
+export const SCHWEBE_HOEHE = { min: 160, max: 380 } as const;
+const SCHWEBE_LUFT = 110;
 const RAND = 30;
 const VERSUCHE = 30;
 const FALL = 48;
@@ -80,7 +80,7 @@ export function kistenNeueRunde(w: World): void {
   const o = w.objekte;
   if (!o.optionen.kisten || o.kisten.length >= KISTEN_MAX) return;
   if (w.rng.below(100) >= KISTE_CHANCE) return;
-  const art: KistenArt = w.rng.below(2) === 0 ? 'boden' : 'schirm';
+  const art: KistenArt = w.rng.below(2) === 0 ? 'boden' : 'schwebe';
   const t = w.terrain;
   for (let v = 0; v < VERSUCHE; v++) {
     const x = w.rng.int(RAND, t.width - 1 - RAND);
@@ -89,8 +89,12 @@ export function kistenNeueRunde(w: World): void {
     if (!o.kisten.every((k) => frei(fpToInt(k.x)))) continue;
     const boden = t.surfaceY(x);
     if (boden >= t.height) continue;
-    const y = art === 'boden' ? boden : w.rng.int(SCHIRM_HOEHE.min, SCHIRM_HOEHE.max);
-    if (art === 'schirm' && y > boden - SCHIRM_LUFT) continue;
+    const y =
+      art === 'boden'
+        ? w.rng.int(FALL_START.min, FALL_START.max)
+        : w.rng.int(SCHWEBE_HOEHE.min, SCHWEBE_HOEHE.max);
+    if (art === 'schwebe' && y > boden - SCHWEBE_LUFT) continue;
+    if (art === 'boden' && y >= boden) continue;
     o.kisten.push({
       id: o.naechsteId++,
       art,
@@ -131,6 +135,13 @@ function oeffne(w: World, k: Kiste, t: Tank): void {
   w.observer?.kiste?.(t.id, k.inhalt);
 }
 
+/** Ein Geschoss von shooter ist durch die Schwebe-Kiste id geflogen: er bekommt sie (falls noch da). */
+export function kisteDurchflogen(w: World, id: number, shooter: number): void {
+  const k = w.objekte.kisten.find((z) => z.id === id);
+  const t = w.tank(shooter);
+  if (k && t) oeffne(w, k, t);
+}
+
 /** Explosion bei (x, y) mit Radius r: Wer geschossen hat, bekommt jede Kiste, die sie erreicht. */
 export function kistenExplosion(w: World, x: number, y: number, r: number, shooter: number): void {
   const t = w.tank(shooter);
@@ -138,15 +149,16 @@ export function kistenExplosion(w: World, x: number, y: number, r: number, shoot
   for (const k of [...w.objekte.kisten]) if (abstandQuadrat(k, x, y) <= r * r) oeffne(w, k, t);
 }
 
-/** Ein Tick: Fallschirme sinken und treiben, liegende Kisten fallen nach, Panzer holen Kisten ab. */
+/** Ein Tick: Boden-Kisten fallen (nach), Panzer holen sie ab. Schwebe-Kisten bleiben, wo sie sind. */
 export function kistenSchritt(w: World): void {
   const t = w.terrain;
   const bleiben: Kiste[] = [];
   for (const k of w.objekte.kisten) {
-    if (k.art === 'schirm') {
-      k.x += w.wind * SCHIRM_DRIFT;
-      k.y += SCHIRM_SINKEN;
-    } else if (!t.isSolid(fpToInt(k.x), fpToInt(k.y))) {
+    if (k.art === 'schwebe') {
+      bleiben.push(k);
+      continue;
+    }
+    if (!t.isSolid(fpToInt(k.x), fpToInt(k.y))) {
       k.vy = Math.min(FALL_MAX, k.vy + FALL);
       k.y += k.vy;
     } else k.vy = 0;
@@ -160,8 +172,7 @@ export function kistenSchritt(w: World): void {
         foot--;
         n++;
       }
-      if (k.art === 'schirm' || n > 0 || k.vy > 0) k.y = toFp(foot);
-      k.art = 'boden';
+      if (n > 0 || k.vy > 0) k.y = toFp(foot);
       k.vy = 0;
     }
     bleiben.push(k);
