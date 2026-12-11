@@ -10,7 +10,7 @@ import type { BotLevel } from '../bot/bot';
 import type { Aussehen } from '../profil/profil';
 import type { MatchSave } from '../sim/save';
 import { SAVE_VERSION } from '../sim/save';
-import type { Input } from '../sim/world';
+import type { Input, TankBoni } from '../sim/world';
 import type { Einstellungen } from '../ui/einstellungen';
 import type { EingabeReihe } from './lockstepDraht';
 
@@ -30,6 +30,8 @@ export interface Platz {
   stufe?: BotLevel;
   /** Aussehen aus der Garage (nur Anzeige, nicht in der Simulation); fehlt = Standard. */
   aussehen?: Aussehen;
+  /** Tech-Tree-Punkte des Menschen (4.4); der Host prüft sie. Bots haben keine. */
+  techtree?: TankBoni;
 }
 
 /** Lobby, wie der Host sie verwaltet und an alle schickt (3.2). */
@@ -61,7 +63,13 @@ export type NetzNachricht =
   /** Gast → Host: Wunsch in der Lobby. */
   | {
       art: 'lobbyWunsch';
-      wunsch: { bereit?: boolean; team?: number; name?: string; aussehen?: Aussehen };
+      wunsch: {
+        bereit?: boolean;
+        team?: number;
+        name?: string;
+        aussehen?: Aussehen;
+        techtree?: TankBoni;
+      };
     }
   /** Host → alle: das Match beginnt. */
   | { art: 'start'; start: StartDaten }

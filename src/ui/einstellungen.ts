@@ -11,6 +11,7 @@ import { SPIEL_MODI, type SpielModus } from '../sim/modus';
 import { WAFFEN_POOLS, type WaffenPool } from '../sim/vorrat';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
 import { Match, type TurnMode } from '../sim/turn';
+import type { TankBoni } from '../sim/worldTypen';
 
 export type Modus = 'ffa' | 'teams';
 
@@ -65,6 +66,8 @@ export interface Einstellungen {
   items: boolean;
   /** Versorgungskisten (Rest von 2.11) an/aus. */
   kisten: boolean;
+  /** Tech-Tree-Boni der Menschen wirken im Match (4.4); im Training nie. */
+  techtree: boolean;
 }
 
 export const MAX_TEAMS = 4;
@@ -102,6 +105,7 @@ export function standardEinstellungen(): Einstellungen {
     waffen: 'eigen',
     items: true,
     kisten: true,
+    techtree: true,
   };
 }
 
@@ -163,6 +167,7 @@ export function bereinigen(
     waffen: WAFFEN_POOLS.includes(roh.waffen as WaffenPool) ? (roh.waffen as WaffenPool) : s.waffen,
     items: typeof roh.items === 'boolean' ? roh.items : s.items,
     kisten: typeof roh.kisten === 'boolean' ? roh.kisten : s.kisten,
+    techtree: typeof roh.techtree === 'boolean' ? roh.techtree : s.techtree,
   };
 }
 
@@ -211,18 +216,33 @@ export function mapWahl(e: Einstellungen, wurf: number): MapWahl {
   }
 }
 
-/** Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map. */
-export function matchAus(e: Einstellungen, wurf: number): Match {
-  return matchAusTeams(e, teamsDerPanzer(e), wurf);
+/**
+ * Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map.
+ * techtree: die Punkte des Menschen (Panzer 0) aus dem Profil; wirken nur, wenn der Schalter an ist.
+ */
+export function matchAus(e: Einstellungen, wurf: number, techtree?: TankBoni): Match {
+  return matchAusTeams(e, teamsDerPanzer(e), wurf, [techtree]);
 }
 
-/** Wie matchAus, aber mit eigenen Teams je Panzer (online: mehrere Menschen, jeder mit Team). */
-export function matchAusTeams(e: Einstellungen, teams: readonly number[], wurf: number): Match {
+/**
+ * Wie matchAus, aber mit eigenen Teams je Panzer (online: mehrere Menschen, jeder mit Team).
+ * boni: Tech-Tree-Punkte je Panzer-id (Bots: keine); gelten nur bei e.techtree und nie im Training.
+ */
+export function matchAusTeams(
+  e: Einstellungen,
+  teams: readonly number[],
+  wurf: number,
+  boni: readonly (TankBoni | undefined)[] = [],
+): Match {
   const wahl = mapWahl(e, wurf);
-  const setups = aufstellung(teams, istFfa(e) ? 'gemischt' : e.anordnung, wahl.seed).map((s) => ({
-    ...s,
-    hp: LEBEN_BASIS * e.leben,
-  }));
+  const mitBoni = e.techtree && e.spielart !== 'training';
+  const setups = aufstellung(teams, istFfa(e) ? 'gemischt' : e.anordnung, wahl.seed).map(
+    (s, i) => ({
+      ...s,
+      hp: LEBEN_BASIS * e.leben,
+      ...(mitBoni && boni[i] ? { boni: boni[i] } : {}),
+    }),
+  );
   return Match.create(wahl.seed, setups, {
     turnSeconds: e.zugzeit,
     windMax: e.wind ? e.windMax : 0,

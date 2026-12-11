@@ -207,7 +207,7 @@ describe('Aussehen online', () => {
     const hub = new LoopbackHub();
     const e = standardEinstellungen();
     e.bots = e.bots.slice(0, 2);
-    const host = new LobbyHost(loopbackHost(hub.teilnehmer('h'), 'H'), 'ABCDE', e, 'H', {
+    const host = new LobbyHost(loopbackHost(hub.teilnehmer('h'), 'H'), 'ABCDE', e, 'H', undefined, {
       farbe: 4,
       rumpf: 1,
       rohr: 0,
@@ -215,6 +215,7 @@ describe('Aussehen online', () => {
     });
     const gast = new LobbyGast(
       loopbackGast(hub.teilnehmer('g1'), ''),
+      undefined,
       a1 ? (a1 as never) : standardAussehen(),
     );
     for (let i = 0; i < 8; i++) hub.takt();

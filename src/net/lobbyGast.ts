@@ -6,10 +6,13 @@ import { ladeProfil, type Aussehen } from '../profil/profil';
 import { istStandardAussehen } from '../render/aussehen';
 import { Meldungen, type LobbyQuelle } from './lobbyGemeinsam';
 import type { AbbruchGrund, LobbyZustand, Platz, StartDaten } from './protokoll';
+import { pruefeTechtree } from '../sim/techtree';
+import type { TankBoni } from '../sim/world';
 import type { Transport } from './transport';
 
 export class LobbyGast implements LobbyQuelle {
   zustand: LobbyZustand | null = null;
+  private readonly techtree: TankBoni | undefined;
   readonly istHost = false;
   /** Das Match hat begonnen (Daten vom Host). */
   startDaten: StartDaten | null = null;
@@ -21,19 +24,22 @@ export class LobbyGast implements LobbyQuelle {
   private aussehenGemeldet = false;
 
   /**
-   * Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten); das Aussehen
-   * aus der Garage schickt der Gast als Wunsch, sobald der Host ihm einen Platz gegeben hat.
+   * Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten); Tech-Tree-Punkte
+   * und das Aussehen aus der Garage schickt der Gast als Wunsch, sobald der Host ihm einen Platz gibt.
    */
   constructor(
     private readonly transport: Transport,
+    techtree?: TankBoni,
     private readonly aussehen: Aussehen = ladeProfil().aussehen,
   ) {
+    this.techtree = pruefeTechtree(techtree);
     this.abmelden.push(
       transport.beiNachricht((von, n) => {
         if (von !== transport.host) return;
         if (n.art === 'lobby') {
           this.zustand = n.lobby;
           this.aussehenMelden();
+          this.techtreeSenden();
         } else if (n.art === 'abgelehnt') this.abgelehnt = n.grund;
         else if (n.art === 'start') {
           this.startDaten = n.start;
@@ -60,6 +66,16 @@ export class LobbyGast implements LobbyQuelle {
     return this.meldungen.beiStart(f);
   }
 
+  /** Meine Tech-Tree-Punkte dem Host melden, sobald ich einen Platz habe und er sie noch nicht kennt. */
+  private techtreeSenden(): void {
+    const t = this.techtree;
+    const platz = this.meinPlatz();
+    if (!t || !platz) return;
+    const k = platz.techtree;
+    if (k && k.chassis === t.chassis && k.ketten === t.ketten && k.waffe === t.waffe) return;
+    this.wunsch({ techtree: t });
+  }
+
   /** Mein Platz in der Lobby (erst da, wenn der Host mich aufgenommen hat). */
   meinPlatz(): Platz | undefined {
     return this.zustand?.plaetze.find((p) => p.peer === this.transport.ich);
@@ -73,7 +89,13 @@ export class LobbyGast implements LobbyQuelle {
     this.aussehenGemeldet = true;
     if (!istStandardAussehen(this.aussehen)) this.wunsch({ aussehen: this.aussehen });
   }
-  wunsch(w: { bereit?: boolean; team?: number; name?: string; aussehen?: Aussehen }): void {
+  wunsch(w: {
+    bereit?: boolean;
+    team?: number;
+    name?: string;
+    aussehen?: Aussehen;
+    techtree?: TankBoni;
+  }): void {
     this.transport.sende(this.transport.host, { art: 'lobbyWunsch', wunsch: w });
   }
   schliessen(): void {

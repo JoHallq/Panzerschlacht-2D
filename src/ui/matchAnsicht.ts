@@ -71,6 +71,9 @@ export class MatchAnsicht {
       case 'garage':
         app.garage?.zeichne(c, app.hover, performance.now());
         break;
+      case 'techtree':
+        app.techTree?.zeichne(c, app.hover);
+        break;
       case 'online':
         app.onlineMenue?.zeichne(c, app.hover);
         break;
@@ -178,7 +181,7 @@ export class MatchAnsicht {
         const a = app.spieler.ansicht(t);
         const alter = welt.tick - z.start;
         const wert = z.text ?? z.wert;
-        const farbe = z.text ? NEON.cyan : NEON.gelb;
+        const farbe = z.krit ? NEON.pink : z.text ? NEON.cyan : NEON.gelb;
         zeichneSchadenszahl(c, wert, a.x, a.y - z.reihe * 15, alter, alter / ZAHL_DAUER, farbe);
       }
     }

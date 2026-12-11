@@ -86,6 +86,8 @@ export class Eingabe {
         return this.app.creator?.knoepfe() ?? [];
       case 'garage':
         return this.app.garage?.knoepfe() ?? [];
+      case 'techtree':
+        return this.app.techTree?.knoepfe() ?? [];
       case 'online':
         return this.app.onlineMenue?.knoepfe() ?? [];
       case 'lobby':
@@ -105,6 +107,11 @@ export class Eingabe {
       this.garageErgebnis(app.garage?.klick(id) ?? null);
       return;
     }
+    if (app.bildschirm === 'techtree') {
+      if (app.techTree?.klick(id) === 'zurueck') app.bildschirm = 'home';
+      app.hover = null;
+      return;
+    }
     if (app.bildschirm === 'online') {
       this.onlineErgebnis(app.onlineMenue?.klick(id) ?? null);
       return;
@@ -121,6 +128,7 @@ export class Eingabe {
     }
     if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
+    else if (id === 'techtree') app.zumTechTree();
     else if (id === 'online') app.zumOnline();
     else if (id === 'garage') app.zumGarage();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
@@ -191,6 +199,7 @@ export class Eingabe {
         if (taste === 'Enter' || taste === ' ') {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
+        else if (taste === 't') app.zumTechTree();
         else if (taste === 'o') app.zumOnline();
         else if (taste === 'g') app.zumGarage();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
@@ -212,6 +221,13 @@ export class Eingabe {
         this.garageErgebnis(r);
         break;
       }
+      case 'techtree':
+        benutzt = true;
+        if (app.techTree?.taste(e.key) === 'zurueck') {
+          app.bildschirm = 'home';
+          app.hover = null;
+        } else benutzt = false;
+        break;
       case 'online': {
         const r =
           e.repeat || e.ctrlKey || e.metaKey ? null : (app.onlineMenue?.taste(e.key) ?? null);

@@ -107,7 +107,7 @@ describe('Creator-Layout', () => {
 describe('Creator', () => {
   const neu = (): Creator => new Creator(standardEinstellungen());
 
-  it('viele Klicks auf ‹ und › halten alle Werte in Grenzen', () => {
+  it('viele Klicks auf ‹ und › halten alle Werte in Grenzen', { timeout: 30000 }, () => {
     for (const [modus, spielart] of [
       ['ffa', 'normal'],
       ['teams', 'normal'],

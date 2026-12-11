@@ -9,6 +9,8 @@ import { LOBBY_TEXTE } from '../i18n/online';
 import { ladeProfil, type Aussehen } from '../profil/profil';
 import { bereinigeAussehen, istStandardAussehen } from '../render/aussehen';
 import { SEED_MAX } from '../sim/maps';
+import { pruefeTechtree } from '../sim/techtree';
+import type { TankBoni } from '../sim/world';
 import { MAX_TEAMS, type Einstellungen } from '../ui/einstellungen';
 import {
   MAX_PLAETZE,
@@ -44,6 +46,7 @@ export class LobbyHost implements LobbyQuelle {
     code: string,
     einstellungen: Einstellungen,
     name = gespeicherterName(),
+    techtree?: TankBoni,
     aussehen: Aussehen = ladeProfil().aussehen,
   ) {
     const e = onlineEinstellungen(einstellungen);
@@ -52,6 +55,8 @@ export class LobbyHost implements LobbyQuelle {
       ...e.bots.map((b, i) => botPlatz(i + 1, b.team, b.stufe)),
     ];
     this.aussehenSetzen(plaetze[0]!, aussehen);
+    const punkte = pruefeTechtree(techtree);
+    if (punkte) plaetze[0]!.techtree = punkte;
     this.zustand = { code, einstellungen: e, plaetze, bereit: [] };
     abgleichen(this.zustand);
     // der Transport fragt im Handschlag nach (die Version hat er schon geprüft)
@@ -209,6 +214,13 @@ export class LobbyHost implements LobbyQuelle {
         platz.team = Math.min(MAX_TEAMS - 1, Math.max(0, Math.round(w.team)));
       if (w.name !== undefined) platz.name = bereinigeName(w.name) || platz.name;
       if (w.aussehen !== undefined) this.aussehenSetzen(platz, w.aussehen);
+      if (w.techtree !== undefined) {
+        // Peer-to-Peer lässt sich das nicht absichern: der Host prüft nur das Höchstmaß
+        const punkte = pruefeTechtree(w.techtree);
+        if (punkte) platz.techtree = punkte;
+        else delete platz.techtree;
+        z.bereit = z.bereit.filter((b) => b !== von);
+      }
       this.geaendert();
     }
   }
@@ -221,6 +233,7 @@ export class LobbyHost implements LobbyQuelle {
     Object.assign(platz, { art: 'bot', stufe: 'mittel' as BotLevel });
     delete platz.peer;
     delete platz.aussehen;
+    delete platz.techtree;
     this.zustand.bereit = this.zustand.bereit.filter((b) => b !== peer);
     this.geaendert();
   }

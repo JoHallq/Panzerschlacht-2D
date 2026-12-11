@@ -22,6 +22,7 @@ export const CREATOR_TEXTE = {
     waffen: 'WAFFEN',
     items: 'ITEMS',
     kisten: 'KISTEN',
+    techtree: 'TECH-TREE-BONI',
   },
   spielart: { normal: 'NORMAL', punkte: 'PUNKTE', juggernaut: 'JUGGERNAUT', training: 'TRAINING' },
   modus: { ffa: 'ALLE GEGEN ALLE', teams: 'TEAMS' },

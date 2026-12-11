@@ -31,6 +31,15 @@ export interface TankSetup {
   col: number;
   /** Höchste Leben, Standard 200 (Game Creator: ×1 bis ×4). */
   hp?: number;
+  /** Tech-Tree-Punkte (4.4); fehlt = keine Boni. */
+  boni?: TankBoni;
+}
+
+/** Tech-Tree-Punkte je Ast, 0 bis 25 (Wirkung siehe sim/techtree.ts). */
+export interface TankBoni {
+  chassis: number;
+  ketten: number;
+  waffe: number;
 }
 
 /**
@@ -43,7 +52,7 @@ export type Cause = { shooter: number } | { wreck: number };
 export interface WorldObserver {
   shot?(tankId: number): void;
   /** Der Panzer target hat durch die Explosion loss Leben plus Rüstung verloren. */
-  damage?(cause: Cause, target: Tank, loss: number): void;
+  damage?(cause: Cause, target: Tank, loss: number, krit?: boolean): void;
   /** Der Panzer hat eine Kiste geholt. */
   kiste?(tankId: number, inhalt: readonly KistenInhalt[]): void;
 }
