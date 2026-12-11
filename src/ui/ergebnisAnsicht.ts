@@ -4,6 +4,8 @@ import { LAYOUTS } from './layouts';
 import { NEON } from '../render/neon';
 import { PANZER_FARBEN } from '../render/tank';
 import { zeichneErgebnis } from '../render/menu';
+import { zeichneFortschritt } from '../render/profilAnzeige';
+import { weapon } from '../sim/weapons';
 import type { Tank } from '../sim/tank';
 import type { App } from './app';
 
@@ -87,4 +89,7 @@ export function zeichneErgebnisBild(c: CanvasRenderingContext2D, app: App): void
     },
     app.hover,
   );
+  if (app.fortschritt) {
+    zeichneFortschritt(c, app.fortschritt, training, (id) => weapon(id).name);
+  }
 }

@@ -197,7 +197,7 @@ export class World {
       },
       x,
       y,
-      { shooter: p.owner },
+      { shooter: p.owner, weapon: p.weapon },
     );
   }
 

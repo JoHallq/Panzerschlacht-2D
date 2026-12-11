@@ -22,7 +22,9 @@ function nachBase64(text: string): string {
 
 function vonBase64(b64: string): string {
   const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
-  return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(s, (ch) => ch.charCodeAt(0)));
+  return new TextDecoder('utf-8', { fatal: true }).decode(
+    Uint8Array.from(s, (ch) => ch.charCodeAt(0)),
+  );
 }
 
 /** Der Code zum Profil. */

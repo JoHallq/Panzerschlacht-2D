@@ -77,7 +77,7 @@ export const beben: Baustein = {
       const team = welt.tank(e.owner)?.team;
       for (const t of welt.tanks) {
         if (t.hp > 0 && t.team !== team) {
-          welt.hurt(t, st['beben.schaden']! * e.boost, { shooter: e.owner });
+          welt.hurt(t, st['beben.schaden']! * e.boost, { shooter: e.owner, weapon: e.weapon });
         }
       }
     }

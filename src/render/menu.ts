@@ -5,8 +5,10 @@
  */
 import { TEXTE } from '../i18n/de';
 import { MATCH_TEXTE, ONLINE_TEXTE } from '../i18n/online';
+import { PROFIL_TEXTE } from '../i18n/profil';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
+import { zeichneProfilKopf, type ProfilKopf } from './profilAnzeige';
 
 const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 const MITTE = 800;
@@ -166,6 +168,7 @@ function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: 
 // ---------- Home ----------
 
 export interface HomeLayout {
+  profil: Knopf;
   spielen: Knopf;
   eigenes: Knopf;
   online: Knopf;
@@ -177,6 +180,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
   const luecke = 14;
   const x0 = MITTE - (stufen.length * b + (stufen.length - 1) * luecke) / 2;
   return {
+    profil: knopfBei('profil', 1356, 24, 220, 54, PROFIL_TEXTE.knopf, PROFIL_TEXTE.taste),
     spielen: knopfBei(
       'spielen',
       MITTE - 476,
@@ -203,7 +207,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
 }
 
 export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.spielen, l.eigenes, l.online, ...l.stufen];
+  return [l.profil, l.spielen, l.eigenes, l.online, ...l.stufen];
 }
 
 export function zeichneHome(
@@ -211,8 +215,11 @@ export function zeichneHome(
   l: HomeLayout,
   stufe: string,
   hover: string | null,
+  kopf: ProfilKopf,
 ): void {
   abdunkeln(c, 0.55);
+  zeichneProfilKopf(c, kopf);
+  zeichneKnopf(c, l.profil, { hover: hover === l.profil.id, groesse: 20 });
   // Titel: PANZERSCHLACHT in Cyan, 2D in Pink dahinter
   c.save();
   c.font = `900 92px ${SCHRIFT}`;

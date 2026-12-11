@@ -1,5 +1,8 @@
 import { Statistik } from '../app/statistik';
 import { beobachte } from '../app/schadenZahlen';
+import { berechneFortschritt, verbuche, type FortschrittErgebnis } from '../app/fortschritt';
+import { aktuellesProfil, sichereProfil } from '../profil/aktuell';
+import { ProfilScreen } from './profilScreen';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { SEED_MAX } from '../sim/maps';
 import { startColumns } from '../sim/setup';
@@ -24,7 +27,7 @@ import { Spieler, rohreAusrichten } from './spieler';
 
 /** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
 export type Bildschirm =
-  'home' | 'creator' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
+  'home' | 'profil' | 'creator' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
 
 /** Schnelles 1 gegen 1 vom Home-Bildschirm oder ein eigenes Match aus dem Game Creator. */
 export type MatchArt = 'schnell' | 'eigen' | 'online';
@@ -88,6 +91,10 @@ export class App {
   /** Weg ins Online-Match: Menü, Lobby, Start. */
   readonly ablauf = new OnlineAblauf(this);
   aufgegeben = false;
+  /** Profil-Bildschirm, solange er offen ist. */
+  profilScreen: ProfilScreen | null = null;
+  /** Was das Match dem eigenen Panzer eingebracht hat (4.2); null bis zum Ergebnis. */
+  fortschritt: FortschrittErgebnis | null = null;
   /** Knopf unter der Maus (für das Hervorheben). */
   hover: string | null = null;
 
@@ -113,6 +120,7 @@ export class App {
     this.statistik = new Statistik(m);
     this.zahlen = beobachte(m, this.statistik);
     this.aufgegeben = false;
+    this.fortschritt = null;
     const e = this.einstellungen;
     this.spieler = new Spieler(m, (id) =>
       this.art === 'eigen' ? (e.bots[id - 1]?.stufe ?? 'mittel') : this.stufe,
@@ -168,6 +176,22 @@ export class App {
     this.statistik = d.statistik;
     this.zahlen = d.zahlen;
     this.spieler = d.spieler;
+    this.fortschritt = null;
+  }
+
+  /** Vom Home-Bildschirm in den Profil-Bildschirm. */
+  zumProfil(): void {
+    this.profilScreen = new ProfilScreen();
+    this.bildschirm = 'profil';
+  }
+
+  /** Am Matchende einmal: XP, Waffen-XP und Münzen des eigenen Panzers ins Profil (4.2). */
+  private fortschrittVerbuchen(): void {
+    const profil = aktuellesProfil();
+    const e = berechneFortschritt(this.statistik, this.match.modus, this.spieler.lokal, profil);
+    verbuche(profil, e);
+    sichereProfil();
+    this.fortschritt = e;
   }
   private chatBeenden(): void {
     this.chat?.beenden();
@@ -234,6 +258,7 @@ export class App {
 
   /** Simulation so weit vorrücken, wie seit dem letzten Aufruf Zeit vergangen ist. */
   takt(jetzt: number): void {
+    if (this.bildschirm === 'ergebnis' && !this.fortschritt) this.fortschrittVerbuchen();
     this.fabrik.takt?.();
     this.rest += Math.min(250, jetzt - this.letzteZeit);
     this.letzteZeit = jetzt;

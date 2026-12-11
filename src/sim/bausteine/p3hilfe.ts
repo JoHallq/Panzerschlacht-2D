@@ -25,7 +25,7 @@ export function sprengen(
     { radius, damage: schaden * e.boost, terrain: keep && t === 'destroy' ? 'none' : t },
     x,
     y,
-    { shooter: e.owner },
+    { shooter: e.owner, weapon: e.weapon },
   );
 }
 

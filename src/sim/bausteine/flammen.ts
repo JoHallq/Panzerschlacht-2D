@@ -42,7 +42,7 @@ export const flammen: Baustein = {
         const fy = st[`flammen.y${i}`]!;
         for (const t of welt.tanks) {
           if (t.hp > 0 && distanceToTank(t, fx, fy) < st['flammen.radius']!) {
-            welt.hurt(t, st['flammen.schaden']! * e.boost, { shooter: e.owner });
+            welt.hurt(t, st['flammen.schaden']! * e.boost, { shooter: e.owner, weapon: e.weapon });
           }
         }
       }

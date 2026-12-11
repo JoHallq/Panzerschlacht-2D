@@ -56,6 +56,7 @@ export class Eingabe {
     window.addEventListener('paste', (e) => {
       const text = e.clipboardData?.getData('text') ?? '';
       if (app.bildschirm === 'creator') app.creator?.einfuegen(text);
+      else if (app.bildschirm === 'profil') app.profilScreen?.einfuegen(text);
       else if (app.bildschirm === 'online') app.onlineMenue?.einfuegen(text);
       else if (app.bildschirm === 'lobby') app.lobby?.einfuegen(text);
     });
@@ -75,6 +76,8 @@ export class Eingabe {
     switch (this.app.bildschirm) {
       case 'home':
         return homeKnoepfe(LAYOUTS.home);
+      case 'profil':
+        return this.app.profilScreen?.knoepfe() ?? [];
       case 'pause':
         return pauseKnoepfe(LAYOUTS.pause);
       case 'ergebnis':
@@ -98,6 +101,11 @@ export class Eingabe {
       this.creatorErgebnis(app.creator?.klick(id) ?? null);
       return;
     }
+    if (app.bildschirm === 'profil') {
+      if (app.profilScreen?.klick(id) === 'zurueck') app.bildschirm = 'home';
+      app.hover = null;
+      return;
+    }
     if (app.bildschirm === 'online') {
       this.onlineErgebnis(app.onlineMenue?.klick(id) ?? null);
       return;
@@ -112,7 +120,8 @@ export class Eingabe {
       app.hover = null;
       return;
     }
-    if (id === 'spielen') app.starten();
+    if (id === 'profil') app.zumProfil();
+    else if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
     else if (id === 'online') app.zumOnline();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
@@ -178,10 +187,18 @@ export class Eingabe {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
         else if (taste === 'o') app.zumOnline();
+        else if (taste === 'p') app.zumProfil();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
         else benutzt = false;
         break;
+      case 'profil': {
+        const r =
+          e.repeat || e.ctrlKey || e.metaKey ? null : (app.profilScreen?.taste(e.key) ?? null);
+        benutzt = !e.ctrlKey && !e.metaKey;
+        if (r === 'zurueck') app.bildschirm = 'home';
+        break;
+      }
       case 'creator': {
         const r = e.repeat || e.ctrlKey || e.metaKey ? null : (app.creator?.taste(e.key) ?? null);
         benutzt = r !== null;
