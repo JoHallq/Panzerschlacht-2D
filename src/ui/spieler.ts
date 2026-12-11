@@ -12,6 +12,7 @@ import type { Zielwerte } from '../render/aim';
 import type { PunkteZeile } from '../render/punkte';
 import { SPALTEN, ZEILEN_MAX, scrollBegrenzen } from '../render/waffenRaster';
 import { PANZER_FARBEN, type PanzerAnsicht } from '../render/tank';
+import type { Aussehen } from '../profil/profil';
 
 /**
  * Wer einen Panzer steuert: der Mensch an diesem Browser (Maus und Tastatur), ein Bot oder ein
@@ -96,6 +97,8 @@ export class Spieler {
 
   /** Namen aus der Lobby je Panzer (online); leer = DU / BOT n wie offline. */
   readonly namen = new Map<number, string>();
+  /** Aussehen je Panzer (Garage, nur Anzeige); fehlt einer, gilt das Standardaussehen. */
+  readonly aussehen = new Map<number, Aussehen>();
 
   /** Der lokale Panzer spielt der Mensch, alle anderen je ein Bot; stufeVon liefert seine Stufe. */
   constructor(
@@ -220,8 +223,9 @@ export class Spieler {
       // Simulation: positiv = steigt nach rechts; Anzeige: positiv = im Uhrzeigersinn
       neigung: (-t.tilt / 10) * (Math.PI / 180),
       rohrWinkel: (winkel * Math.PI) / 180,
-      seite: seiteVon(t),
+      seite: this.seite(t),
       blick,
+      aussehen: this.aussehen.get(t.id),
     };
   }
 

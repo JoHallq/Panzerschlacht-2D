@@ -7,6 +7,7 @@
  * als wären alle mit allen verbunden (von = ursprünglicher Absender).
  */
 import type { BotLevel } from '../bot/bot';
+import type { Aussehen } from '../profil/profil';
 import type { MatchSave } from '../sim/save';
 import { SAVE_VERSION } from '../sim/save';
 import type { Input } from '../sim/world';
@@ -27,6 +28,8 @@ export interface Platz {
   name: string;
   /** Bot-Stufe (nur bei art 'bot'). */
   stufe?: BotLevel;
+  /** Aussehen aus der Garage (nur Anzeige, nicht in der Simulation); fehlt = Standard. */
+  aussehen?: Aussehen;
 }
 
 /** Lobby, wie der Host sie verwaltet und an alle schickt (3.2). */
@@ -56,7 +59,10 @@ export type NetzNachricht =
   /** Host → alle: neuer Lobby-Zustand. */
   | { art: 'lobby'; lobby: LobbyZustand }
   /** Gast → Host: Wunsch in der Lobby. */
-  | { art: 'lobbyWunsch'; wunsch: { bereit?: boolean; team?: number; name?: string } }
+  | {
+      art: 'lobbyWunsch';
+      wunsch: { bereit?: boolean; team?: number; name?: string; aussehen?: Aussehen };
+    }
   /** Host → alle: das Match beginnt. */
   | { art: 'start'; start: StartDaten }
   /** Eingaben eigener Panzer für mehrere Ticks, kompakt (lockstepDraht.ts). */

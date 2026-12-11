@@ -111,6 +111,7 @@ export class OnlineSpiel {
     for (const s of this.info.steuerer)
       if (s.art === 'fern') spieler.zuweisen(s.tankId, { art: 'fern' });
     for (const [id, name] of this.info.namen) spieler.namen.set(id, name);
+    for (const [id, a] of this.info.aussehen) spieler.aussehen.set(id, a);
     return { match, statistik, zahlen, spieler };
   }
 

@@ -2,6 +2,8 @@
  * Lobby-Gast (3.2): hält den Zustand vom Host und schickt Wünsche (`lobbyWunsch`). Den Handschlag
  * (hallo mit Version und Name) macht der Transport.
  */
+import { ladeProfil, type Aussehen } from '../profil/profil';
+import { istStandardAussehen } from '../render/aussehen';
 import { Meldungen, type LobbyQuelle } from './lobbyGemeinsam';
 import type { AbbruchGrund, LobbyZustand, Platz, StartDaten } from './protokoll';
 import type { Transport } from './transport';
@@ -15,14 +17,24 @@ export class LobbyGast implements LobbyQuelle {
   hostWeg = false;
   private readonly meldungen = new Meldungen();
   private readonly abmelden: (() => void)[] = [];
+  /** Das Aussehen ist dem Host schon gemeldet. */
+  private aussehenGemeldet = false;
 
-  /** Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten). */
-  constructor(private readonly transport: Transport) {
+  /**
+   * Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten); das Aussehen
+   * aus der Garage schickt der Gast als Wunsch, sobald der Host ihm einen Platz gegeben hat.
+   */
+  constructor(
+    private readonly transport: Transport,
+    private readonly aussehen: Aussehen = ladeProfil().aussehen,
+  ) {
     this.abmelden.push(
       transport.beiNachricht((von, n) => {
         if (von !== transport.host) return;
-        if (n.art === 'lobby') this.zustand = n.lobby;
-        else if (n.art === 'abgelehnt') this.abgelehnt = n.grund;
+        if (n.art === 'lobby') {
+          this.zustand = n.lobby;
+          this.aussehenMelden();
+        } else if (n.art === 'abgelehnt') this.abgelehnt = n.grund;
         else if (n.art === 'start') {
           this.startDaten = n.start;
           this.meldungen.meldeStart(n.start);
@@ -55,7 +67,13 @@ export class LobbyGast implements LobbyQuelle {
   istBereit(): boolean {
     return this.zustand?.bereit.includes(this.transport.ich) ?? false;
   }
-  wunsch(w: { bereit?: boolean; team?: number; name?: string }): void {
+  /** Beim ersten Lobby-Zustand mit meinem Platz: mein Aussehen an den Host (nur wenn nicht Standard). */
+  private aussehenMelden(): void {
+    if (this.aussehenGemeldet || !this.meinPlatz()) return;
+    this.aussehenGemeldet = true;
+    if (!istStandardAussehen(this.aussehen)) this.wunsch({ aussehen: this.aussehen });
+  }
+  wunsch(w: { bereit?: boolean; team?: number; name?: string; aussehen?: Aussehen }): void {
     this.transport.sende(this.transport.host, { art: 'lobbyWunsch', wunsch: w });
   }
   schliessen(): void {

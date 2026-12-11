@@ -4,6 +4,7 @@
  * Knöpfe sind eckig mit abgeschrägten Ecken wie der Feuer-Knopf; rund sind nur Bumper und x2.
  */
 import { TEXTE } from '../i18n/de';
+import { GARAGE_TEXTE } from '../i18n/garage';
 import { MATCH_TEXTE, ONLINE_TEXTE } from '../i18n/online';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
@@ -169,6 +170,7 @@ export interface HomeLayout {
   spielen: Knopf;
   eigenes: Knopf;
   online: Knopf;
+  garage: Knopf;
   stufen: Knopf[];
 }
 
@@ -196,6 +198,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
       ONLINE_TEXTE.knopfHome,
       ONLINE_TEXTE.tasteHome,
     ),
+    garage: knopfBei('garage', 1330, 30, 230, 56, GARAGE_TEXTE.knopfHome, GARAGE_TEXTE.tasteHome),
     stufen: stufen.map((s, i) =>
       knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
     ),
@@ -203,7 +206,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
 }
 
 export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.spielen, l.eigenes, l.online, ...l.stufen];
+  return [l.spielen, l.eigenes, l.online, l.garage, ...l.stufen];
 }
 
 export function zeichneHome(
@@ -237,6 +240,7 @@ export function zeichneHome(
   zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
   zeichneKnopf(c, l.eigenes, { hover: hover === l.eigenes.id, groesse: 22 });
   zeichneKnopf(c, l.online, { hover: hover === l.online.id, groesse: 22 });
+  zeichneKnopf(c, l.garage, { hover: hover === l.garage.id, groesse: 20 });
 
   c.save();
   c.font = `800 13px ${SCHRIFT}`;

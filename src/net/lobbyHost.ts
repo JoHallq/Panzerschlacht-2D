@@ -6,6 +6,8 @@
  */
 import type { BotLevel } from '../bot/bot';
 import { LOBBY_TEXTE } from '../i18n/online';
+import { ladeProfil, type Aussehen } from '../profil/profil';
+import { bereinigeAussehen, istStandardAussehen } from '../render/aussehen';
 import { SEED_MAX } from '../sim/maps';
 import { MAX_TEAMS, type Einstellungen } from '../ui/einstellungen';
 import {
@@ -42,12 +44,14 @@ export class LobbyHost implements LobbyQuelle {
     code: string,
     einstellungen: Einstellungen,
     name = gespeicherterName(),
+    aussehen: Aussehen = ladeProfil().aussehen,
   ) {
     const e = onlineEinstellungen(einstellungen);
     const plaetze: Platz[] = [
       { tankId: 0, team: 0, art: 'mensch', peer: transport.ich, name: hostAnzeigeName(name) },
       ...e.bots.map((b, i) => botPlatz(i + 1, b.team, b.stufe)),
     ];
+    this.aussehenSetzen(plaetze[0]!, aussehen);
     this.zustand = { code, einstellungen: e, plaetze, bereit: [] };
     abgleichen(this.zustand);
     // der Transport fragt im Handschlag nach (die Version hat er schon geprüft)
@@ -74,6 +78,13 @@ export class LobbyHost implements LobbyQuelle {
     abgleichen(this.zustand);
     if (!this.gestartet) this.transport.sende('alle', { art: 'lobby', lobby: this.zustand });
     this.meldungen.melde();
+  }
+
+  /** Aussehen eines Platzes setzen, begrenzt auf gültige Indizes; Standard wird nicht gespeichert. */
+  private aussehenSetzen(platz: Platz, roh: unknown): void {
+    const a = bereinigeAussehen(roh);
+    if (istStandardAussehen(a)) delete platz.aussehen;
+    else platz.aussehen = a;
   }
 
   // ----- Änderungen durch den Host -----
@@ -175,6 +186,7 @@ export class LobbyHost implements LobbyQuelle {
       if (frei) {
         Object.assign(frei, { art: 'mensch', peer: von, name: eigener });
         delete frei.stufe;
+        delete frei.aussehen;
       } else if (z.plaetze.length < MAX_PLAETZE) {
         z.plaetze.push({
           tankId: z.plaetze.length,
@@ -196,6 +208,7 @@ export class LobbyHost implements LobbyQuelle {
       if (w.team !== undefined)
         platz.team = Math.min(MAX_TEAMS - 1, Math.max(0, Math.round(w.team)));
       if (w.name !== undefined) platz.name = bereinigeName(w.name) || platz.name;
+      if (w.aussehen !== undefined) this.aussehenSetzen(platz, w.aussehen);
       this.geaendert();
     }
   }
@@ -207,6 +220,7 @@ export class LobbyHost implements LobbyQuelle {
     if (!platz) return;
     Object.assign(platz, { art: 'bot', stufe: 'mittel' as BotLevel });
     delete platz.peer;
+    delete platz.aussehen;
     this.zustand.bereit = this.zustand.bereit.filter((b) => b !== peer);
     this.geaendert();
   }

@@ -13,6 +13,7 @@ import { waffenListe } from '../sim/vorrat';
 import type { Stage } from '../render/stage';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
+import type { GarageAktion } from './garage';
 import type { LobbyAktion } from './lobbyScreen';
 import type { OnlineAktion } from './onlineMenue';
 import { LAYOUTS } from './layouts';
@@ -83,6 +84,8 @@ export class Eingabe {
         return this.app.chat ? [PAUSE_KNOPF, ...chatKnoepfe(this.app.chat.offen)] : [PAUSE_KNOPF];
       case 'creator':
         return this.app.creator?.knoepfe() ?? [];
+      case 'garage':
+        return this.app.garage?.knoepfe() ?? [];
       case 'online':
         return this.app.onlineMenue?.knoepfe() ?? [];
       case 'lobby':
@@ -96,6 +99,10 @@ export class Eingabe {
     const app = this.app;
     if (app.bildschirm === 'creator') {
       this.creatorErgebnis(app.creator?.klick(id) ?? null);
+      return;
+    }
+    if (app.bildschirm === 'garage') {
+      this.garageErgebnis(app.garage?.klick(id) ?? null);
       return;
     }
     if (app.bildschirm === 'online') {
@@ -115,6 +122,7 @@ export class Eingabe {
     if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
     else if (id === 'online') app.zumOnline();
+    else if (id === 'garage') app.zumGarage();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
     else if (id === 'weiter') app.weiter();
     else if (id === 'aufgeben') app.aufgeben();
@@ -130,6 +138,12 @@ export class Eingabe {
     if (r === 'start' && app.creator) app.eigenesMatchStarten(app.creator.e);
     else if (r === 'zurueck') app.bildschirm = 'home';
     app.hover = null;
+  }
+
+  /** Was die Garage will: zurück zum Home-Bildschirm oder nichts. */
+  private garageErgebnis(r: GarageAktion): void {
+    if (r === 'zurueck') this.app.garageVerlassen();
+    this.app.hover = null;
   }
 
   /** Was das Online-Menü will: Match eröffnen, beitreten oder zurück. */
@@ -178,6 +192,7 @@ export class Eingabe {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
         else if (taste === 'o') app.zumOnline();
+        else if (taste === 'g') app.zumGarage();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
         else benutzt = false;
@@ -186,6 +201,15 @@ export class Eingabe {
         const r = e.repeat || e.ctrlKey || e.metaKey ? null : (app.creator?.taste(e.key) ?? null);
         benutzt = r !== null;
         this.creatorErgebnis(r);
+        break;
+      }
+      case 'garage': {
+        const r =
+          e.repeat && (taste === 'Escape' || taste === 'Enter')
+            ? null
+            : (app.garage?.taste(taste) ?? null);
+        benutzt = taste.startsWith('Arrow') || taste === 'Escape' || taste === 'Enter';
+        this.garageErgebnis(r);
         break;
       }
       case 'online': {

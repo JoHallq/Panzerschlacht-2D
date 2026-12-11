@@ -18,6 +18,8 @@ import {
 import { PAUSE_KNOPF, zeichneHome, zeichnePause, zeichnePauseKnopf } from '../render/menu';
 import { NEON } from '../render/neon';
 import { zeichneKisten } from '../render/kisten';
+import { Kettenspur } from '../render/kettenspur';
+import type { Match } from '../sim/turn';
 import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { zeichneSchild } from '../render/items';
@@ -47,6 +49,9 @@ export class MatchAnsicht {
   private readonly gelaendeBild = new TerrainLayer(WORLD_W, WORLD_H);
 
   private readonly leiste = new LeistenAnsicht();
+  /** Kettenspuren am Boden (Garage); nur Anzeige, aus den gezeichneten Positionen. */
+  private readonly ketten = new Kettenspur();
+  private kettenMatch: Match | null = null;
 
   constructor(private readonly stage: Stage) {}
 
@@ -62,6 +67,9 @@ export class MatchAnsicht {
         break;
       case 'creator':
         app.creator?.zeichne(c, app.hover);
+        break;
+      case 'garage':
+        app.garage?.zeichne(c, app.hover, performance.now());
         break;
       case 'online':
         app.onlineMenue?.zeichne(c, app.hover);
@@ -109,6 +117,12 @@ export class MatchAnsicht {
         );
       }
     }
+    const jetzt = performance.now();
+    if (this.kettenMatch !== match) {
+      this.ketten.leeren();
+      this.kettenMatch = match;
+    }
+    this.ketten.zeichne(c, jetzt);
     zeichneObjekte(c, welt.objekte, welt.tick);
     zeichneKisten(c, welt.objekte.kisten, welt.tick);
     const anzahl = welt.tanks.length;
@@ -116,6 +130,7 @@ export class MatchAnsicht {
     for (const t of welt.tanks) {
       if (t.exploded) continue;
       const a = t.id === fokus.id ? fokusAnsicht : app.spieler.ansicht(t);
+      if (t.hp > 0) this.ketten.aufnehmen(t.id, a, jetzt);
       c.save();
       if (t.hp <= 0) c.globalAlpha = 0.3;
       zeichnePanzer(c, a);

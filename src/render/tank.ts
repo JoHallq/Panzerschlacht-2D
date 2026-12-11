@@ -1,3 +1,7 @@
+import type { Aussehen } from '../profil/profil';
+import { RUMPF_FARBEN } from './aussehen';
+import { ROHR_FORMEN, RUMPF_FORMEN, type P, type RohrForm } from './panzerFormen';
+
 /** Was die Darstellung für einen Panzer braucht. Pixel und Bogenmaß, die Simulation liefert es später. */
 export interface PanzerAnsicht {
   /** Mitte der Kette am Boden. */
@@ -10,6 +14,8 @@ export interface PanzerAnsicht {
   seite: 'self' | 'team' | 'enemy';
   /** 1 = Turm schaut nach rechts, -1 = nach links. */
   blick: 1 | -1;
+  /** Aussehen aus der Garage; ohne = Standard. Nur Anzeige. */
+  aussehen?: Aussehen;
 }
 
 export const PANZER_FARBEN = {
@@ -22,13 +28,10 @@ const KONTUR = '#15131f';
 /** Der Rumpf in der Vorlage ist 41 breit, gewünscht sind etwa 29. */
 const MASSSTAB = 0.7;
 const ROHR_LAENGE = 15;
-const ROHR_DICKE = 3.6;
 /** Drehpunkt des Rohrs relativ zur Kettenmitte, in Vorlagen-Einheiten. */
 // in der Turmmitte: so springt beim Umdrehen des Turms (über 90°) weder Rohr noch Zielkreis
 const ROHR_X = 0;
 const ROHR_Y = -18;
-
-type P = [number, number];
 
 function pfad(c: CanvasRenderingContext2D, pts: P[]): void {
   c.beginPath();
@@ -54,30 +57,58 @@ export function muendung(t: PanzerAnsicht): { x: number; y: number } {
   };
 }
 
-/** Zeichnet einen Panzer als flache, eckige Polygone. Kein Leuchten. */
+/** Index in eine Liste, ungültige Werte fallen auf den Standard (0) zurück. */
+function wahl<T>(liste: readonly T[], i: number | undefined): T {
+  return liste[i ?? 0] ?? liste[0]!;
+}
+
+/** Rohr im Rohr-Koordinatensystem: Teile in Rumpffarbe, bei eigener Farbe die Spitze in Teamfarbe. */
+function zeichneRohr(
+  c: CanvasRenderingContext2D,
+  r: RohrForm,
+  farbe: string,
+  spitze?: string,
+): void {
+  c.fillStyle = farbe;
+  c.strokeStyle = KONTUR;
+  c.lineWidth = 1.2;
+  c.lineJoin = 'miter';
+  for (const [x, y, l, d] of r.teile) {
+    c.beginPath();
+    c.rect(x, y, l, d);
+    c.fill();
+    c.stroke();
+  }
+  if (!spitze) return;
+  const ende = Math.max(...r.teile.map(([x, , l]) => x + l));
+  c.fillStyle = spitze;
+  for (const [x, y, l, d] of r.teile) {
+    if (x + l < ende - 0.01) continue;
+    c.fillRect(ende - r.spitze, y + 0.6, r.spitze - 0.6, d - 1.2);
+  }
+}
+
+/**
+ * Zeichnet einen Panzer als flache, eckige Polygone. Kein Leuchten. Mit eigener Rumpffarbe aus der
+ * Garage zeigt ein Streifen an der Kette und die Rohrspitze weiter die Seite (Team) an.
+ */
 export function zeichnePanzer(c: CanvasRenderingContext2D, t: PanzerAnsicht): void {
   const f = t.blick;
-  const farbe = PANZER_FARBEN[t.seite];
+  const seite = PANZER_FARBEN[t.seite];
+  const eigen = wahl(RUMPF_FARBEN, t.aussehen?.farbe);
+  const farbe = eigen ?? seite;
+  const markierung = eigen ? seite : undefined;
+  const form = wahl(RUMPF_FORMEN, t.aussehen?.rumpf);
   const cos = Math.cos(t.neigung);
   const sin = Math.sin(t.neigung);
 
   // Rohr zuerst, in Weltwinkel, vom Drehpunkt auf dem geneigten Turm
   const px = ROHR_X * f * MASSSTAB;
   const py = ROHR_Y * MASSSTAB;
-  const wx = t.x + px * cos - py * sin;
-  const wy = t.y + px * sin + py * cos;
-  // Rohr: schmales Rechteck in Panzerfarbe mit Kontur, vom Drehpunkt bis zur Mündung
   c.save();
-  c.translate(wx, wy);
+  c.translate(t.x + px * cos - py * sin, t.y + px * sin + py * cos);
   c.rotate(-t.rohrWinkel);
-  c.fillStyle = farbe;
-  c.strokeStyle = KONTUR;
-  c.lineWidth = 1.2;
-  c.lineJoin = 'miter';
-  c.beginPath();
-  c.rect(0, -ROHR_DICKE / 2, ROHR_LAENGE, ROHR_DICKE);
-  c.fill();
-  c.stroke();
+  zeichneRohr(c, wahl(ROHR_FORMEN, t.aussehen?.rohr), farbe, markierung);
   c.restore();
 
   // Rumpf und Turm, geneigt
@@ -89,25 +120,26 @@ export function zeichnePanzer(c: CanvasRenderingContext2D, t: PanzerAnsicht): vo
   c.strokeStyle = KONTUR;
   c.fillStyle = farbe;
   c.lineWidth = 1.8;
-  const hull: P[] = [
-    [-20 * f, -2],
-    [-15 * f, -12],
-    [15 * f, -12],
-    [21 * f, -2],
-    [16 * f, 3],
-    [-16 * f, 3],
-  ];
-  const turm: P[] = [
-    [-9 * f, -12],
-    [-6 * f, -21],
-    [6 * f, -22],
-    [10 * f, -12],
-  ];
-  pfad(c, turm);
+  const spiegeln = (pts: P[]): P[] => pts.map(([x, y]) => [x * f, y]);
+  pfad(c, spiegeln(form.turm));
   c.fill();
   c.stroke();
-  pfad(c, hull);
+  pfad(c, spiegeln(form.rumpf));
   c.fill();
+  if (markierung) {
+    c.fillStyle = markierung;
+    pfad(
+      c,
+      spiegeln([
+        [-16, 0.5],
+        [16, 0.5],
+        [16, 3],
+        [-16, 3],
+      ]),
+    );
+    c.fill();
+  }
+  pfad(c, spiegeln(form.rumpf));
   c.stroke();
 
   // dezente helle Linien: Kettenschürze und Rumpfkante
@@ -115,13 +147,9 @@ export function zeichnePanzer(c: CanvasRenderingContext2D, t: PanzerAnsicht): vo
   c.globalAlpha = 0.35;
   c.lineWidth = 1.2;
   c.beginPath();
-  c.moveTo(-15 * f, -12);
-  c.lineTo(0, -2);
-  c.lineTo(15 * f, -12);
-  c.moveTo(-16 * f, 3);
-  c.lineTo(-10 * f, -2);
-  c.moveTo(16 * f, 3);
-  c.lineTo(10 * f, -2);
+  for (const linie of form.linien) {
+    linie.forEach(([x, y], i) => (i === 0 ? c.moveTo(x * f, y) : c.lineTo(x * f, y)));
+  }
   c.stroke();
   c.restore();
 }

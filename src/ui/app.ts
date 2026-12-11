@@ -16,6 +16,9 @@ import type { StartDaten } from '../net/protokoll';
 import type { Transport } from '../net/transport';
 import type { ChatZustand } from './chatZustand';
 import { Creator } from './creator';
+import { Garage } from './garage';
+import { botAussehen } from '../render/aussehen';
+import { ladeProfil } from '../profil/profil';
 import type { LobbyScreen } from './lobbyScreen';
 import { OnlineAblauf } from './onlineAblauf';
 import type { OnlineMenue } from './onlineMenue';
@@ -24,7 +27,7 @@ import { Spieler, rohreAusrichten } from './spieler';
 
 /** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
 export type Bildschirm =
-  'home' | 'creator' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
+  'home' | 'creator' | 'garage' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
 
 /** Schnelles 1 gegen 1 vom Home-Bildschirm oder ein eigenes Match aus dem Game Creator. */
 export type MatchArt = 'schnell' | 'eigen' | 'online';
@@ -77,6 +80,8 @@ export class App {
   einstellungen: Einstellungen = ladeEinstellungen();
   /** Der Game Creator, solange er offen ist. */
   creator: Creator | null = null;
+  /** Die Garage (Aussehen des Panzers), solange sie offen ist. */
+  garage: Garage | null = null;
   /** Online-Menü, Lobby und Verbindung (Etappe 3); die Fabrik ist austauschbar. */
   fabrik: NetzFabrik = keineVerbindung;
   onlineMenue: OnlineMenue | null = null;
@@ -117,6 +122,27 @@ export class App {
     this.spieler = new Spieler(m, (id) =>
       this.art === 'eigen' ? (e.bots[id - 1]?.stufe ?? 'mittel') : this.stufe,
     );
+    this.aussehenSetzen();
+  }
+
+  /** Offline: der lokale Panzer trägt das Aussehen aus dem Profil, Bots je nach id eigene Formen. */
+  private aussehenSetzen(): void {
+    for (const t of this.match.world.tanks) {
+      const lokal = t.id === this.spieler.lokal;
+      this.spieler.aussehen.set(t.id, lokal ? ladeProfil().aussehen : botAussehen(t.id));
+    }
+  }
+
+  /** Vom Home-Bildschirm in die Garage. */
+  zumGarage(): void {
+    this.garage = new Garage();
+    this.bildschirm = 'garage';
+  }
+  /** Aus der Garage zurück: das neue Aussehen gilt gleich auch für die Vorschau im Hintergrund. */
+  garageVerlassen(): void {
+    this.garage = null;
+    this.aussehenSetzen();
+    this.bildschirm = 'home';
   }
 
   /** Neues Match der aktuellen Art mit neuer (oder fester) Map. */
