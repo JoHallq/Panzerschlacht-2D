@@ -83,6 +83,8 @@ export class Eingabe {
         return this.app.chat ? [PAUSE_KNOPF, ...chatKnoepfe(this.app.chat.offen)] : [PAUSE_KNOPF];
       case 'creator':
         return this.app.creator?.knoepfe() ?? [];
+      case 'techtree':
+        return this.app.techTree?.knoepfe() ?? [];
       case 'online':
         return this.app.onlineMenue?.knoepfe() ?? [];
       case 'lobby':
@@ -96,6 +98,11 @@ export class Eingabe {
     const app = this.app;
     if (app.bildschirm === 'creator') {
       this.creatorErgebnis(app.creator?.klick(id) ?? null);
+      return;
+    }
+    if (app.bildschirm === 'techtree') {
+      if (app.techTree?.klick(id) === 'zurueck') app.bildschirm = 'home';
+      app.hover = null;
       return;
     }
     if (app.bildschirm === 'online') {
@@ -114,6 +121,7 @@ export class Eingabe {
     }
     if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
+    else if (id === 'techtree') app.zumTechTree();
     else if (id === 'online') app.zumOnline();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
     else if (id === 'weiter') app.weiter();
@@ -177,6 +185,7 @@ export class Eingabe {
         if (taste === 'Enter' || taste === ' ') {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
+        else if (taste === 't') app.zumTechTree();
         else if (taste === 'o') app.zumOnline();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
@@ -188,6 +197,13 @@ export class Eingabe {
         this.creatorErgebnis(r);
         break;
       }
+      case 'techtree':
+        benutzt = true;
+        if (app.techTree?.taste(e.key) === 'zurueck') {
+          app.bildschirm = 'home';
+          app.hover = null;
+        } else benutzt = false;
+        break;
       case 'online': {
         const r =
           e.repeat || e.ctrlKey || e.metaKey ? null : (app.onlineMenue?.taste(e.key) ?? null);

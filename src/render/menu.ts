@@ -5,6 +5,7 @@
  */
 import { TEXTE } from '../i18n/de';
 import { MATCH_TEXTE, ONLINE_TEXTE } from '../i18n/online';
+import { TECHTREE_TEXTE } from '../i18n/techtree';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
 
@@ -169,6 +170,7 @@ export interface HomeLayout {
   spielen: Knopf;
   eigenes: Knopf;
   online: Knopf;
+  techtree: Knopf;
   stufen: Knopf[];
 }
 
@@ -179,22 +181,31 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
   return {
     spielen: knopfBei(
       'spielen',
-      MITTE - 476,
+      MITTE - 528,
       318,
-      420,
+      380,
       84,
       TEXTE.spielenGegenBot,
       TEXTE.spielenTaste,
     ),
-    eigenes: knopfBei('eigenes', MITTE - 40, 318, 280, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
+    eigenes: knopfBei('eigenes', MITTE - 136, 318, 260, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
     online: knopfBei(
       'online',
-      MITTE + 256,
+      MITTE + 136,
       318,
-      220,
+      180,
       84,
       ONLINE_TEXTE.knopfHome,
       ONLINE_TEXTE.tasteHome,
+    ),
+    techtree: knopfBei(
+      'techtree',
+      MITTE + 328,
+      318,
+      200,
+      84,
+      TECHTREE_TEXTE.knopfHome,
+      TECHTREE_TEXTE.tasteHome,
     ),
     stufen: stufen.map((s, i) =>
       knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
@@ -203,7 +214,7 @@ export function homeLayout(stufen: readonly string[], namen: readonly string[]):
 }
 
 export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.spielen, l.eigenes, l.online, ...l.stufen];
+  return [l.spielen, l.eigenes, l.online, l.techtree, ...l.stufen];
 }
 
 export function zeichneHome(
@@ -237,6 +248,7 @@ export function zeichneHome(
   zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
   zeichneKnopf(c, l.eigenes, { hover: hover === l.eigenes.id, groesse: 22 });
   zeichneKnopf(c, l.online, { hover: hover === l.online.id, groesse: 22 });
+  zeichneKnopf(c, l.techtree, { hover: hover === l.techtree.id, groesse: 22 });
 
   c.save();
   c.font = `800 13px ${SCHRIFT}`;

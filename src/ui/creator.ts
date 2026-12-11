@@ -175,6 +175,9 @@ export class Creator {
       case 'kisten':
         e.kisten = !e.kisten;
         break;
+      case 'techtree':
+        e.techtree = !e.techtree;
+        break;
       case 'items':
         e.items = !e.items;
         break;

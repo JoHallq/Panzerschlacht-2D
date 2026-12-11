@@ -52,6 +52,7 @@ describe('Menü-Knöpfe', () => {
       'spielen',
       'eigenes',
       'online',
+      'techtree',
       ...BOT_LEVELS.map((l) => `stufe:${l}`),
     ]);
     pruefe(k);

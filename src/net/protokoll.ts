@@ -9,7 +9,7 @@
 import type { BotLevel } from '../bot/bot';
 import type { MatchSave } from '../sim/save';
 import { SAVE_VERSION } from '../sim/save';
-import type { Input } from '../sim/world';
+import type { Input, TankBoni } from '../sim/world';
 import type { Einstellungen } from '../ui/einstellungen';
 import type { EingabeReihe } from './lockstepDraht';
 
@@ -27,6 +27,8 @@ export interface Platz {
   name: string;
   /** Bot-Stufe (nur bei art 'bot'). */
   stufe?: BotLevel;
+  /** Tech-Tree-Punkte des Menschen (4.4); der Host prüft sie. Bots haben keine. */
+  techtree?: TankBoni;
 }
 
 /** Lobby, wie der Host sie verwaltet und an alle schickt (3.2). */
@@ -56,7 +58,10 @@ export type NetzNachricht =
   /** Host → alle: neuer Lobby-Zustand. */
   | { art: 'lobby'; lobby: LobbyZustand }
   /** Gast → Host: Wunsch in der Lobby. */
-  | { art: 'lobbyWunsch'; wunsch: { bereit?: boolean; team?: number; name?: string } }
+  | {
+      art: 'lobbyWunsch';
+      wunsch: { bereit?: boolean; team?: number; name?: string; techtree?: TankBoni };
+    }
   /** Host → alle: das Match beginnt. */
   | { art: 'start'; start: StartDaten }
   /** Eingaben eigener Panzer für mehrere Ticks, kompakt (lockstepDraht.ts). */

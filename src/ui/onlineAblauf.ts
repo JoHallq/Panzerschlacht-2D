@@ -3,6 +3,7 @@
  * und der Start des Matches. Der Ablauf selbst im Match steckt in onlineMatch.ts.
  */
 import { ONLINE_TEXTE } from '../i18n/online';
+import { ladeProfil } from '../profil/profil';
 import { LobbyGast, LobbyHost, type LobbyQuelle } from '../net/lobby';
 import type { StartDaten } from '../net/protokoll';
 import type { Transport } from '../net/transport';
@@ -37,7 +38,13 @@ export class OnlineAblauf {
     try {
       const { code, transport } = await this.app.fabrik.hosten(menue.meinName());
       this.lobbyOeffnen(
-        new LobbyHost(transport, code, this.app.einstellungen, menue.meinName()),
+        new LobbyHost(
+          transport,
+          code,
+          this.app.einstellungen,
+          menue.meinName(),
+          ladeProfil().techtree,
+        ),
         transport,
       );
     } catch (e) {
@@ -52,7 +59,7 @@ export class OnlineAblauf {
     menue.verbinde(true);
     try {
       const transport = await this.app.fabrik.beitreten(menue.code, menue.meinName());
-      this.lobbyOeffnen(new LobbyGast(transport), transport);
+      this.lobbyOeffnen(new LobbyGast(transport, ladeProfil().techtree), transport);
     } catch (e) {
       menue.verbinde(false, fehlerText(e));
     }

@@ -11,7 +11,7 @@
 import type { Effekt } from './bausteine';
 import type { Explosion, Projectile } from './projectile';
 import { Rng } from './rng';
-import type { Tank } from './tank';
+import { FUEL_MAX, type Tank } from './tank';
 import { Terrain } from './terrain';
 import { kopiere, type Objekte } from './objekte';
 import type { ModusZustand, SpielModus } from './modus';
@@ -20,7 +20,10 @@ import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
 /** Steigt, wenn sich das Format ändert; ältere Spielstände werden dann abgelehnt. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
+
+/** Die Vorgängerversion lässt sich noch laden (ohne Tech-Tree-Werte). */
+const SAVE_VERSION_ALT = 8;
 
 /** Gespeichertes Geschoss; trailIndex zeigt in die Schussspuren seines Besitzers (-1 = keine). */
 export type SavedProjectile = Omit<Projectile, 'trail'> & { trail: number[]; trailIndex: number };
@@ -92,7 +95,19 @@ export function decodeRuns(runs: readonly number[], length: number): Uint8Array 
 
 /** Panzer kopieren, auch Vorrat und Items (Listen werden nicht geteilt). */
 function kopiereTank(t: Tank): Tank {
-  return { ...t, waffen: [...t.waffen], items: [...t.items] };
+  // Stände der Version 8 kennen die Tech-Tree-Werte noch nicht: ohne Boni weiterspielen
+  const ohneBoni: Partial<Tank> = {
+    fuelMax: FUEL_MAX,
+    critChance: 0,
+    critFaktor: 100,
+    chassisSpezial: 0,
+  };
+  return {
+    ...(ohneBoni as Tank),
+    ...t,
+    waffen: [...t.waffen],
+    items: [...t.items],
+  };
 }
 
 export function saveMatch(m: Match): MatchSave {
@@ -143,7 +158,7 @@ export function saveMatch(m: Match): MatchSave {
 }
 
 export function loadMatch(s: MatchSave): Match {
-  if (s.version !== SAVE_VERSION) {
+  if (s.version !== SAVE_VERSION && s.version !== SAVE_VERSION_ALT) {
     throw new Error(`Spielstand: Version ${s.version} wird nicht unterstützt`);
   }
   const ws = s.world;

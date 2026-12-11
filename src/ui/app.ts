@@ -1,6 +1,7 @@
 import { Statistik } from '../app/statistik';
 import { beobachte } from '../app/schadenZahlen';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
+import { ladeProfil } from '../profil/profil';
 import { SEED_MAX } from '../sim/maps';
 import { startColumns } from '../sim/setup';
 import { Match } from '../sim/turn';
@@ -16,6 +17,7 @@ import type { StartDaten } from '../net/protokoll';
 import type { Transport } from '../net/transport';
 import type { ChatZustand } from './chatZustand';
 import { Creator } from './creator';
+import { TechTreeScreen } from './techTree';
 import type { LobbyScreen } from './lobbyScreen';
 import { OnlineAblauf } from './onlineAblauf';
 import type { OnlineMenue } from './onlineMenue';
@@ -24,7 +26,7 @@ import { Spieler, rohreAusrichten } from './spieler';
 
 /** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
 export type Bildschirm =
-  'home' | 'creator' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
+  'home' | 'creator' | 'techtree' | 'online' | 'lobby' | 'match' | 'pause' | 'ergebnis' | 'abbruch';
 
 /** Schnelles 1 gegen 1 vom Home-Bildschirm oder ein eigenes Match aus dem Game Creator. */
 export type MatchArt = 'schnell' | 'eigen' | 'online';
@@ -77,6 +79,8 @@ export class App {
   einstellungen: Einstellungen = ladeEinstellungen();
   /** Der Game Creator, solange er offen ist. */
   creator: Creator | null = null;
+  /** Der Tech-Tree-Bildschirm, solange er offen ist. */
+  techTree: TechTreeScreen | null = null;
   /** Online-Menü, Lobby und Verbindung (Etappe 3); die Fabrik ist austauschbar. */
   fabrik: NetzFabrik = keineVerbindung;
   onlineMenue: OnlineMenue | null = null;
@@ -127,9 +131,14 @@ export class App {
     // der Code der gespielten Map bleibt im Game Creator zum Weitergeben stehen
     e.letzterCode = codeAus(e, wurf);
     speichereEinstellungen(e);
-    return rohreAusrichten(matchAus(e, wurf));
+    return rohreAusrichten(matchAus(e, wurf, ladeProfil().techtree));
   }
 
+  /** Vom Home-Bildschirm in den Tech-Tree. */
+  zumTechTree(): void {
+    this.techTree = new TechTreeScreen(ladeProfil());
+    this.bildschirm = 'techtree';
+  }
   /** Vom Home-Bildschirm in den Game Creator. */
   zumCreator(): void {
     this.creator = new Creator(structuredClone(this.einstellungen));

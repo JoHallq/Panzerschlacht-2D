@@ -8,7 +8,9 @@
 import { FP_ONE, clamp, fpToInt, toFp } from './fixed';
 import type { Hasher } from './hash';
 import { slopeAngle } from './fixed';
+import { bonusAnwenden } from './techtree';
 import type { Terrain } from './terrain';
+import type { TankBoni } from './worldTypen';
 
 /** Halbe Breite des Panzers in Pixeln (Panzer ist etwa 29 breit). */
 export const TANK_HALF_W = 14;
@@ -40,6 +42,13 @@ export interface Tank {
   fuel: number;
   /** Steilster befahrbarer Hang in Zehntelgrad; später aus dem Ast Ketten. */
   maxClimb: number;
+  /** Treibstoff pro Zug (Festkomma); mit Tech-Tree-Boni mehr als FUEL_MAX. */
+  fuelMax: number;
+  /** Krit-Chance in Prozent (0 = nie, ohne Tech-Tree) und Krit-Schaden in Prozent (z. B. 150). */
+  critChance: number;
+  critFaktor: number;
+  /** Erreichte Chassis-Spezials (0 bis 3): Chance pro eigenem Zug auf +5 Rüstung / +5 Leben. */
+  chassisSpezial: number;
   /** Neigung des Rumpfs in Zehntelgrad, positiv = steigt nach rechts. Nur für die Anzeige. */
   tilt: number;
   /** Zielwinkel in Zehntelgrad (0 bis 3599, 0 = rechts, 900 = oben) und Kraft 0 bis 100. */
@@ -79,6 +88,7 @@ export function createTank(
   col: number,
   terrain: Terrain,
   hp = 200,
+  boni?: TankBoni,
 ): Tank {
   const t: Tank = {
     id,
@@ -87,6 +97,10 @@ export function createTank(
     y: toFp(terrain.surfaceY(col)),
     vy: 0,
     fuel: FUEL_MAX,
+    fuelMax: FUEL_MAX,
+    critChance: 0,
+    critFaktor: 100,
+    chassisSpezial: 0,
     maxClimb: CLIMB_DEFAULT,
     tilt: 0,
     angle: 0,
@@ -104,6 +118,7 @@ export function createTank(
     schild: false,
     radar: false,
   };
+  if (boni) bonusAnwenden(t, boni);
   updateTilt(t, terrain);
   return t;
 }
@@ -132,7 +147,7 @@ export function updateTilt(t: Tank, terrain: Terrain): void {
 
 /** Treibstoff für einen neuen Zug auffüllen. */
 export function refuel(t: Tank): void {
-  t.fuel = FUEL_MAX;
+  t.fuel = t.fuelMax;
 }
 
 /**
@@ -252,6 +267,7 @@ export function takeDamage(t: Tank, damage: number): void {
 }
 
 export function addTankToHash(t: Tank, h: Hasher): void {
+  h.int(t.fuelMax).int(t.critChance).int(t.critFaktor).int(t.chassisSpezial);
   h.int(t.id).int(t.team).int(t.x).int(t.y).int(t.vy).int(t.fuel).int(t.maxClimb);
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
   h.int(t.weapon).int(t.armor).int(t.maxArmor);

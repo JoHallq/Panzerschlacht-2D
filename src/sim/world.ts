@@ -36,6 +36,7 @@ import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } fro
 import { objekteNeueRunde } from './objektePlatz';
 import { kisteDurchflogen, kistenExplosion, kistenSchritt } from './kisten';
 import { nutzeItem } from './items';
+import { kritWurf } from './techtree';
 import { hatWaffe, verbrauche } from './vorrat';
 import { addModusToHash, neuerModus, schadenBuchen, sindFeinde, type ModusZustand } from './modus';
 
@@ -45,7 +46,7 @@ export const EXPLOSION_TICKS = 40;
 /** So lange leuchtet die Randwand nach einem Abpraller, in Ticks. */
 export const WALL_FLASH_TICKS = 45;
 
-export type { Cause, Input, TankSetup, WorldObserver } from './worldTypen';
+export type { Cause, Input, TankBoni, TankSetup, WorldObserver } from './worldTypen';
 
 export class World {
   /** Beobachter, z. B. die Statistik. Wird nicht gespeichert und geht nicht in die Prüfsumme. */
@@ -99,7 +100,7 @@ export class World {
         )
       : null;
     const tanks = setups.map((s, i) =>
-      createTank(i, s.team, cols ? cols[i]! : s.col, terrain, s.hp),
+      createTank(i, s.team, cols ? cols[i]! : s.col, terrain, s.hp, s.boni),
     );
     // eigener Zufallsstrom für das Spiel, getrennt vom Gelände-Generator
     const w = new World(seed, terrain, tanks, new Rng((seed ^ 0x5bd1e995) >>> 0));
@@ -154,13 +155,19 @@ export class World {
    */
   hurt(t: Tank, damage: number, cause: Cause): void {
     if (t.hp <= 0 || damage <= 0 || t.schild) return; // Item Schild schluckt jeden Schaden
+    // Krit (4.4): nur Treffer eines fremden Panzers mit Krit-Chance; Wracks und Selbsttreffer nie
+    let krit = false;
+    if ('shooter' in cause && cause.shooter !== t.id) {
+      const schuetze = this.tank(cause.shooter);
+      if (schuetze) ({ damage, krit } = kritWurf(schuetze, damage, this.rng));
+    }
     // Punkte-Modus und Training: Der Treffer zählt, der Panzer verliert nichts
     const punkte = this.modus.art === 'punkte' || this.modus.art === 'training';
     const before = t.hp + t.armor;
     if (!punkte) takeDamage(t, damage);
     const loss = punkte ? damage : before - t.hp - t.armor;
     if (this.modus.art !== 'normal') schadenBuchen(this, t, loss, cause);
-    this.observer?.damage?.(cause, t, loss);
+    this.observer?.damage?.(cause, t, loss, krit);
   }
 
   /** Sind a und b Gegner? (Teams, im Juggernaut-Modus: einer von beiden ist der Juggernaut.) */

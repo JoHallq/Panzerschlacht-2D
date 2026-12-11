@@ -7,6 +7,8 @@
 import type { BotLevel } from '../bot/bot';
 import { LOBBY_TEXTE } from '../i18n/online';
 import { SEED_MAX } from '../sim/maps';
+import { pruefeTechtree } from '../sim/techtree';
+import type { TankBoni } from '../sim/world';
 import { MAX_TEAMS, type Einstellungen } from '../ui/einstellungen';
 import {
   MAX_PLAETZE,
@@ -42,12 +44,15 @@ export class LobbyHost implements LobbyQuelle {
     code: string,
     einstellungen: Einstellungen,
     name = gespeicherterName(),
+    techtree?: TankBoni,
   ) {
     const e = onlineEinstellungen(einstellungen);
     const plaetze: Platz[] = [
       { tankId: 0, team: 0, art: 'mensch', peer: transport.ich, name: hostAnzeigeName(name) },
       ...e.bots.map((b, i) => botPlatz(i + 1, b.team, b.stufe)),
     ];
+    const punkte = pruefeTechtree(techtree);
+    if (punkte) plaetze[0]!.techtree = punkte;
     this.zustand = { code, einstellungen: e, plaetze, bereit: [] };
     abgleichen(this.zustand);
     // der Transport fragt im Handschlag nach (die Version hat er schon geprüft)
@@ -196,6 +201,13 @@ export class LobbyHost implements LobbyQuelle {
       if (w.team !== undefined)
         platz.team = Math.min(MAX_TEAMS - 1, Math.max(0, Math.round(w.team)));
       if (w.name !== undefined) platz.name = bereinigeName(w.name) || platz.name;
+      if (w.techtree !== undefined) {
+        // Peer-to-Peer lässt sich das nicht absichern: der Host prüft nur das Höchstmaß
+        const punkte = pruefeTechtree(w.techtree);
+        if (punkte) platz.techtree = punkte;
+        else delete platz.techtree;
+        z.bereit = z.bereit.filter((b) => b !== von);
+      }
       this.geaendert();
     }
   }
@@ -207,6 +219,7 @@ export class LobbyHost implements LobbyQuelle {
     if (!platz) return;
     Object.assign(platz, { art: 'bot', stufe: 'mittel' as BotLevel });
     delete platz.peer;
+    delete platz.techtree;
     this.zustand.bereit = this.zustand.bereit.filter((b) => b !== peer);
     this.geaendert();
   }

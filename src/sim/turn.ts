@@ -25,6 +25,7 @@ import {
   starteJuggernaut,
   type SpielModus,
 } from './modus';
+import { zugBonus } from './techtree';
 import { objekteNeueRunde } from './objektePlatz';
 import type { Blast } from './projectile';
 import { feuereEingeloggte, planeGleichzeitig } from './gleichzeitig';
@@ -298,6 +299,7 @@ export class Match {
     for (const id of this.active) {
       this.hadTurn.add(id);
       refuel(this.world.tank(id)!);
+      zugBonus(this.world.tank(id)!, this.world.rng); // Chassis-Spezials (4.4)
       this.world.tank(id)!.schild = false; // Item Schild hält nur bis zum eigenen nächsten Zug
     }
   }

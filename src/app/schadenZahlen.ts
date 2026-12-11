@@ -9,6 +9,7 @@
  * Holt ein Panzer eine Kiste, erscheint ihr Inhalt genauso, als Text in Cyan (+Waffe, +Item, +Rüstung).
  */
 import { TEXTE } from '../i18n/de';
+import { TECHTREE_TEXTE } from '../i18n/techtree';
 import type { KistenInhalt } from '../sim/kisten';
 import { weapon } from '../sim/weapons';
 import type { Statistik } from './statistik';
@@ -28,6 +29,8 @@ export interface SchadenZahl {
   wert: number;
   /** Inhalt einer Kiste statt einer Schadenszahl. */
   text?: string;
+  /** Der Treffer war ein Krit (Tech-Tree): Text „KRIT n“, andere Farbe. */
+  krit?: boolean;
   /** Tick des Treffers. */
   start: number;
   /** Reihe 0 bis ZAHL_REIHEN - 1: die Zahl beginnt so viele Zeilen höher. */
@@ -39,8 +42,9 @@ export class SchadenZahlen {
 
   constructor(private readonly world: World) {}
 
-  damage(_cause: Cause, target: Tank, loss: number): void {
-    if (loss > 0) this.neu(target.id, loss);
+  damage(_cause: Cause, target: Tank, loss: number, krit = false): void {
+    if (loss > 0)
+      this.neu(target.id, loss, krit ? `${TECHTREE_TEXTE.krit} ${loss}` : undefined, krit);
   }
 
   /** Inhalt einer geholten Kiste, ein Teil pro Zeile. */
@@ -48,7 +52,7 @@ export class SchadenZahlen {
     for (const teil of inhalt) this.neu(tankId, 0, kistenText(teil));
   }
 
-  private neu(tankId: number, wert: number, text?: string): void {
+  private neu(tankId: number, wert: number, text?: string, krit = false): void {
     const tick = this.world.tick;
     const belegt = this.zahlen
       .filter((s) => s.tankId === tankId && tick - s.start < ZAHL_BELEGT)
@@ -56,7 +60,14 @@ export class SchadenZahlen {
     let reihe = 0;
     while (reihe < ZAHL_REIHEN && belegt.includes(reihe)) reihe++;
     if (reihe === ZAHL_REIHEN) reihe = belegt.length % ZAHL_REIHEN;
-    this.zahlen.push({ tankId, wert, start: tick, reihe, ...(text ? { text } : {}) });
+    this.zahlen.push({
+      tankId,
+      wert,
+      start: tick,
+      reihe,
+      ...(text ? { text } : {}),
+      ...(krit ? { krit } : {}),
+    });
   }
 
   /** Die Zahlen, die gerade zu sehen sind (alte werden dabei weggeräumt). */
@@ -79,9 +90,9 @@ export function beobachte(m: Match, statistik: Statistik): SchadenZahlen {
   const zahlen = new SchadenZahlen(m.world);
   m.world.observer = {
     shot: (id) => statistik.shot(id),
-    damage: (cause, target, loss) => {
+    damage: (cause, target, loss, krit) => {
       statistik.damage(cause, target, loss);
-      zahlen.damage(cause, target, loss);
+      zahlen.damage(cause, target, loss, krit);
     },
     kiste: (id, inhalt) => zahlen.kiste(id, inhalt),
   };
