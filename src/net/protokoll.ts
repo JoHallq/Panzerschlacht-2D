@@ -15,7 +15,7 @@ import type { Einstellungen } from '../ui/einstellungen';
 import type { EingabeReihe } from './lockstepDraht';
 
 /** Protokoll-Version; zusammen mit SAVE_VERSION muss sie beim Verbinden übereinstimmen (3.4). */
-export const PROTOKOLL = 3;
+export const PROTOKOLL = 4;
 export const NETZ_VERSION = `${PROTOKOLL}.${SAVE_VERSION}`;
 
 /** Ein Platz in Lobby und Match: Panzer-id, wer ihn spielt. */

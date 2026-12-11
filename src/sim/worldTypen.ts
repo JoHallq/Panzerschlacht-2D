@@ -46,7 +46,7 @@ export interface TankBoni {
  * Wer eine Explosion verursacht hat: ein Geschoss von shooter oder die Explosion des zerstörten
  * Panzers wreck. Nur für Beobachter (Statistik), geht nicht in die Prüfsumme.
  */
-export type Cause = { shooter: number } | { wreck: number };
+export type Cause = { shooter: number; weapon?: number } | { wreck: number };
 
 /** Beobachtet, was in der Welt passiert. Nur für die Anzeige, nicht Teil des Zustands. */
 export interface WorldObserver {

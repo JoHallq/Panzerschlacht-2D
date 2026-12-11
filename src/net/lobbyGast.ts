@@ -2,7 +2,8 @@
  * Lobby-Gast (3.2): hält den Zustand vom Host und schickt Wünsche (`lobbyWunsch`). Den Handschlag
  * (hallo mit Version und Name) macht der Transport.
  */
-import { ladeProfil, type Aussehen } from '../profil/profil';
+import { aktuellesProfil } from '../profil/aktuell';
+import type { Aussehen } from '../profil/profil';
 import { istStandardAussehen } from '../render/aussehen';
 import { Meldungen, type LobbyQuelle } from './lobbyGemeinsam';
 import type { AbbruchGrund, LobbyZustand, Platz, StartDaten } from './protokoll';
@@ -30,7 +31,7 @@ export class LobbyGast implements LobbyQuelle {
   constructor(
     private readonly transport: Transport,
     techtree?: TankBoni,
-    private readonly aussehen: Aussehen = ladeProfil().aussehen,
+    private readonly aussehen: Aussehen = aktuellesProfil().aussehen,
   ) {
     this.techtree = pruefeTechtree(techtree);
     this.abmelden.push(

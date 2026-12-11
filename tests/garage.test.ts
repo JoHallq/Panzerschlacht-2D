@@ -3,7 +3,8 @@ import { GARAGE_TEXTE } from '../src/i18n/garage';
 import { LobbyGast, LobbyHost, baueMatch } from '../src/net/lobby';
 import { loopbackGast, loopbackHost } from '../src/net/loopbackHandschlag';
 import { LoopbackHub } from '../src/net/transport';
-import { ladeProfil } from '../src/profil/profil';
+import { setzeProfil } from '../src/profil/aktuell';
+import { ladeProfil, neuesProfil } from '../src/profil/profil';
 import {
   AUSSEHEN_ANZAHL,
   RUMPF_FARBEN,
@@ -27,6 +28,9 @@ function speicher(): Map<string, string> {
     getItem: (k: string) => m.get(k) ?? null,
     setItem: (k: string, v: string) => void m.set(k, v),
   });
+  // das gemeinsame Profil der App neu beginnen (sonst bleibt es von einem anderen Test)
+  setzeProfil(neuesProfil());
+  m.clear();
   return m;
 }
 

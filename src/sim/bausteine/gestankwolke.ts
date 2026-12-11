@@ -34,7 +34,10 @@ export const gestankwolke: Baustein = {
     if (e.age % takt === takt - 1) {
       for (const t of welt.tanks) {
         if (t.hp > 0 && distanceToTank(t, e.x, e.y) < st['gestankwolke.radius']!) {
-          welt.hurt(t, st['gestankwolke.schaden']! * e.boost, { shooter: e.owner });
+          welt.hurt(t, st['gestankwolke.schaden']! * e.boost, {
+            shooter: e.owner,
+            weapon: e.weapon,
+          });
         }
       }
     }

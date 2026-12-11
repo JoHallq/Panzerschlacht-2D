@@ -286,12 +286,14 @@ footer{border-top:1px solid var(--line)}
    <p>Faustregel: etwa 5 bis 10 gute Treffer bis Stufe II, 20 bis 25 bis Stufe III, 30 bis 40 bis Stufe IV. Schwache Waffen brauchen deutlich weniger, starke Endgame-Waffen deutlich mehr.</p>
    <h3 style="margin-top:18px">Panzer-Level</h3>
    <p>Der erste Aufstieg kostet 100 XP, alle 3 Level kommen 100 XP dazu. Jedes Level gibt 1 Prestige-Punkt für den Tech-Tree. Für alle 75 Punkte braucht man 97.500 XP.</p>
+   <p><b>Umgesetzt (11.12., Etappe 4 Welle 1):</b> Man startet auf Level 1 bei 0 XP; Prestige-Punkte sind die Zahl der Aufstiege, bei 97.500 XP also 75 (Level 76), danach steigt das Level weiter, die Punkte nicht. Verbucht wird beim Ergebnis, nur für den eigenen Panzer, auch online (Abbruch gibt nichts). Münzen werden durch Ausschließen nicht gekürzt; Schaden durch ein Wrack zählt für Panzer-XP und Münzen, nicht für Waffen-XP. Das Profil liegt im Browser und lässt sich unter PROFIL als Code kopieren und auf einem anderen Gerät einfügen (Import nur nach Rückfrage).</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Von Level</th><th>XP bis zum nächsten</th><th>XP insgesamt</th></tr></thead><tbody><tr><td>1</td><td>100</td><td>100</td></tr><tr><td>3</td><td>100</td><td>300</td></tr><tr><td>4</td><td>200</td><td>500</td></tr><tr><td>6</td><td>200</td><td>900</td></tr><tr><td>7</td><td>300</td><td>1.200</td></tr><tr><td>10</td><td>400</td><td>2.200</td></tr><tr><td>25</td><td>900</td><td>11.700</td></tr><tr><td>50</td><td>1700</td><td>44.200</td></tr><tr><td>75</td><td>2500</td><td>97.500</td></tr></tbody></table></div>
    <p class="note" style="margin-top:8px">Für später: weitere Waffen, die man über Panzer-Level freischaltet, darunter Endgame-Waffen.</p>
   </div>
   <div>
    <h3>Tech-Tree: 75 Prestige-Punkte</h3>
    <p>Jeder Ast ist eine Kette: Knoten 0/6, Spezial 1, Knoten 0/6, Spezial 2, Knoten 0/6, Spezial 3. Den nächsten Knoten kann man erst kaufen, wenn der davor voll ist. Pro Ast 18 Punkte in Knoten plus 7 für die Spezials, also 25; drei Äste ergeben die 75 Punkte. Im Game Creator und in der Lobby abschaltbar.</p>
+   <p><b>Umgesetzt (11.12.):</b> Bildschirm TECH-TREE, ein Klick auf einen Ast setzt einen Punkt, Zurücksetzen ist kostenlos. Spezials wirken erst mit vollen Kosten. Rüstung, Steigung und Krit-Chance wachsen linear mit den 18 Knotenpunkten eines Asts; jeder erreichte Chassis-Spezial würfelt pro eigenem Zug seine 5 %; beim Treibstoff zählt der höchste Spezial. Krit nur bei Treffern durch Geschosse, nicht durch Wracks oder an sich selbst, angezeigt als „KRIT n“. Bots, Training und das schnelle Match vom Startbildschirm haben keine Boni; online gelten die Punkte jedes Spielers, der Host prüft das Höchstmaß.</p>
    <div class="scroll"><table class="stack"><thead><tr><th>Ast</th><th>Knoten (18 Punkte)</th><th>Spezial 1 (2)</th><th>Spezial 2 (2)</th><th>Spezial 3 (3)</th></tr></thead><tbody>
     <tr><td><b>Chassis</b></td><td>Schild-Leiste zum Matchstart, voll ausgebaut 40 % der Lebenspunkte</td><td>5 % Chance pro Zug: +5 Schild</td><td>5 % Chance pro Zug: +5 HP</td><td>5 % Chance pro Zug: +5 HP und +5 Schild</td></tr>
     <tr><td><b>Ketten</b></td><td>Steigung: ohne Punkte etwa 40°, voll etwa 80°, linear dazwischen</td><td>+10 % Treibstoff</td><td>+20 % Treibstoff</td><td>+30 % Treibstoff</td></tr>
@@ -395,7 +397,7 @@ const cmp=[
  ['Items (Schild, Teleport, Leuchtspur, EMP, Überladung)','miss','Einmal pro Match nutzbare Hilfen','Eigene Items: Schild (bis zum nächsten eigenen Zug unverwundbar), Sprung, Reparatur, Radar'],
  ['Erforschung, XP, Münzen','half','Level und Freischalten durch Spielen','Panzer-XP, Waffen-XP und Münzen getrennt; Stufen per Münzen oder Waffen-XP; kein Echtgeld'],
  ['Tech-Tree','miss','Skillpunkte durch Level-Aufstiege, mehrere Bäume (Panzerung, Ketten, Glück)','1 Prestige-Punkt pro Level, 75 insgesamt. Äste Chassis, Ketten, Waffe; siehe Fortschritt. Abschaltbar für faire Matches'],
- ['Panzer anpassen','miss','Panzer-Designs','Garage: Farben, Rumpf, Rohr, Spur'],
+ ['Panzer anpassen','miss','Panzer-Designs','Garage: Farbe (8), Rumpf (4), Rohr (4), Kettenspur (4); nur Anzeige, die Teamfarbe bleibt an Name, Leiste, Kettenstreifen und Rohrspitze sichtbar'],
  ['Multiplayer','ok','Online-Lobbys, aber Cheater ein bekanntes Problem','Peer-to-Peer, alle rechnen nach und vergleichen, siehe Multiplayer'],
  ['Sound, Musik, Effekte','miss','Ja','Ab Phase 4'],
  ['Tutorial','miss','Kurze Einführung','Erste Karriere-Mission ist das Tutorial'],

@@ -71,7 +71,7 @@ export const pendeln: Baustein = {
       const key = `pendeln.k${tank.id}`;
       const innen = distanceToTank(tank, e.x, e.y) < st['pendeln.radius']!;
       if (innen && !st[key]) {
-        welt.hurt(tank, st['pendeln.schaden']! * e.boost, { shooter: e.owner });
+        welt.hurt(tank, st['pendeln.schaden']! * e.boost, { shooter: e.owner, weapon: e.weapon });
       }
       if (innen) st[key] = 1;
       else if (st[key]) st[key] = 0;

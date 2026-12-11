@@ -46,7 +46,7 @@ export const funken: Baustein = {
       },
       e.x + dx,
       e.y + dy,
-      { shooter: e.owner },
+      { shooter: e.owner, weapon: e.weapon },
     );
     e.st['funken.rest']!--;
     return e.st['funken.rest']! > 0;

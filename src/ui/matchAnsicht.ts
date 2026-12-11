@@ -39,6 +39,7 @@ import { TerrainLayer } from '../render/terrainLayer';
 import type { App } from './app';
 import { zeichneErgebnisBild, teamName } from './ergebnisAnsicht';
 import { LAYOUTS } from './layouts';
+import { profilKopf } from './profilScreen';
 import { punkteZeilen } from './spieler';
 
 export { LAYOUTS };
@@ -63,7 +64,10 @@ export class MatchAnsicht {
     this.szene(c, app, fokus, fokusAnsicht);
     switch (app.bildschirm) {
       case 'home':
-        zeichneHome(c, LAYOUTS.home, app.stufe, app.hover);
+        zeichneHome(c, LAYOUTS.home, app.stufe, app.hover, profilKopf());
+        break;
+      case 'profil':
+        app.profilScreen?.zeichne(c, app.hover);
         break;
       case 'creator':
         app.creator?.zeichne(c, app.hover);

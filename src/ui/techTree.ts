@@ -3,7 +3,7 @@
  * Layout stehen in render/techTree.ts. Jede Änderung wird sofort im Profil gespeichert.
  */
 import { speichereProfil, type Profil } from '../profil/profil';
-import { verfuegbarePunkte } from '../profil/techtreePunkte';
+import { prestigePunkte } from '../profil/level';
 import { AESTE, techTreeKnoepfe, techTreeLayout, zeichneTechTree } from '../render/techTree';
 import type { Knopf } from '../render/menu';
 import { AST_MAX } from '../sim/techtree';
@@ -20,7 +20,8 @@ export class TechTreeScreen {
   }
 
   verfuegbar(): number {
-    return verfuegbarePunkte(this.profil);
+    const t = this.profil.techtree;
+    return Math.max(0, prestigePunkte(this.profil) - (t.chassis + t.ketten + t.waffe));
   }
 
   klick(id: string): TechTreeAktion {

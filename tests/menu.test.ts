@@ -49,6 +49,7 @@ describe('Menü-Knöpfe', () => {
   it('Home: Spielen, Eigenes Match und eine Taste je Bot-Stufe, im Bild und ohne Überlappung', () => {
     const k = homeKnoepfe(HOME);
     expect(k.map((x) => x.id)).toEqual([
+      'profil',
       'spielen',
       'eigenes',
       'online',

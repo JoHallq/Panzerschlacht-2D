@@ -6,7 +6,8 @@
  */
 import type { BotLevel } from '../bot/bot';
 import { LOBBY_TEXTE } from '../i18n/online';
-import { ladeProfil, type Aussehen } from '../profil/profil';
+import { aktuellesProfil } from '../profil/aktuell';
+import type { Aussehen } from '../profil/profil';
 import { bereinigeAussehen, istStandardAussehen } from '../render/aussehen';
 import { SEED_MAX } from '../sim/maps';
 import { pruefeTechtree } from '../sim/techtree';
@@ -47,7 +48,7 @@ export class LobbyHost implements LobbyQuelle {
     einstellungen: Einstellungen,
     name = gespeicherterName(),
     techtree?: TankBoni,
-    aussehen: Aussehen = ladeProfil().aussehen,
+    aussehen: Aussehen = aktuellesProfil().aussehen,
   ) {
     const e = onlineEinstellungen(einstellungen);
     const plaetze: Platz[] = [

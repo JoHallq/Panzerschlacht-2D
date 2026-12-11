@@ -47,7 +47,7 @@ export const schlange: Baustein = {
       },
       e.x,
       e.y,
-      { shooter: e.owner },
+      { shooter: e.owner, weapon: e.weapon },
     );
     st['schlange.n']!--;
     if (st['schlange.n']! <= 0) return false;

@@ -21,7 +21,9 @@ import { Match } from '../src/sim/turn';
 import { World, type Input, type TankBoni } from '../src/sim/world';
 import { neuesProfil } from '../src/profil/profil';
 import { TechTreeScreen } from '../src/ui/techTree';
-import { verdientePunkte } from '../src/profil/techtreePunkte';
+import { prestigePunkte } from '../src/profil/level';
+
+const verdientePunkte = (xp: number): number => prestigePunkte({ ...neuesProfil(), xp });
 import { matchAus, standardEinstellungen } from '../src/ui/einstellungen';
 
 const VOLL: TankBoni = { chassis: AST_MAX, ketten: AST_MAX, waffe: AST_MAX };

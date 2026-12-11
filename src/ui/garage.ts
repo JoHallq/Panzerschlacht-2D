@@ -5,7 +5,8 @@
 import { AUSSEHEN_FELDER, bereinigeAussehen, schalteAussehen } from '../render/aussehen';
 import { garageLayout, zeichneGarage } from '../render/garage';
 import type { Knopf } from '../render/menu';
-import { ladeProfil, speichereProfil, type Aussehen } from '../profil/profil';
+import { aktuellesProfil, sichereProfil } from '../profil/aktuell';
+import type { Aussehen } from '../profil/profil';
 
 export type GarageAktion = 'zurueck' | null;
 
@@ -14,7 +15,7 @@ export class Garage {
   /** Gewählte Zeile (Index in AUSSEHEN_FELDER). */
   auswahl = 0;
 
-  constructor(aussehen: Aussehen = ladeProfil().aussehen) {
+  constructor(aussehen: Aussehen = aktuellesProfil().aussehen) {
     this.aussehen = bereinigeAussehen(aussehen);
   }
 
@@ -28,10 +29,9 @@ export class Garage {
     if (!feld) return;
     this.auswahl = zeile;
     this.aussehen = schalteAussehen(this.aussehen, feld, dir);
-    // nur das Aussehen schreiben; der Rest des Profils kommt frisch aus dem Speicher
-    const p = ladeProfil();
-    p.aussehen = { ...this.aussehen };
-    speichereProfil(p);
+    // ins gemeinsame Profil der App (sonst überschreibt das Verbuchen nach dem Match die Wahl)
+    aktuellesProfil().aussehen = { ...this.aussehen };
+    sichereProfil();
   }
 
   klick(id: string): GarageAktion {

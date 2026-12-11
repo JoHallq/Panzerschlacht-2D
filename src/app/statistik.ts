@@ -28,6 +28,10 @@ export class Statistik implements WorldObserver {
   /** Wer einen Panzer zuletzt getroffen hat (für die Explosion des Wracks). */
   private letzterTreffer = new Map<number, number>();
   private ausgeschiedene = 0;
+  /** Schaden an Gegnern je Panzer und Waffen-id (für Waffen-XP, 4.2). */
+  readonly waffenSchaden = new Map<number, Map<number, number>>();
+  /** Runden, in denen ein Panzer Schaden gemacht hat (für Münzen, 4.2). */
+  readonly schadensRunden = new Map<number, Set<number>>();
 
   constructor(private readonly match: Match) {
     for (const t of match.world.tanks) {
@@ -68,10 +72,22 @@ export class Statistik implements WorldObserver {
     if (!schuetze || !this.match.world.feinde(schuetze, target)) return;
     const s = this.von(schuetze.id);
     s.ausgeteilt += loss;
+    this.fortschritt(schuetze.id, cause, loss);
     if ('shooter' in cause && this.getroffen.get(schuetze.id) === false) {
       s.treffer++;
       this.getroffen.set(schuetze.id, true);
     }
+  }
+
+  private fortschritt(id: number, cause: Cause, loss: number): void {
+    if (loss <= 0) return;
+    const runden = this.schadensRunden.get(id) ?? new Set<number>();
+    runden.add(this.match.round);
+    this.schadensRunden.set(id, runden);
+    if (!('weapon' in cause) || cause.weapon === undefined) return;
+    const waffen = this.waffenSchaden.get(id) ?? new Map<number, number>();
+    waffen.set(cause.weapon, (waffen.get(cause.weapon) ?? 0) + loss);
+    this.waffenSchaden.set(id, waffen);
   }
 
   /**

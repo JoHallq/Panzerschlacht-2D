@@ -394,3 +394,27 @@ Zwei Sonnet-Agents parallel (A Zusammenbau, B Lobby-Fehler und Härtetest), zusa
 - Schussbahn: nur die eigene, grau (`SPUR_FARBE`) ohne Leuchten.
 - Schwerkraft 203 → 254 (Bögen 20 % kleiner, Tempo gleich). PROTOKOLL 3, SAVE_VERSION 8.
 - Kisten: KISTE_CHANCE 33, KISTEN_MAX 2. Arten `boden` (fällt ab y 20 bis 80 ins Bild) und `schwebe` (hängt fest bei y 160 bis 380, mindestens 110 über dem Boden, Propeller in render/kisten.ts). Durchflug: `stepProjectile(…, durch)` sammelt die ids, `World.step` ruft `kisteDurchflogen`; die Bot-Bewertung zählt sie ohne die Welt zu ändern. Fallschirm entfallen.
+
+## Etappe 4, Welle 1 (11.12.)
+
+Drei Sonnet-Agents parallel (A Profil und Fortschritt, B Tech-Tree, C Garage), zusammengeführt vom Hauptagenten. Beim Zusammenführen: alle Profilzugriffe auf das eine gemeinsame Profil (`src/profil/aktuell.ts`) umgestellt, sonst hätte das Verbuchen nach dem Match Garage und Tech-Tree überschrieben; `verfuegbarePunkte` von B durch As `prestigePunkte` ersetzt; PROTOKOLL 4.
+
+### A Profil und Fortschritt (4.1, 4.2)
+- Level-Kurve in `src/profil/level.ts`: Aufstieg von Level L kostet `100 × (⌊(L−1)/3⌋+1)` XP, Level 1 bei 0 XP, `prestigePunkte(profil)` = Aufstiege, höchstens 75 (Level 76 bei 97.500 XP). Getestet gegen die Tabelle im Dokument.
+- Profil-Code in `src/profil/code.ts` (`PS1-` + Base64url des JSON + FNV-Prüfsumme Base36). Gemeinsames Profil in `src/profil/aktuell.ts` (`aktuellesProfil`, `setzeProfil`, `sichereProfil`): nie `ladeProfil()` direkt benutzen. `ProfilScreen` (ui/profilScreen.ts, render/profilBild.ts): Kopieren und Einfügen (Zwischenablage, Rückfall Anzeige/prompt, Strg+V), Import nur nach Rückfrage und gültigem Code.
+- `Cause` hat das optionale Feld `weapon` (nur für Beobachter, alle Bausteine setzen es). `Statistik` merkt Waffenschaden und Runden mit Schaden; `src/app/fortschritt.ts` (`berechneFortschritt`, `verbuche`) rechnet Panzer-XP (= ausgeteilt), Waffen-XP (Schaden je Waffe, Wracks ohne), Münzen (1 je Runde mit Schaden, nicht gekürzt), Multiplikator 100 − 3 je ausgeschlossene Waffe (≥ 50), Training 0. Verbucht einmal beim Wechsel zum Ergebnis, nur für den eigenen Panzer, auch online; Abbruch gibt nichts.
+- Anzeige: Home oben links Level mit XP-Leiste und Münzen (render/profilAnzeige.ts), Ergebnis-Streifen mit +XP, +Münzen, Waffen-XP und LEVEL UP.
+- Name: `src/net/name.ts` liest/schreibt den Profilnamen, alter Schlüssel als Rückfall, `uebernehmeAltenNamen()` in main.ts.
+- `tools/screenshot.mjs`: Schritt `speicherSetzen`.
+
+### B Tech-Tree (4.4)
+- `src/sim/techtree.ts`: Ast-Stand p (0 bis 25): Knoten min(p,6), clamp(p−8,0,6), clamp(p−16,0,6); Spezials ab p ≥ 8, 16, 25. K = Knotenpunkte (0 bis 18). Chassis: Start-Rüstung floor(maxHp · floor(40K/18) / 100), maxArmor mit Boni 40 % der maxHp; Spezials je eigener 5-%-Wurf pro eigenem Zug (`zugBonus` in `beginTurn`): +5 Rüstung, +5 Leben, beides. Ketten: maxClimb 400 + floor(400K/18) (40° bis 80°), fuelMax × (100 + höchster Spezial 10/20/30) %. Waffe: Krit-Chance 2 + K %, Krit-Faktor 150 + 10/15/25 %. Krit in `World.hurt` (`kritWurf`), nur Geschosse, nicht Wracks, Selbsttreffer oder Item Schild; ohne Boni kein Zufall.
+- `TankSetup.boni`, neue Tank-Felder `fuelMax`, `critChance`, `critFaktor`, `chassisSpezial` (Prüfsumme, Speicherstand SAVE_VERSION 9, 8 ladbar). `WorldObserver.damage(…, krit)`, Schadenszahl „KRIT n“ in Pink.
+- Einstellung `techtree` (Standard an), nie im Training, Bots ohne Boni, schnelles Match vom Home ohne Boni. Online: `Platz.techtree`, Gast meldet per `lobbyWunsch`, Host prüft (0 bis 25, Summe ≤ 75).
+- Bildschirm TECH-TREE (ui/techTree.ts, render/techTree.ts, Taste T): Klick auf einen Ast vergibt einen Punkt, ZURÜCKSETZEN kostenlos.
+
+### C Garage (4.5)
+- `render/aussehen.ts` (Farben, `bereinigeAussehen`, `schalteAussehen`, `botAussehen`, `istStandardAussehen`), `render/panzerFormen.ts` (Rümpfe, Rohre), `render/tank.ts` zeichnet nach `PanzerAnsicht.aussehen`. Varianten: Farbe 8 (TEAMFARBE, OLIV, SAND, STAHL, ORANGE, VIOLETT, GRÜN, ANTHRAZIT), Rumpf 4 (STANDARD, KEIL, KASTEN, JÄGER), Rohr 4 (STANDARD, KURZ, LANG MIT BREMSE, DOPPEL), Spur 4 (KEINE, STRICHE, PUNKTE, ZICKZACK). Index 0 = alter Look.
+- Teamfarbe bleibt in Lebensleiste, Name, Sprechblase, Punktetafel, Kettenstreifen und Rohrspitze. Bots: Teamfarbe, Form nach id.
+- `render/kettenspur.ts`: Marken alle 5 px aus den gezeichneten Positionen, 3,5 s sichtbar, höchstens 240.
+- Bildschirm GARAGE (ui/garage.ts, render/garage.ts, Taste G). Online: `Platz.aussehen`, `lobbyWunsch.aussehen`, `baueMatch.aussehen`; nur Anzeige, nicht in der Prüfsumme. Nebenbei: `Spieler.ansicht` färbte online Panzer 0 als „du“ (behoben).

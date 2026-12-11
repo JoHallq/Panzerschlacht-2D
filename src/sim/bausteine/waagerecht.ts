@@ -87,7 +87,7 @@ export const waagerecht: Baustein = {
         },
         x,
         e.y,
-        { shooter: e.owner },
+        { shooter: e.owner, weapon: e.weapon },
       );
     }
     return k < st['waagerecht.n']!;

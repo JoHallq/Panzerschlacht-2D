@@ -49,7 +49,7 @@ export const kreis: Baustein = {
       },
       e.x + mulCos(st['kreis.abstand']!, winkel),
       e.y - mulSin(st['kreis.abstand']!, winkel),
-      { shooter: e.owner },
+      { shooter: e.owner, weapon: e.weapon },
     );
     return i + 1 < n;
   },

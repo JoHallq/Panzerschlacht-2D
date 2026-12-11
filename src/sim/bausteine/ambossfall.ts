@@ -55,7 +55,7 @@ export const ambossfall: Baustein = {
           },
           e.x,
           y,
-          { shooter: e.owner },
+          { shooter: e.owner, weapon: e.weapon },
         );
         return false;
       }

@@ -288,7 +288,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 - Neue Waffen zum Kaufen kommen erst mit den Waffen-Ideen des Nutzers.
 
 **Wellen** (je 2 bis 3 Sonnet-Subagents):
-- Welle 1, parallel:
+- Welle 1 ✅ (11.12.), parallel (Umsetzung: docs/umgesetzt.md, „Etappe 4, Welle 1“):
   - A **Profil und Fortschritt** (4.1, 4.2): Speichern, Export/Import als Code, Panzer-XP, Waffen-XP, Münzen, Level-Kurve, Prestige-Punkte, Anzeige auf Home und im Ergebnis (mit Aufstieg).
   - B **Tech-Tree** (4.4): Boni in der Simulation (pro Panzer in den Startdaten, auch online), Schalter im Game Creator und in der Lobby, Bildschirm zum Verteilen der Punkte.
   - C **Garage** (4.5): Varianten zeichnen, Garage-Bildschirm mit Vorschau, Aussehen im Profil und online in den Plätzen.
