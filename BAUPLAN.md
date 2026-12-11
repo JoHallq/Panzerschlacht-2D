@@ -267,7 +267,7 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 - Welle 2 ✅ (10.12.), parallel (Umsetzung: docs/umgesetzt.md, „Etappe 3, Welle 2“; zwei echte Browser über PeerJS liefen bis ins gemeinsame Match):
   - A **Zusammenbau**: PeerJS-Fabrik, Lockstep im Spielablauf (Home bis Ergebnis), Bots nur beim Host, Wiedereinstieg über Spielstand und Eingabe-Log vom Host, Hinweise für Warten und Abbruch, Aufgeben online. Teilt `app.ts`, `eingabe.ts`, `matchAnsicht.ts`, `lockstep.ts` auf.
   - B **Lobby-Fehler und Härtetest**: teilt `lobby.ts` auf, doppeltes Hallo weg, Host lehnt bei „voll“ oder „läuft“ ab, ein einziger Code-Erzeuger, Namensfeld, Dauertest Lobby → Match → Lockstep über den Fake mit Verzögerung und 3 Teilnehmern, Skript für zwei echte Browser in `tools/`.
-- Danach: Abnahme mit dem Nutzer an zwei Geräten. Punkt 7 (Lobby-Liste, TURN) erst nach Rückfrage, er braucht ein Konto beim Anbieter.
+- Abnahme am 11.12. an PC und Tablet: läuft (nach TURN über ExpressTURN, Bündeln der Eingaben, Bot-Zeitbudget). Offen: Wiedereinstieg nach WLAN-Abbruch am echten Gerät noch nicht ausdrücklich getestet; Punkt 7 (Lobby-Liste mit eigenem Vermittler) erst nach Rückfrage.
 
 ## 6. Etappe 4: Karriere und Fortschritt
 
@@ -278,6 +278,22 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
 5. Garage: Farbe, Rumpf, Rohr, Spur.
 6. Karriere-Weltkarte mit Gebieten und Boss-Panzern. Die erste Mission ist das Tutorial.
 7. Trickshot-Bonus-XP.
+
+**Annahmen** (vom Hauptagenten am 11.12. festgelegt, der Nutzer kann sie ändern):
+- Ein Profil pro Browser (`src/profil/profil.ts`, vorbereitet). Online zählt jeder seine XP und Münzen selbst; Peer-to-Peer lässt sich das nicht absichern (steht so im Dokument).
+- Stufe I jeder Familie hat man von Anfang an. Höhere Stufen schaltet man frei: automatisch mit Waffen-XP der Familie (Stufe II 250, III 800, IV 1500 XP, mal Stärke-Faktor der Familie) oder vorher mit Münzen (II 100, III 200, IV 300). „Eigener Pool“ zieht nur Freigeschaltetes und nicht Ausgeschlossenes, „Ganzer Pool“ alles.
+- Ausschließen kostet XP: je ausgeschlossene Waffe −3 % auf Panzer- und Waffen-XP, höchstens −50 %.
+- Tech-Tree-Boni gelten in allen Matches außer Training, im Game Creator und in der Lobby abschaltbar. Bots haben keine Boni.
+- Garage: Farbe, Rumpf, Rohr und „Spur“ = Kettenspur am Boden beim Fahren, je ein paar Varianten. Online sehen alle das Aussehen der anderen.
+- Neue Waffen zum Kaufen kommen erst mit den Waffen-Ideen des Nutzers.
+
+**Wellen** (je 2 bis 3 Sonnet-Subagents):
+- Welle 1, parallel:
+  - A **Profil und Fortschritt** (4.1, 4.2): Speichern, Export/Import als Code, Panzer-XP, Waffen-XP, Münzen, Level-Kurve, Prestige-Punkte, Anzeige auf Home und im Ergebnis (mit Aufstieg).
+  - B **Tech-Tree** (4.4): Boni in der Simulation (pro Panzer in den Startdaten, auch online), Schalter im Game Creator und in der Lobby, Bildschirm zum Verteilen der Punkte.
+  - C **Garage** (4.5): Varianten zeichnen, Garage-Bildschirm mit Vorschau, Aussehen im Profil und online in den Plätzen.
+- Welle 2: A **Forschung und Waffen-Tab** (4.3, eigener Pool pro Panzer, auch online), B **Trickshots** (4.7), C **Karriere, Teil 1** (4.6: Weltkarte, Gebiete, Missionen mit Sternen, Tutorial).
+- Welle 3: Boss-Panzer mit Sonderregeln, Feinschliff der Karriere, Abnahme.
 
 ## 7. Etappe 5: Feinschliff
 
