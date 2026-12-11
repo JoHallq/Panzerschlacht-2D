@@ -4,6 +4,7 @@
  * der Liste. Im Alle-gegen-alle bekommt jeder Panzer ein eigenes Team (Bot i: Team i).
  * Die Einstellungen werden im Browser gemerkt.
  */
+import { KEINE_BONI } from '../sim/techtree';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
 import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
@@ -240,7 +241,8 @@ export function matchAusTeams(
     (s, i) => ({
       ...s,
       hp: LEBEN_BASIS * e.leben,
-      ...(mitBoni && boni[i] ? { boni: boni[i] } : {}),
+      // jeder Panzer bekommt Boni, wer keine Punkte hat (Bots, Schalter aus) die Grundwerte mit 2 % Krit
+      boni: (mitBoni && boni[i]) || KEINE_BONI,
     }),
   );
   return Match.create(wahl.seed, setups, {

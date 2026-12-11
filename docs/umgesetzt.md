@@ -410,7 +410,7 @@ Drei Sonnet-Agents parallel (A Profil und Fortschritt, B Tech-Tree, C Garage), z
 ### B Tech-Tree (4.4)
 - `src/sim/techtree.ts`: Ast-Stand p (0 bis 25): Knoten min(p,6), clamp(p−8,0,6), clamp(p−16,0,6); Spezials ab p ≥ 8, 16, 25. K = Knotenpunkte (0 bis 18). Chassis: Start-Rüstung floor(maxHp · floor(40K/18) / 100), maxArmor mit Boni 40 % der maxHp; Spezials je eigener 5-%-Wurf pro eigenem Zug (`zugBonus` in `beginTurn`): +5 Rüstung, +5 Leben, beides. Ketten: maxClimb 400 + floor(400K/18) (40° bis 80°), fuelMax × (100 + höchster Spezial 10/20/30) %. Waffe: Krit-Chance 2 + K %, Krit-Faktor 150 + 10/15/25 %. Krit in `World.hurt` (`kritWurf`), nur Geschosse, nicht Wracks, Selbsttreffer oder Item Schild; ohne Boni kein Zufall.
 - `TankSetup.boni`, neue Tank-Felder `fuelMax`, `critChance`, `critFaktor`, `chassisSpezial` (Prüfsumme, Speicherstand SAVE_VERSION 9, 8 ladbar). `WorldObserver.damage(…, krit)`, Schadenszahl „KRIT n“ in Pink.
-- Einstellung `techtree` (Standard an), nie im Training, Bots ohne Boni, schnelles Match vom Home ohne Boni. Online: `Platz.techtree`, Gast meldet per `lobbyWunsch`, Host prüft (0 bis 25, Summe ≤ 75).
+- Einstellung `techtree` (Standard an), nie im Training, Bots ohne Punkte. Nachtrag (Entscheidung des Nutzers): Jeder Panzer bekommt Boni, ohne Punkte `KEINE_BONI` (sim/techtree.ts) = Grundwerte mit 2 % Krit ×1,5, auch bei Schalter aus und im Training; das schnelle Match vom Home nutzt die Profilpunkte. Online: `Platz.techtree`, Gast meldet per `lobbyWunsch`, Host prüft (0 bis 25, Summe ≤ 75).
 - Bildschirm TECH-TREE (ui/techTree.ts, render/techTree.ts, Taste T): Klick auf einen Ast vergibt einen Punkt, ZURÜCKSETZEN kostenlos.
 
 ### C Garage (4.5)

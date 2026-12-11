@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panzerschlacht 2D Grafikstil</title>
+<meta name="claude:search" content="Stilvergleich für ein 2D-Panzer-Artilleriespiel: dieselbe Spielszene mit zwei Panzern, Flugbahn, x2-Feld, lila Bumpern und Kiste in vier rauen Grafikstilen. Handskizze mit Schraffur, Schablone und Rost, Scherenschnitt aus Papier, grobe Pixel. Man wählt einen Stil und kopiert die Antwort.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Patrick+Hand&family=Rubik+Dirt&family=Silkscreen&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  Werkstatt-Mappe: vier Probedrucke nebeneinander, Entscheidung per Antippen
+   IDEA   Musterbogen einer Druckerei: dieselbe Szene, vier Verfahren
+   PICTURE die vier Szenen selbst, groß, jede mit eigenem Material
+   COLOUR neutraler Werkstatt-Grund, die Szenen tragen die Farbe
+   TYPE   Rubik für die Seite, jede Szene mit eigener Schrift
+   LAYOUT 2 x 2 Raster am Laptop, eine Spalte am Handy, Notizfeld darunter */
+:root{color-scheme:light dark;--bg:light-dark(#f1eee8,#161513);--ink:light-dark(#1c1a17,#efebe4);--mute:light-dark(#6a645b,#aaa398);--card:light-dark(#ffffff,#211f1c);--line:light-dark(#dcd6cc,#38342f);--sel:#7b3fd0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.6vw,48px)/1.05 Rubik,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{max-width:66ch;margin:0;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.card.on{border-color:var(--sel);box-shadow:0 0 0 3px color-mix(in srgb,var(--sel) 35%,transparent)}
+.scene{position:relative;aspect-ratio:600/340;background:#000}
+.scene svg,.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene canvas{image-rendering:pixelated}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{margin:0;font-size:24px;line-height:1.1}
+.body p{margin:0;color:var(--mute)}
+.body ul{margin:0;padding-left:18px}
+.body li{margin:2px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:auto;padding-top:8px}
+button{font:500 16px Rubik,sans-serif;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:4px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+button[aria-pressed=true]{background:var(--sel);border-color:var(--sel);color:#fff}
+.notes{margin-top:22px;display:grid;gap:10px;max-width:760px}
+label{font-weight:700}
+textarea{font:16px/1.5 Rubik,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:4px;padding:10px 12px;min-height:96px;resize:vertical;width:100%}
+.small{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+ <h1>Panzerschlacht 2D: Grafikstil</h1>
+ <p class="lead">Rauer, nicht ganz perfekt, mit Charakter. Viermal dieselbe Spielszene, jeweils in einem anderen Verfahren gezeichnet. Tipp an, was dir am besten gefällt. Mischen geht auch, schreib das einfach unten dazu.</p>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+ <div class="grid" id="grid"></div>
+ <div class="notes">
+  <label for="note">Was soll gemischt oder anders werden?</label>
+  <textarea id="note" placeholder="Zum Beispiel: Panzer wie bei Schablone, Gelände wie beim Scherenschnitt"></textarea>
+  <div class="row" style="padding-top:0"><button id="copy" type="button">Auswahl kopieren</button><span id="msg" class="small" aria-live="polite"></span></div>
+  <p class="small">Die Szenen sind Entwürfe. Im Spiel wackeln die Linien leicht und Explosionen bekommen denselben Look.</p>
+ </div>
+</div></main>
+
+<script>
+{
+const R=seed=>{let s=seed;return()=>(s=s*16807%2147483647)/2147483647};
+const T=x=>250-30*Math.sin(x/80+0.5)-16*Math.sin(x/33+1.7);
+const f=n=>n.toFixed(1);
+const rough=(pts,amp,r,closed,step)=>{step=step||14;const out=[];const P=closed?pts.concat([pts[0]]):pts;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];const dx=b[0]-a[0],dy=b[1]-a[1];const n=Math.max(1,Math.round(Math.hypot(dx,dy)/step));for(let k=0;k<n;k++){const t=k/n;out.push([a[0]+dx*t+(r()-.5)*2*amp,a[1]+dy*t+(r()-.5)*2*amp])}}if(!closed){const l=P[P.length-1];out.push([l[0]+(r()-.5)*amp,l[1]+(r()-.5)*amp])}return'M'+out.map(p=>f(p[0])+' '+f(p[1])).join(' L')+(closed?' Z':'')};
+const circ=(cx,cy,rad,n,a0,a1)=>{a0=a0||0;a1=a1===undefined?Math.PI*2:a1;const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([cx+rad*Math.cos(a),cy+rad*Math.sin(a)])}return p};
+const ground=(step)=>{const p=[];for(let x=0;x<=600;x+=step)p.push([x,T(x)]);return p};
+const LX=110,RX=480;
+const tip=(x,dir)=>{const a=dir>0?-50*Math.PI/180:-130*Math.PI/180;return[x+20*Math.cos(a),T(x)-22+20*Math.sin(a),a]};
+const P0=tip(LX,1),P2=[RX,T(RX)-14],C=[300,-60];
+const qb=t=>[(1-t)**2*P0[0]+2*t*(1-t)*C[0]+t*t*P2[0],(1-t)**2*P0[1]+2*t*(1-t)*C[1]+t*t*P2[1]];
+const X2=qb(.5),SH=qb(.72);
+const BUMP=[[205,214],[256,188]],BC=[545,120],CR=[410,52];
+const tankParts=x=>{const y=T(x);return{track:[[x-26,y+2],[x+26,y+2],[x+22,y-6],[x-22,y-6]],hull:[[x-23,y-5],[x+23,y-5],[x+18,y-16],[x-18,y-16]],dome:circ(x,y-16,10,8,Math.PI,Math.PI*2),y}};
+const barrel=(x,dir)=>{const y=T(x)-22,t=tip(x,dir);return[[x,y],[t[0],t[1]]]};
+
+/* 1 Handskizze */
+const sketch=()=>{const r=R(11);const ink='#221e1a';let s=`<rect width="600" height="340" fill="#f3eee2"/>`;
+ for(let y=28;y<340;y+=26)s+=`<path d="${rough([[0,y],[600,y]],.6,r,0,60)}" stroke="#a9c4dd" stroke-width="1" opacity=".55" fill="none"/>`;
+ const tp=[...ground(20),[600,340],[0,340]];
+ s+=`<clipPath id="k-g"><path d="${rough(tp,1.5,r,1)}"/></clipPath><g clip-path="url(#k-g)">`;
+ for(let i=-340;i<620;i+=8)s+=`<path d="${rough([[i,340],[i+300,0]],1.2,r,0,40)}" stroke="${ink}" stroke-width="1.1" opacity=".55" fill="none"/>`;
+ s+=`</g>`;
+ for(let k=0;k<2;k++)s+=`<path d="${rough(ground(20),2.2,r,0)}" stroke="${ink}" stroke-width="${k?1.2:2.4}" fill="none" stroke-linecap="round"/>`;
+ const tank=(x,col,dir,id)=>{const p=tankParts(x);let o=`<clipPath id="${id}"><path d="M${p.hull.map(q=>q.join(' ')).join(' L')} Z"/><path d="M${p.dome.map(q=>q.join(' ')).join(' L')} Z"/></clipPath><g clip-path="url(#${id})">`;
+  for(let i=x-50;i<x+40;i+=4)o+=`<path d="${rough([[i,p.y],[i+18,p.y-30]],.8,r,0,30)}" stroke="${col}" stroke-width="1.6" fill="none"/>`;
+  o+=`</g>`;const b=barrel(x,dir);
+  for(let k=0;k<2;k++){o+=`<path d="${rough(p.track,1.4,r,1,10)}" fill="none" stroke="${ink}" stroke-width="${k?1:2}"/><path d="${rough(p.hull,1.2,r,1,10)}" fill="none" stroke="${ink}" stroke-width="${k?1:2}"/><path d="${rough(p.dome,1,r,0,6)}" fill="none" stroke="${ink}" stroke-width="${k?1:2}"/><path d="${rough(b,1,r,0,8)}" stroke="${ink}" stroke-width="${k?2:4}" stroke-linecap="round" fill="none"/>`}
+  for(let i=-3;i<=3;i++)o+=`<circle cx="${f(x+i*7+(r()-.5)*2)}" cy="${f(p.y-2)}" r="2.4" fill="none" stroke="${ink}" stroke-width="1"/>`;return o};
+ s+=tank(LX,'#2f62c4',1,'k-a')+tank(RX,'#c8352a',-1,'k-b');
+ for(let t=0;t<1;t+=.03){const a=qb(t),b=qb(t+.012);s+=`<path d="${rough([a,b],.8,r,0,6)}" stroke="${ink}" stroke-width="2" opacity="${t<.72?.9:.3}" fill="none" stroke-linecap="round"/>`}
+ s+=`<path d="${rough(circ(SH[0],SH[1],6,10),.8,r,1,4)}" fill="#f2c230" stroke="${ink}" stroke-width="1.6"/>`;
+ for(let k=0;k<2;k++)s+=`<path d="${rough(circ(X2[0],X2[1],24,16),1.6,r,1,8)}" fill="none" stroke="#d9a400" stroke-width="${k?1.4:2.6}"/>`;
+ s+=`<text x="${f(X2[0])}" y="${f(X2[1]+9)}" text-anchor="middle" font-family="Patrick Hand" font-size="28" fill="${ink}">x2</text>`;
+ for(let k=0;k<2;k++){s+=`<path d="${rough(BUMP,1.5,r,0,8)}" stroke="#7b3fd0" stroke-width="${k?2:6}" stroke-linecap="round" fill="none" opacity="${k?1:.7}"/><path d="${rough(circ(BC[0],BC[1],22,14),1.5,r,1,8)}" stroke="#7b3fd0" stroke-width="${k?2:5}" fill="none" opacity="${k?1:.7}"/>`}
+ const [cx,cy]=CR;s+=`<path d="${rough([[cx-24,cy-8],[cx,cy-30],[cx+24,cy-8]],1,r,0,6)} Q${cx} ${cy-18} ${cx-24} ${cy-8}" fill="#fff" stroke="${ink}" stroke-width="1.6"/><path d="${rough([[cx-22,cy-8],[cx-9,cy+8]],.6,r,0)} M${cx+22} ${cy-8} L${cx+9} ${cy+8}" stroke="${ink}" fill="none"/><path d="${rough([[cx-10,cy+8],[cx+10,cy+8],[cx+10,cy+26],[cx-10,cy+26]],1,r,1,6)}" fill="#f2c230" stroke="${ink}" stroke-width="2"/><path d="${rough([[cx-10,cy+8],[cx+10,cy+26]],.6,r,0)}" stroke="${ink}" fill="none"/>`;
+ s+=`<text x="22" y="40" font-family="Patrick Hand" font-size="24" fill="${ink}">Wind 12 →</text><path d="${rough([[18,46],[128,48]],1,r,0,10)}" stroke="${ink}" stroke-width="1.5" fill="none"/>`;
+ return s};
+
+/* 2 Schablone und Rost */
+const stencil=()=>{const r=R(23);let s=`<defs><linearGradient id="s-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6c69a"/><stop offset="1" stop-color="#a7966a"/></linearGradient></defs><rect width="600" height="340" fill="url(#s-sky)"/><circle cx="470" cy="70" r="38" fill="#e9dcb4" opacity=".8"/>`;
+ const far=[[0,220]];for(let x=0;x<=600;x+=40)far.push([x,200-r()*40]);far.push([600,340],[0,340]);
+ s+=`<path d="M${far.map(p=>f(p[0])+' '+f(p[1])).join(' L')} Z" fill="#8c8460"/>`;
+ const g=[];for(let x=0;x<=600;x+=24)g.push([x,T(x)+(r()-.5)*10]);
+ const gp=[...g,[600,340],[0,340]];
+ s+=`<path d="M${gp.map(p=>f(p[0])+' '+f(p[1])).join(' L')} Z" fill="#3b3d26"/><path d="M${g.map(p=>f(p[0])+' '+f(p[1]-1)).join(' L')}" stroke="#77743f" stroke-width="4" fill="none" stroke-linejoin="miter"/>`;
+ for(let i=0;i<60;i++){const x=r()*600,y=T(x)+12+r()*80,l=4+r()*14,a=(r()-.5)*.8;s+=`<line x1="${f(x)}" y1="${f(y)}" x2="${f(x+l*Math.cos(a))}" y2="${f(y+l*Math.sin(a))}" stroke="${r()<.5?'#262816':'#55573a'}" stroke-width="2"/>`}
+ const tank=(x,col,dir,num)=>{const p=tankParts(x),y=p.y,b=barrel(x,dir);const tur=[[x-11,y-16],[x-8,y-25],[x+8,y-25],[x+11,y-16]];
+  let o=`<line x1="${f(b[0][0])}" y1="${f(b[0][1])}" x2="${f(b[1][0])}" y2="${f(b[1][1])}" stroke="#1d1d14" stroke-width="6"/>`;
+  o+=`<path d="M${p.track.map(q=>q.join(' ')).join(' L')} Z" fill="#1d1d14"/><path d="M${p.hull.map(q=>q.join(' ')).join(' L')} Z" fill="${col}"/><path d="M${tur.map(q=>q.join(' ')).join(' L')} Z" fill="${col}"/><path d="M${x-18} ${y-16} H${x+18} L${x+20} ${y-13} H${x-20} Z" fill="#000" opacity=".25"/>`;
+  for(let i=0;i<7;i++)o+=`<rect x="${f(x-18+r()*34)}" y="${f(y-15+r()*9)}" width="${f(1+r()*3)}" height="${f(1+r()*2)}" fill="#2a2216" opacity=".6"/>`;
+  for(let i=-3;i<=3;i++)o+=`<rect x="${x+i*7-2.5}" y="${y-3}" width="5" height="5" fill="#45452f"/>`;
+  o+=`<text x="${x}" y="${y-7}" text-anchor="middle" font-family="Black Ops One" font-size="10" fill="#e4d9b0">${num}</text>`;return o};
+ s+=tank(LX,'#5b6b2e',1,'07')+tank(RX,'#93401f',-1,'12');
+ for(let t=0;t<1;t+=.035){const a=qb(t),b=qb(t+.016);s+=`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#fff6dc" stroke-width="3" opacity="${t<.72?.9:.3}"/>`}
+ s+=`<rect x="${f(SH[0]-5)}" y="${f(SH[1]-5)}" width="10" height="10" fill="#e0b023" stroke="#1d1d14" stroke-width="2" transform="rotate(20 ${f(SH[0])} ${f(SH[1])})"/>`;
+ const oct=circ(X2[0],X2[1],25,8,Math.PI/8,Math.PI/8+Math.PI*2);
+ s+=`<path d="M${oct.map(p=>f(p[0])+' '+f(p[1])).join(' L')} Z" fill="#e0b023" opacity=".25" stroke="#e0b023" stroke-width="4" stroke-dasharray="10 5"/><text x="${f(X2[0])}" y="${f(X2[1]+9)}" text-anchor="middle" font-family="Black Ops One" font-size="26" fill="#1d1d14">x2</text>`;
+ s+=`<line x1="${BUMP[0][0]}" y1="${BUMP[0][1]}" x2="${BUMP[1][0]}" y2="${BUMP[1][1]}" stroke="#6a2fc0" stroke-width="9"/><line x1="${BUMP[0][0]}" y1="${BUMP[0][1]}" x2="${BUMP[1][0]}" y2="${BUMP[1][1]}" stroke="#b48aff" stroke-width="2" stroke-dasharray="6 9"/>`;
+ s+=`<circle cx="${BC[0]}" cy="${BC[1]}" r="22" fill="none" stroke="#6a2fc0" stroke-width="8"/><circle cx="${BC[0]}" cy="${BC[1]}" r="22" fill="none" stroke="#b48aff" stroke-width="2" stroke-dasharray="5 10"/>`;
+ const [cx,cy]=CR;s+=`<path d="M${cx-24} ${cy-8} L${cx-12} ${cy-24} L${cx} ${cy-30} L${cx+12} ${cy-24} L${cx+24} ${cy-8} Z" fill="#d8ccA4" stroke="#1d1d14" stroke-width="2"/><path d="M${cx-24} ${cy-8} L${cx-9} ${cy+8} M${cx+24} ${cy-8} L${cx+9} ${cy+8}" stroke="#1d1d14" stroke-width="1.5"/><rect x="${cx-11}" y="${cy+8}" width="22" height="18" fill="#8a6a3a" stroke="#1d1d14" stroke-width="2"/><path d="M${cx-11} ${cy+14} H${cx+11} M${cx-11} ${cy+20} H${cx+11}" stroke="#5e4522" stroke-width="1.5"/>`;
+ s+=`<rect x="16" y="18" width="150" height="34" fill="#2b2c1c"/><text x="26" y="42" font-family="Black Ops One" font-size="18" fill="#e4d9b0">WIND 12 ►</text>`;
+ for(let i=0;i<240;i++)s+=`<rect x="${f(r()*600)}" y="${f(r()*340)}" width="${f(1+r()*2)}" height="${f(1+r()*2)}" fill="${r()<.6?'#000':'#fff'}" opacity="${f(.06+r()*.12)}"/>`;
+ return s};
+
+/* 3 Scherenschnitt */
+const paper=()=>{const r=R(37);let s=`<rect width="600" height="340" fill="#1f5f63"/><path d="${rough(circ(110,70,34,20),2.2,r,1,6)}" fill="#f3e3c0"/>`;
+ const layer=(base,amp,col,j)=>{const p=[[0,340]];for(let x=0;x<=600;x+=30)p.push([x,base(x)]);p.push([600,340]);const d=rough(p,j,r,1,9);return`<path d="${d}" fill="#000" opacity=".28" transform="translate(5 5)"/><path d="${d}" fill="${col}"/>`};
+ s+=layer(x=>175-28*Math.sin(x/70+2),0,'#e8a33d',3.2);
+ s+=layer(x=>215-22*Math.sin(x/55),0,'#c4572e',3);
+ s+=layer(T,0,'#2b2a33',2.4);
+ const tank=(x,col,dir)=>{const p=tankParts(x),b=barrel(x,dir);
+  const body=[[x-26,p.y+2],[x+26,p.y+2],[x+21,p.y-6],[x+17,p.y-16],[x+10,p.y-16],[x+7,p.y-24],[x-7,p.y-24],[x-10,p.y-16],[x-17,p.y-16],[x-21,p.y-6]];
+  const d=rough(body,1.2,r,1,6);const bd=`M${f(b[0][0])} ${f(b[0][1])} L${f(b[1][0])} ${f(b[1][1])}`;
+  return`<path d="${bd}" stroke="#000" stroke-width="6" opacity=".28" transform="translate(4 4)"/><path d="${d}" fill="#000" opacity=".28" transform="translate(4 4)"/><path d="${bd}" stroke="#f3e3c0" stroke-width="6"/><path d="${d}" fill="${col}"/><path d="${rough([[x-20,p.y-6],[x+20,p.y-6]],.8,r,0,6)}" stroke="#f3e3c0" stroke-width="2" fill="none"/>`};
+ s+=tank(LX,'#3d7fd1',1)+tank(RX,'#e0533b',-1);
+ for(let t=0;t<1;t+=.04){const a=qb(t);s+=`<path d="${rough(circ(a[0],a[1],3.2,6),.6,r,1,3)}" fill="#f3e3c0" opacity="${t<.72?1:.35}"/>`}
+ s+=`<path d="${rough(circ(SH[0],SH[1],7,9),1,r,1,4)}" fill="#f2c230"/>`;
+ const ring=rough(circ(X2[0],X2[1],26,18),1.6,r,1,8)+' '+rough(circ(X2[0],X2[1],18,14),1.2,r,1,6);
+ s+=`<path d="${ring}" fill="#000" opacity=".28" fill-rule="evenodd" transform="translate(4 4)"/><path d="${ring}" fill="#f2c230" fill-rule="evenodd"/><text x="${f(X2[0])}" y="${f(X2[1]+7)}" text-anchor="middle" font-family="Rubik Dirt" font-size="20" fill="#f3e3c0">x2</text>`;
+ const strip=rough([[BUMP[0][0],BUMP[0][1]+4],[BUMP[1][0]+2,BUMP[1][1]+4],[BUMP[1][0]-2,BUMP[1][1]-4],[BUMP[0][0]-2,BUMP[0][1]-4]],1,r,1,6);
+ const bring=rough(circ(BC[0],BC[1],24,16),1.4,r,1,6)+' '+rough(circ(BC[0],BC[1],17,12),1.2,r,1,6);
+ s+=`<path d="${strip}" fill="#000" opacity=".28" transform="translate(4 4)"/><path d="${strip}" fill="#8b4be0"/><path d="${bring}" fill="#000" opacity=".28" fill-rule="evenodd" transform="translate(4 4)"/><path d="${bring}" fill="#8b4be0" fill-rule="evenodd"/>`;
+ const [cx,cy]=CR;const chute=rough([[cx-24,cy-8],[cx-14,cy-24],[cx,cy-30],[cx+14,cy-24],[cx+24,cy-8]],1,r,1,6),box=rough([[cx-11,cy+8],[cx+11,cy+8],[cx+11,cy+27],[cx-11,cy+27]],1,r,1,6);
+ s+=`<path d="M${cx-22} ${cy-8} L${cx-9} ${cy+8} M${cx+22} ${cy-8} L${cx+9} ${cy+8}" stroke="#f3e3c0" stroke-width="1.5"/><path d="${chute}" fill="#000" opacity=".28" transform="translate(4 4)"/><path d="${chute}" fill="#f3e3c0"/><path d="${box}" fill="#000" opacity=".28" transform="translate(4 4)"/><path d="${box}" fill="#f2c230"/>`;
+ s+=`<text x="430" y="320" font-family="Rubik Dirt" font-size="22" fill="#f3e3c0">Wind 12 →</text>`;
+ for(let i=0;i<160;i++)s+=`<circle cx="${f(r()*600)}" cy="${f(r()*340)}" r="${f(.5+r())}" fill="#fff" opacity=".07"/>`;
+ return s};
+
+/* 4 Grobe Pixel */
+const pixel=cv=>{const c=cv.getContext('2d');const W=150,H=85,r=R(53);const px=(x,y,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),1,1)};const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h)};
+ const sky=['#3b2f5c','#6a3e6e','#b0566a','#e9845a','#f6b45f'];
+ for(let y=0;y<H;y++){const v=y/H*4.2;const i=Math.floor(v),fr=v-i;for(let x=0;x<W;x++){const d=((x+y)%2===0?.25:.75)<fr;px(x,y,sky[Math.min(4,i+(d?1:0))])}}
+ for(let x=0;x<W;x++){const top=Math.round(T(x*4)/4);rect(x,top,1,H-top,'#4a3220');rect(x,top,1,1,'#d8a86a');rect(x,top+1,1,2,'#8a5a33');for(let y=top+3;y<H;y++)if(r()<.08)px(x,y,'#2f1f14')}
+ const tank=(x,col,hi,dir)=>{x=Math.round(x/4);const y=Math.round(T(x*4)/4);rect(x-6,y-1,13,2,'#1b1714');for(let i=-5;i<=5;i+=2)px(x+i,y,'#4a4440');rect(x-5,y-3,11,2,col);rect(x-5,y-3,11,1,hi);rect(x-2,y-5,5,2,col);px(x-1,y-5,hi);for(let i=1;i<=4;i++)px(x+dir*(1+i),y-5-i,'#1b1714')};
+ tank(LX,'#2f6fd6','#8ab8ff',1);tank(RX,'#d43a2a','#ff9a80',-1);
+ for(let t=0;t<.98;t+=.018){const a=qb(t);if(t<.72||Math.floor(t*100)%4===0)px(a[0]/4,a[1]/4,t<.72?'#fff3d6':'#d9b0a0')}
+ rect(SH[0]/4-1,SH[1]/4-1,3,3,'#f2c230');
+ const cxp=Math.round(X2[0]/4),cyp=Math.round(X2[1]/4);for(let a=0;a<64;a++){if(a%4===3)continue;const an=a/64*Math.PI*2;px(cxp+6*Math.cos(an),cyp+6*Math.sin(an),'#f2c230')}
+ const G={x:['101','101','010','101','101'],'2':['111','001','111','100','111']};[['x',-3],['2',1]].forEach(([ch,o])=>G[ch].forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')px(cxp+o+i,cyp-2+j,'#fff3d6')})));
+ let [x0,y0]=[BUMP[0][0]/4,BUMP[0][1]/4];const [x1,y1]=[BUMP[1][0]/4,BUMP[1][1]/4];const n=Math.ceil(Math.hypot(x1-x0,y1-y0));for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;px(x,y,'#9a5cff');px(x,y+1,'#5a22b0')}
+ for(let a=0;a<48;a++){const an=a/48*Math.PI*2;px(BC[0]/4+6*Math.cos(an),BC[1]/4+6*Math.sin(an),'#9a5cff');px(BC[0]/4+5*Math.cos(an),BC[1]/4+5*Math.sin(an),'#5a22b0')}
+ const kx=Math.round(CR[0]/4),ky=Math.round(CR[1]/4);rect(kx-4,ky-6,9,2,'#f4efe6');rect(kx-3,ky-7,7,1,'#f4efe6');px(kx-4,ky-4,'#f4efe6');px(kx+4,ky-4,'#f4efe6');px(kx-3,ky-2,'#f4efe6');px(kx+3,ky-2,'#f4efe6');rect(kx-2,ky,5,4,'#f2c230');rect(kx-2,ky,5,1,'#ffe08a');px(kx,ky+2,'#a07010');
+ rect(3,3,26,7,'#1b1714');const W2={W:['10001','10001','10101','10101','01010'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111']};let ox=5;['W','1','2'].forEach(ch=>{W2[ch].forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1')px(ox+i,4+j,'#fff3d6')}));ox+=W2[ch][0].length+1});for(let i=0;i<5;i++)px(19+i,6,'#f2c230');px(22,5,'#f2c230');px(22,7,'#f2c230')};
+
+const S=[
+ {id:'skizze',name:'Handskizze',font:'Patrick Hand',desc:'Wie mit Fineliner auf Karopapier gekritzelt. Linien doppelt und wackelig, Flächen schraffiert.',pts:['Panzer: Umriss mit Kritzel-Schraffur in Teamfarbe','Gelände: schraffiert, Krater sehen wie radiert aus','Schrift: Handschrift'],draw:sketch},
+ {id:'schablone',name:'Schablone und Rost',font:'Black Ops One',desc:'Militärisch und dreckig. Harte Kanten, Kratzer, Staub, Nummern mit Schablone aufgesprüht.',pts:['Panzer: kantig, abgeplatzter Lack, Nummer auf dem Rumpf','Gelände: zackig, mit Kratzern und Körnung','Schrift: Schablonen-Schrift'],draw:stencil},
+ {id:'papier',name:'Scherenschnitt',font:'Rubik Dirt',desc:'Ausgeschnittenes Papier in Schichten. Unruhige Schnittkanten und harte Schatten wie bei einer Bastelbühne.',pts:['Panzer: Silhouetten aus Papier, leicht schief geschnitten','Gelände: drei Papierlagen hintereinander','Schrift: angeraute Druckschrift'],draw:paper},
+ {id:'pixel',name:'Grobe Pixel',font:'Silkscreen',desc:'Wenige, große Pixel mit gerastertem Himmel. Retro, aber mit Dreck im Boden.',pts:['Panzer: kleine Pixel-Sprites mit Lichtkante','Gelände: Pixel-Säulen mit Sprenkeln','Schrift: Pixel-Schrift'],draw:null}
+];
+let pick='';let note='';try{pick=localStorage.getItem('ps-style')||'';note=localStorage.getItem('ps-style-note')||''}catch(e){}
+const $=id=>document.getElementById(id);
+$('grid').innerHTML=S.map(st=>`<article class="card" id="c-${st.id}"><div class="scene">${st.draw?`<svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Spielszene im Stil ${st.name}">${st.draw()}</svg>`:`<canvas width="150" height="85" role="img" aria-label="Spielszene im Stil ${st.name}"></canvas>`}</div><div class="body"><h2 style="font-family:'${st.font}',Rubik,sans-serif">${st.name}</h2><p>${st.desc}</p><ul>${st.pts.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row"><button type="button" data-id="${st.id}" aria-pressed="false">Diesen nehmen</button></div></div></article>`).join('');
+pixel(document.querySelector('#c-pixel canvas'));
+const mark=()=>{for(const st of S){const on=st.id===pick;$('c-'+st.id).classList.toggle('on',on);const b=$('c-'+st.id).querySelector('button');b.setAttribute('aria-pressed',on);b.textContent=on?'Ausgewählt':'Diesen nehmen'}};
+mark();$('note').value=note;
+$('grid').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;pick=pick===b.dataset.id?'':b.dataset.id;try{localStorage.setItem('ps-style',pick)}catch(x){}mark()});
+$('note').addEventListener('input',()=>{try{localStorage.setItem('ps-style-note',$('note').value)}catch(x){}});
+$('copy').addEventListener('click',async()=>{const st=S.find(s=>s.id===pick);const t=`Grafikstil: ${st?st.name:'(noch keiner gewählt)'}`+($('note').value.trim()?`\nAnmerkungen: ${$('note').value.trim()}`:'');try{await navigator.clipboard.writeText(t);$('msg').textContent='Kopiert. Einfach im Chat einfügen.'}catch(x){$('msg').textContent='Kopieren ging nicht. Schreib mir die Wahl kurz im Chat.'}});
+}
+</script>
+</body>
+</html>

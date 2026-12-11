@@ -229,9 +229,10 @@ describe('Tech-Tree: Schalter im Game Creator', () => {
     expect(matchAus(e, 5, VOLL).world.tanks[0]!.maxClimb).toBe(800);
     expect(matchAus({ ...e, techtree: false }, 5, VOLL).world.tanks[0]!.maxClimb).toBe(400);
     expect(matchAus({ ...e, spielart: 'training' }, 5, VOLL).world.tanks[0]!.maxClimb).toBe(400);
-    // Bots haben nie Boni
-    expect(matchAus(e, 5, VOLL).world.tanks[1]!.critChance).toBe(0);
-    expect(matchAus(e, 5).world.tanks[0]!.critChance).toBe(0);
+    // Bots und Panzer ohne Punkte haben die Grundwerte: 2 % Krit mit 1,5-fachem Schaden
+    expect(matchAus(e, 5, VOLL).world.tanks[1]!.critChance).toBe(2);
+    expect(matchAus(e, 5).world.tanks[0]!.critChance).toBe(2);
+    expect(matchAus({ ...e, techtree: false }, 5, VOLL).world.tanks[0]!.critFaktor).toBe(150);
   });
 });
 
@@ -333,9 +334,9 @@ describe('Tech-Tree: Lobby', () => {
       ],
     };
     expect(baueMatch(start, 'a').match.world.tanks[0]!.critFaktor).toBe(200);
-    expect(baueMatch(start, 'a').match.world.tanks[1]!.critFaktor).toBe(100);
+    expect(baueMatch(start, 'a').match.world.tanks[1]!.critFaktor).toBe(150);
     const aus = { ...start, einstellungen: { ...e, techtree: false } };
-    expect(baueMatch(aus, 'a').match.world.tanks[0]!.critFaktor).toBe(100);
+    expect(baueMatch(aus, 'a').match.world.tanks[0]!.critFaktor).toBe(150);
   });
 });
 

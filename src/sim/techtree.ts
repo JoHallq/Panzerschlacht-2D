@@ -103,6 +103,12 @@ export function bonusWerte(b: TankBoni): BonusWerte {
 }
 
 /** Boni auf einen frischen Panzer legen (beim Erzeugen; ohne Zufall). */
+/**
+ * Keine Punkte: gilt für Bots, ohne Tech-Tree und im Training. Ergibt die Grundwerte, dazu die
+ * 2 % Grund-Krit-Chance, die jeder Panzer im Match hat (Entscheidung des Nutzers, 11.12.).
+ */
+export const KEINE_BONI: Readonly<TankBoni> = { chassis: 0, ketten: 0, waffe: 0 };
+
 export function bonusAnwenden(t: Tank, b: TankBoni): void {
   const w = bonusWerte(b);
   t.maxClimb = w.maxClimb;

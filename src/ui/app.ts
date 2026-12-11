@@ -1,3 +1,4 @@
+import { KEINE_BONI } from '../sim/techtree';
 import { Statistik } from '../app/statistik';
 import { beobachte } from '../app/schadenZahlen';
 import { berechneFortschritt, verbuche, type FortschrittErgebnis } from '../app/fortschritt';
@@ -60,14 +61,15 @@ function gemerkteStufe(): BotLevel {
 }
 
 function neuesMatch(seed: number): Match {
-  // Schnelles 1 gegen 1: du links, der Bot rechts, ohne Wind (Wunsch des Nutzers)
+  // Schnelles 1 gegen 1: du links, der Bot rechts, ohne Wind (Wunsch des Nutzers); deine
+  // Tech-Tree-Boni gelten auch hier, der Bot hat die Grundwerte
   const [links, rechts] = startColumns(2);
   return rohreAusrichten(
     Match.create(
       seed,
       [
-        { team: 0, col: links! },
-        { team: 1, col: rechts! },
+        { team: 0, col: links!, boni: aktuellesProfil().techtree },
+        { team: 1, col: rechts!, boni: KEINE_BONI },
       ],
       // 12 gezogene Einmal-Waffen und je ein Item zum Start (2.8, 2.11)
       { windMax: 0, waffen: 'eigen', items: true },
