@@ -6,13 +6,12 @@ import {
   PAUSE_KNOPF,
   ergebnisKnoepfe,
   ergebnisLayout,
-  homeKnoepfe,
-  homeLayout,
   knopfTreffer,
   pauseKnoepfe,
   pauseLayout,
   type Knopf,
 } from '../src/render/menu';
+import { homeKnoepfe, homeLayout } from '../src/render/home';
 import type { Feld } from '../src/render/panel';
 
 const HOME = homeLayout(
@@ -50,11 +49,13 @@ describe('Menü-Knöpfe', () => {
     const k = homeKnoepfe(HOME);
     expect(k.map((x) => x.id)).toEqual([
       'profil',
+      'garage',
+      'techtree',
+      'forschung',
       'spielen',
+      'karriere',
       'eigenes',
       'online',
-      'techtree',
-      'garage',
       ...BOT_LEVELS.map((l) => `stufe:${l}`),
     ]);
     pruefe(k);

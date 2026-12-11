@@ -1,19 +1,16 @@
 /**
- * Bildschirme außerhalb des Spielfelds: Home, Pause und Ergebnis, dazu der Pause-Knopf im Match.
+ * Bildschirme außerhalb des Spielfelds: Pause und Ergebnis, dazu der Pause-Knopf im Match und die
+ * gemeinsamen Knopf-Helfer. Der Startbildschirm steht in home.ts.
  * Alles in Welteinheiten (1600 × 900) über dem abgedunkelten Spielfeld, Klicks über stage.zuWelt.
  * Knöpfe sind eckig mit abgeschrägten Ecken wie der Feuer-Knopf; rund sind nur Bumper und x2.
  */
 import { TEXTE } from '../i18n/de';
-import { GARAGE_TEXTE } from '../i18n/garage';
-import { MATCH_TEXTE, ONLINE_TEXTE } from '../i18n/online';
-import { TECHTREE_TEXTE } from '../i18n/techtree';
-import { PROFIL_TEXTE } from '../i18n/profil';
+import { MATCH_TEXTE } from '../i18n/online';
 import { NEON, leuchten } from './neon';
 import type { Feld } from './panel';
-import { zeichneProfilKopf, type ProfilKopf } from './profilAnzeige';
 
-const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-const MITTE = 800;
+export const SCHRIFT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+export const MITTE = 800;
 
 export interface Knopf {
   id: string;
@@ -23,7 +20,7 @@ export interface Knopf {
   taste?: string;
 }
 
-function knopfBei(
+export function knopfBei(
   id: string,
   x: number,
   y: number,
@@ -136,7 +133,12 @@ export function leuchtText(
 }
 
 /** Kasten mit der Steuerung, oben links bei (x, y), Breite b. */
-function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: number): void {
+export function zeichneSteuerung(
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  b: number,
+): void {
   const zeilen = TEXTE.steuerungListe;
   const h = 56 + zeilen.length * 26;
   c.save();
@@ -165,115 +167,6 @@ function zeichneSteuerung(c: CanvasRenderingContext2D, x: number, y: number, b: 
     c.fillText(wie, x + 150, zy);
   });
   c.restore();
-}
-
-// ---------- Home ----------
-
-export interface HomeLayout {
-  profil: Knopf;
-  spielen: Knopf;
-  eigenes: Knopf;
-  online: Knopf;
-  garage: Knopf;
-  techtree: Knopf;
-  stufen: Knopf[];
-}
-
-export function homeLayout(stufen: readonly string[], namen: readonly string[]): HomeLayout {
-  const b = 170;
-  const luecke = 14;
-  const x0 = MITTE - (stufen.length * b + (stufen.length - 1) * luecke) / 2;
-  return {
-    profil: knopfBei('profil', 1356, 24, 220, 54, PROFIL_TEXTE.knopf, PROFIL_TEXTE.taste),
-    spielen: knopfBei(
-      'spielen',
-      MITTE - 528,
-      318,
-      380,
-      84,
-      TEXTE.spielenGegenBot,
-      TEXTE.spielenTaste,
-    ),
-    eigenes: knopfBei('eigenes', MITTE - 136, 318, 260, 84, TEXTE.eigenesMatch, TEXTE.eigenesTaste),
-    online: knopfBei(
-      'online',
-      MITTE + 136,
-      318,
-      180,
-      84,
-      ONLINE_TEXTE.knopfHome,
-      ONLINE_TEXTE.tasteHome,
-    ),
-    garage: knopfBei('garage', 1356, 90, 220, 54, GARAGE_TEXTE.knopfHome, GARAGE_TEXTE.tasteHome),
-    techtree: knopfBei(
-      'techtree',
-      MITTE + 328,
-      318,
-      200,
-      84,
-      TECHTREE_TEXTE.knopfHome,
-      TECHTREE_TEXTE.tasteHome,
-    ),
-    stufen: stufen.map((s, i) =>
-      knopfBei(`stufe:${s}`, x0 + i * (b + luecke), 474, b, 54, namen[i] ?? s),
-    ),
-  };
-}
-
-export function homeKnoepfe(l: HomeLayout): Knopf[] {
-  return [l.profil, l.spielen, l.eigenes, l.online, l.techtree, l.garage, ...l.stufen];
-}
-
-export function zeichneHome(
-  c: CanvasRenderingContext2D,
-  l: HomeLayout,
-  stufe: string,
-  hover: string | null,
-  kopf: ProfilKopf,
-): void {
-  abdunkeln(c, 0.55);
-  zeichneProfilKopf(c, kopf);
-  zeichneKnopf(c, l.profil, { hover: hover === l.profil.id, groesse: 20 });
-  // Titel: PANZERSCHLACHT in Cyan, 2D in Pink dahinter
-  c.save();
-  c.font = `900 92px ${SCHRIFT}`;
-  sperrung(c, 9);
-  const tb = c.measureText(TEXTE.titel).width;
-  c.font = `900 56px ${SCHRIFT}`;
-  sperrung(c, 6);
-  const zb = c.measureText(TEXTE.titelZusatz).width;
-  c.restore();
-  const tx = MITTE - (tb + 24 + zb) / 2;
-  leuchtText(c, TEXTE.titel, tx, 200, 92, NEON.cyan, 16, 'left');
-  leuchtText(c, TEXTE.titelZusatz, tx + tb + 24, 200, 56, NEON.pink, 12, 'left');
-
-  c.save();
-  c.font = `500 20px ${SCHRIFT}`;
-  c.textAlign = 'center';
-  c.fillStyle = '#dfe6f5';
-  c.globalAlpha = 0.85;
-  c.fillText(TEXTE.untertitel, MITTE, 262);
-  c.restore();
-
-  zeichneKnopf(c, l.spielen, { hover: hover === l.spielen.id, voll: true, groesse: 28 });
-  zeichneKnopf(c, l.eigenes, { hover: hover === l.eigenes.id, groesse: 22 });
-  zeichneKnopf(c, l.online, { hover: hover === l.online.id, groesse: 22 });
-  zeichneKnopf(c, l.garage, { hover: hover === l.garage.id, groesse: 20 });
-  zeichneKnopf(c, l.techtree, { hover: hover === l.techtree.id, groesse: 22 });
-
-  c.save();
-  c.font = `800 13px ${SCHRIFT}`;
-  sperrung(c, 3);
-  c.textAlign = 'center';
-  c.fillStyle = NEON.cyan;
-  c.globalAlpha = 0.85;
-  c.fillText(`${TEXTE.botStufeWahl}  ${TEXTE.botStufeTasten}`, MITTE, 458);
-  c.restore();
-  for (const k of l.stufen) {
-    zeichneKnopf(c, k, { hover: hover === k.id, voll: k.id === `stufe:${stufe}`, groesse: 16 });
-  }
-
-  zeichneSteuerung(c, MITTE - 340, 572, 680);
 }
 
 // ---------- Pause ----------

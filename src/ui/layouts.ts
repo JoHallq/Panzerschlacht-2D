@@ -2,7 +2,8 @@
 import { BOT_LEVELS } from '../bot/bot';
 import { TEXTE } from '../i18n/de';
 import { abbruchLayout } from '../render/hinweis';
-import { ergebnisLayout, homeLayout, pauseLayout } from '../render/menu';
+import { homeLayout } from '../render/home';
+import { ergebnisLayout, pauseLayout } from '../render/menu';
 import { PANEL_LAYOUT } from './leiste';
 
 export const LAYOUTS = {

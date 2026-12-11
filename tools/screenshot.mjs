@@ -34,8 +34,9 @@ const EDGE_WINDOWS = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.e
 const EDGE =
   process.env.BROWSER ??
   (process.platform === 'win32' ? EDGE_WINDOWS : '/opt/pw-browsers/chromium');
-const PORT_VORSCHAU = 4173;
-const PORT_EDGE = 9339;
+// Ports per Umgebung änderbar (PORT_VORSCHAU, PORT_EDGE), damit parallele Agents sich nicht stören
+const PORT_VORSCHAU = Number(process.env.PORT_VORSCHAU ?? 4173);
+const PORT_EDGE = Number(process.env.PORT_EDGE ?? 9339);
 const URL_SPIEL = `http://localhost:${PORT_VORSCHAU}/Panzerschlacht-2D/`;
 const BREITE = 1600;
 const HOEHE = 900;

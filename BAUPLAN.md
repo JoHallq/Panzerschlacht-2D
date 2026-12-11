@@ -292,7 +292,11 @@ Ursprüngliche Punkte: 1. WebRTC über einen kostenlosen Vermittler (PeerJS-Clou
   - A **Profil und Fortschritt** (4.1, 4.2): Speichern, Export/Import als Code, Panzer-XP, Waffen-XP, Münzen, Level-Kurve, Prestige-Punkte, Anzeige auf Home und im Ergebnis (mit Aufstieg).
   - B **Tech-Tree** (4.4): Boni in der Simulation (pro Panzer in den Startdaten, auch online), Schalter im Game Creator und in der Lobby, Bildschirm zum Verteilen der Punkte.
   - C **Garage** (4.5): Varianten zeichnen, Garage-Bildschirm mit Vorschau, Aussehen im Profil und online in den Plätzen.
-- Welle 2: A **Forschung und Waffen-Tab** (4.3, eigener Pool pro Panzer, auch online), B **Trickshots** (4.7), C **Karriere, Teil 1** (4.6: Weltkarte, Gebiete, Missionen mit Sternen, Tutorial).
+- Welle 2, parallel (Startmenü vorher vom Hauptagenten in render/home.ts ausgelagert, Knöpfe KARRIERE und FORSCHUNG liegen schon da):
+  - A **Forschung und Waffen-Tab** (4.3): Stufen freischalten (Waffen-XP oder Münzen), Waffen ausschließen, eigener Pool pro Panzer in der Simulation, auch online.
+  - B **Trickshots** (4.7): Abpraller, Treffer durch x2-Feld oder Portal, weite Treffer, Treffer aus der Luft; Schriftzug im Match, Bonus-XP, Anzeige im Ergebnis.
+  - C **Karriere, Teil 1** (4.6): Weltkarte mit Gebieten, Missionen mit Sternen und Münzen, Tutorial als erste Mission.
+- Annahmen für Welle 2: Stufen nur der Reihe nach (II vor III). Mindestens 8 Waffen bleiben im eigenen Pool. Trickshot-Bonus: +50 % der XP dieses Treffers, mehrere Arten addieren sich. Karriere Teil 1: 3 Gebiete (Wüste, Eis, Vulkan) mit je 5 Missionen; Sterne: 1 = gewonnen, 2 = mit mindestens halben Leben, 3 = in höchstens N Runden; Belohnung Münzen nur beim ersten Erreichen eines Sterns; ein Gebiet öffnet sich mit 8 Sternen im vorigen. Bosse und Mond/Nacht kommen in Welle 3 bzw. Etappe 5.
 - Welle 3: Boss-Panzer mit Sonderregeln, Feinschliff der Karriere, Abnahme.
 
 ## 7. Etappe 5: Feinschliff

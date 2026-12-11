@@ -2,11 +2,11 @@ import type { BotLevel } from '../bot/bot';
 import {
   PAUSE_KNOPF,
   ergebnisKnoepfe,
-  homeKnoepfe,
   knopfTreffer,
   pauseKnoepfe,
   type Knopf,
 } from '../render/menu';
+import { homeKnoepfe } from '../render/home';
 import { chatKnoepfe } from '../render/chat';
 import { imRaster } from '../render/waffenRaster';
 import { waffenListe } from '../sim/vorrat';

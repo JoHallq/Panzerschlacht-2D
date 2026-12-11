@@ -15,7 +15,8 @@ import {
   zeichneSchadenszahl,
   zeichneZug,
 } from '../render/hud';
-import { PAUSE_KNOPF, zeichneHome, zeichnePause, zeichnePauseKnopf } from '../render/menu';
+import { zeichneHome } from '../render/home';
+import { PAUSE_KNOPF, zeichnePause, zeichnePauseKnopf } from '../render/menu';
 import { NEON } from '../render/neon';
 import { zeichneKisten } from '../render/kisten';
 import { Kettenspur } from '../render/kettenspur';
