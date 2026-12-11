@@ -19,6 +19,7 @@
  *   { "adresse": "?netz=loopback" }        Seite mit Abfrage-Text neu laden (Online mit Test-Gast)
  *   { "wiederhole": 5, "schritte": [ … ] } Schritte mehrmals
  *   { "speicherLeeren": true }             localStorage leeren und neu laden
+ *   { "speicherSetzen": ["schluessel", "text"] }  localStorage-Eintrag setzen und neu laden (z. B. ein Profil)
  *
  * Kontext sparen: Fotos sind standardmäßig halb so groß (800 × 450), das kostet ein Viertel der
  * Tokens. Für Details lieber einen Ausschnitt in voller Größe als das ganze Bild.
@@ -173,6 +174,15 @@ async function schritt(x) {
     await schlafe(1500);
   } else if (x.speicherLeeren) {
     await sende('Runtime.evaluate', { expression: 'localStorage.clear()' }, s);
+    await sende('Page.reload', {}, s);
+    await schlafe(1500);
+  } else if (x.speicherSetzen) {
+    const [k, v] = x.speicherSetzen;
+    await sende(
+      'Runtime.evaluate',
+      { expression: `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)})` },
+      s,
+    );
     await sende('Page.reload', {}, s);
     await schlafe(1500);
   } else if (x.wiederhole) {
