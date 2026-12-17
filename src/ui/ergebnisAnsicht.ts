@@ -3,7 +3,9 @@ import { TEXTE } from '../i18n/de';
 import { LAYOUTS } from './layouts';
 import { NEON } from '../render/neon';
 import { PANZER_FARBEN } from '../render/tank';
-import { zeichneErgebnis } from '../render/menu';
+import { zeichneErgebnis, type ErgebnisLayout } from '../render/menu';
+import { zeichneMissionsErgebnis } from '../render/karriereErgebnis';
+import { KARRIERE_TEXTE } from '../i18n/karriere';
 import { zeichneFortschritt } from '../render/profilAnzeige';
 import { weapon } from '../sim/weapons';
 import type { Tank } from '../sim/tank';
@@ -13,6 +15,13 @@ import type { App } from './app';
 export function teamName(app: App, team: number): string {
   if (app.art === 'online') return TEXTE.teamsOnline[team] ?? '';
   return TEXTE.teams[team] ?? '';
+}
+
+/** Im Karriere-Match heißt der zweite Knopf WEITER und führt zurück zur Weltkarte. */
+export function ergebnisLayoutFuer(app: App): ErgebnisLayout {
+  const l = LAYOUTS.ergebnis;
+  if (app.art !== 'karriere') return l;
+  return { ...l, menue: { ...l.menue, text: KARRIERE_TEXTE.weiter } };
 }
 
 export function zeichneErgebnisBild(c: CanvasRenderingContext2D, app: App): void {
@@ -62,7 +71,7 @@ export function zeichneErgebnisBild(c: CanvasRenderingContext2D, app: App): void
   const werte = (f: (t: Tank) => number | string): (number | string)[] => reihe.map(f);
   zeichneErgebnis(
     c,
-    LAYOUTS.ergebnis,
+    ergebnisLayoutFuer(app),
     {
       titel,
       farbe,
@@ -89,6 +98,8 @@ export function zeichneErgebnisBild(c: CanvasRenderingContext2D, app: App): void
     },
     app.hover,
   );
+  if (app.mission && app.missionErgebnis)
+    zeichneMissionsErgebnis(c, app.mission, app.missionErgebnis);
   if (app.fortschritt) {
     zeichneFortschritt(c, app.fortschritt, training, (id) => weapon(id).name);
   }

@@ -43,6 +43,8 @@ export interface Profil {
   ausgeschlossen: number[];
   techtree: TechTreePunkte;
   aussehen: Aussehen;
+  /** Karriere (4.6): Missions-id → beste Sterne (1 bis 3); fehlt eine Mission, wurde sie nie gewonnen. */
+  karriere: Record<string, number>;
 }
 
 export function neuesProfil(): Profil {
@@ -56,6 +58,7 @@ export function neuesProfil(): Profil {
     ausgeschlossen: [],
     techtree: { chassis: 0, ketten: 0, waffe: 0 },
     aussehen: { farbe: 0, rumpf: 0, rohr: 0, spur: 0 },
+    karriere: {},
   };
 }
 
@@ -94,6 +97,12 @@ export function bereinigeProfil(roh: unknown): Profil {
     rohr: ganz(a.rohr, 0, 99, 0),
     spur: ganz(a.spur, 0, 99, 0),
   };
+  if (typeof r.karriere === 'object' && r.karriere !== null && !Array.isArray(r.karriere)) {
+    for (const [k, v] of Object.entries(r.karriere)) {
+      const sterne = ganz(v, 0, 3, 0);
+      if (/^[a-z0-9-]{1,32}$/.test(k) && sterne > 0) p.karriere[k] = sterne;
+    }
+  }
   return p;
 }
 

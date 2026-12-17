@@ -28,6 +28,10 @@ import { OnlineAblauf } from './onlineAblauf';
 import type { OnlineMenue } from './onlineMenue';
 import type { MatchDaten, OnlineSpiel } from './onlineMatch';
 import { Spieler, rohreAusrichten } from './spieler';
+import type { Mission } from '../karriere/missionen';
+import { laufAusMatch, verbucheMission, type MissionsErgebnis } from '../karriere/sterne';
+import { Tutorial, tutorialStand } from '../karriere/tutorial';
+import { KarriereScreen } from './karriere';
 
 /** Alle Bildschirme. Ein neuer kommt hier dazu und in knoepfe(), Tasten und Zeichnen. */
 export type Bildschirm =
@@ -36,6 +40,7 @@ export type Bildschirm =
   | 'creator'
   | 'garage'
   | 'techtree'
+  | 'karriere'
   | 'online'
   | 'lobby'
   | 'match'
@@ -43,8 +48,8 @@ export type Bildschirm =
   | 'ergebnis'
   | 'abbruch';
 
-/** Schnelles 1 gegen 1 vom Home-Bildschirm oder ein eigenes Match aus dem Game Creator. */
-export type MatchArt = 'schnell' | 'eigen' | 'online';
+/** Schnelles 1 gegen 1 vom Home-Bildschirm, ein eigenes Match aus dem Game Creator, eine Mission oder online. */
+export type MatchArt = 'schnell' | 'eigen' | 'karriere' | 'online';
 
 /** Fester Takt mit 60 Ticks pro Sekunde, unabhängig von der Bildrate. */
 const TICK_MS = 1000 / 60;
@@ -99,6 +104,13 @@ export class App {
   garage: Garage | null = null;
   /** Der Tech-Tree-Bildschirm, solange er offen ist. */
   techTree: TechTreeScreen | null = null;
+  /** Die Weltkarte der Karriere, solange sie offen ist (4.6). */
+  karriere: KarriereScreen | null = null;
+  /** Die laufende Mission (Match-Art 'karriere') und was sie gebracht hat; null bis zum Ergebnis. */
+  mission: Mission | null = null;
+  missionErgebnis: MissionsErgebnis | null = null;
+  /** Hinweise der Tutorial-Mission; sonst null. */
+  tutorial: Tutorial | null = null;
   /** Online-Menü, Lobby und Verbindung (Etappe 3); die Fabrik ist austauschbar. */
   fabrik: NetzFabrik = keineVerbindung;
   onlineMenue: OnlineMenue | null = null;
@@ -140,9 +152,13 @@ export class App {
     this.zahlen = beobachte(m, this.statistik);
     this.aufgegeben = false;
     this.fortschritt = null;
-    const e = this.einstellungen;
+    this.missionErgebnis = null;
+    this.tutorial = this.art === 'karriere' && this.mission?.tutorial ? new Tutorial() : null;
+    const e = this.art === 'karriere' ? this.mission?.einstellungen : this.einstellungen;
     this.spieler = new Spieler(m, (id) =>
-      this.art === 'eigen' ? (e.bots[id - 1]?.stufe ?? 'mittel') : this.stufe,
+      this.art === 'eigen' || this.art === 'karriere'
+        ? (e?.bots[id - 1]?.stufe ?? 'mittel')
+        : this.stufe,
     );
     this.aussehenSetzen();
   }
@@ -170,12 +186,31 @@ export class App {
   /** Neues Match der aktuellen Art mit neuer (oder fester) Map. */
   private naechstesMatch(): Match {
     if (this.art === 'schnell') return neuesMatch(zufallsSeed());
+    if (this.art === 'karriere' && this.mission) {
+      return rohreAusrichten(matchAus(this.mission.einstellungen, 1, aktuellesProfil().techtree));
+    }
     const e = this.einstellungen;
     const wurf = 1 + Math.floor(Math.random() * SEED_MAX);
     // der Code der gespielten Map bleibt im Game Creator zum Weitergeben stehen
     e.letzterCode = codeAus(e, wurf);
     speichereEinstellungen(e);
     return rohreAusrichten(matchAus(e, wurf, aktuellesProfil().techtree));
+  }
+
+  /** Vom Home-Bildschirm (oder nach einer Mission) auf die Weltkarte der Karriere. */
+  zumKarriere(): void {
+    this.art = 'schnell';
+    // der Hintergrund ist wieder eine frische Map, nicht das Ende der letzten Mission
+    this.matchVorbereiten(neuesMatch(zufallsSeed()));
+    this.karriere = new KarriereScreen(aktuellesProfil, this.mission ?? undefined);
+    this.bildschirm = 'karriere';
+  }
+  /** Von der Weltkarte: die Mission als Match starten. */
+  missionStarten(m: Mission): void {
+    this.mission = m;
+    this.art = 'karriere';
+    this.matchVorbereiten(this.naechstesMatch());
+    this.bildschirm = 'match';
   }
 
   /** Vom Home-Bildschirm in den Tech-Tree. */
@@ -235,6 +270,10 @@ export class App {
     const profil = aktuellesProfil();
     const e = berechneFortschritt(this.statistik, this.match.modus, this.spieler.lokal, profil);
     verbuche(profil, e);
+    if (this.art === 'karriere' && this.mission) {
+      const lauf = laufAusMatch(this.match, this.spieler.lokal, this.aufgegeben);
+      this.missionErgebnis = verbucheMission(profil, this.mission, lauf);
+    }
     sichereProfil();
     this.fortschritt = e;
   }
@@ -265,6 +304,7 @@ export class App {
     this.spielBeenden();
     this.ablauf.beenden();
     this.art = 'schnell';
+    this.mission = null;
     this.matchVorbereiten(neuesMatch(zufallsSeed()));
     this.bildschirm = 'home';
   }
@@ -316,6 +356,9 @@ export class App {
       this.match.step(this.bildschirm === 'match' ? this.spieler.eingaben(this.match) : []);
       this.rest -= TICK_MS;
       if (this.bildschirm === 'match' && this.match.phase === 'over') this.bildschirm = 'ergebnis';
+    }
+    if (this.tutorial && this.bildschirm === 'match') {
+      this.tutorial.aktualisiere(tutorialStand(this.match, this.spieler, this.statistik));
     }
   }
 
