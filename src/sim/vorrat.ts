@@ -7,8 +7,9 @@
  * Ziehen mit Zurücklegen aus dem Spiel-Zufall: erst eine Familie (alle gleich wahrscheinlich),
  * dann ihre Stufe (Stufe 1 viermal, Stufe 2 dreimal, Stufe 3 zweimal, Stufe 4 einmal so
  * wahrscheinlich wie die höchste). Dieselbe Waffe kann also mehrfach kommen; sie steht dann als
- * eine Kachel mit Zahl in der Leiste. Alle Waffen sind der Grundbestand jedes Spielers, bis es
- * neue Waffen-Ideen gibt; deshalb sind „Eigener Pool“ und „Ganzer Pool“ vorerst gleich.
+ * eine Kachel mit Zahl in der Leiste. „Ganzer Pool“ zieht aus allen Waffen; „Eigener
+ * Pool“ nur aus den Waffen, die der Panzer als Pool mitbringt (Tank.pool, aus Forschung und
+ * Waffen-Tab; ohne Pool gilt auch hier alles). Kisten ziehen bewusst aus allen Waffen (Überraschung).
  *
  * Kisten fügen später über gibWaffe und gibItem Waffen und Items hinzu.
  */
@@ -36,9 +37,34 @@ function alleFamilien(): number[][] {
   return familien;
 }
 
-/** Zieht eine Waffe: Familie gleichverteilt, Stufe nach Gewicht (niedrige Stufen häufiger). */
-export function ziehe(rng: Rng): number {
-  const fam = alleFamilien();
+/** Kleinster erlaubter eigener Pool (Forschung, Waffen-Tab): so viele Waffen müssen immer bleiben. */
+export const MIN_POOL = 8;
+
+/** Prüft einen Pool aus fremder Hand: nur gültige, verschiedene ids, aufsteigend, mindestens MIN_POOL; sonst undefined. */
+export function pruefePool(roh: unknown): number[] | undefined {
+  if (!Array.isArray(roh)) return undefined;
+  const ids = new Set<number>();
+  for (const i of roh)
+    if (Number.isInteger(i) && i >= 0 && i < WEAPONS.length) ids.add(i as number);
+  if (ids.size !== roh.length || ids.size < MIN_POOL) return undefined;
+  return [...ids].sort((a, b) => a - b);
+}
+
+/** Die Familien eingeschränkt auf die Waffen des Pools (Familien ohne erlaubte Waffe entfallen). */
+function familienImPool(pool: readonly number[]): number[][] {
+  const erlaubt = new Set(pool);
+  return alleFamilien()
+    .map((f) => f.filter((id) => erlaubt.has(id)))
+    .filter((f) => f.length > 0);
+}
+
+/**
+ * Zieht eine Waffe: Familie gleichverteilt, Stufe nach Gewicht (niedrige Stufen häufiger).
+ * Mit pool (erlaubte Waffen-ids) nur aus diesem Pool, sonst aus allen Waffen.
+ */
+export function ziehe(rng: Rng, pool?: readonly number[]): number {
+  const fam = pool ? familienImPool(pool) : alleFamilien();
+  if (fam.length === 0) return ziehe(rng);
   const stufen = fam[rng.below(fam.length)]!;
   const gewicht = (id: number): number => Math.max(1, 5 - WEAPONS[id]!.stufe);
   let wurf = rng.below(stufen.reduce((s, id) => s + gewicht(id), 0));
@@ -96,7 +122,7 @@ export function waffenListe(t: Tank): WaffenPlatz[] {
 
 /** Zieht n Waffen für den Panzer (nicht bei „Alle Waffen“). */
 export function ziehFuer(t: Tank, rng: Rng, n: number): void {
-  for (let i = 0; i < n; i++) gibWaffe(t, ziehe(rng));
+  for (let i = 0; i < n; i++) gibWaffe(t, ziehe(rng, t.pool));
 }
 
 /**

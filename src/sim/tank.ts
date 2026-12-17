@@ -71,6 +71,8 @@ export interface Tank {
   waffen: number[];
   /** „Alle Waffen“: jede Waffe, unbegrenzt oft; der Vorrat bleibt dann leer. */
   unbegrenzt: boolean;
+  /** Eigener Waffen-Pool (erlaubte Waffen-ids, aufsteigend); fehlt = alle Waffen. Siehe sim/vorrat.ts. */
+  pool?: number[];
   /** Vorrat an Items (2.11), je Item die Anzahl; Reihenfolge siehe ITEM_ARTEN in sim/items.ts. */
   items: number[];
   /** Item Schild: Bis zum nächsten eigenen Zug prallt alles ab und jeder Schaden wird geschluckt. */
@@ -89,6 +91,7 @@ export function createTank(
   terrain: Terrain,
   hp = 200,
   boni?: TankBoni,
+  pool?: number[],
 ): Tank {
   const t: Tank = {
     id,
@@ -118,6 +121,7 @@ export function createTank(
     schild: false,
     radar: false,
   };
+  if (pool) t.pool = [...pool];
   if (boni) bonusAnwenden(t, boni);
   updateTilt(t, terrain);
   return t;
@@ -272,4 +276,5 @@ export function addTankToHash(t: Tank, h: Hasher): void {
   h.int(t.tilt).int(t.angle).int(t.power).int(t.hp).int(t.maxHp).bool(t.exploded);
   h.int(t.weapon).int(t.armor).int(t.maxArmor);
   h.ints(t.waffen).bool(t.unbegrenzt).ints(t.items).bool(t.schild).bool(t.radar);
+  if (t.pool) h.ints(t.pool);
 }

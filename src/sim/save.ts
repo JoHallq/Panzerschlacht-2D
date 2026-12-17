@@ -20,10 +20,10 @@ import { Match, type MatchState, type TurnMode } from './turn';
 import { TICKS_PER_SECOND, World } from './world';
 
 /** Steigt, wenn sich das Format ändert; ältere Spielstände werden dann abgelehnt. */
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
-/** Die Vorgängerversion lässt sich noch laden (ohne Tech-Tree-Werte). */
-const SAVE_VERSION_ALT = 8;
+/** Ältere Versionen lassen sich noch laden: 8 ohne Tech-Tree-Werte, 9 ohne eigenen Waffen-Pool. */
+const SAVE_VERSIONEN_ALT = [8, 9];
 
 /** Gespeichertes Geschoss; trailIndex zeigt in die Schussspuren seines Besitzers (-1 = keine). */
 export type SavedProjectile = Omit<Projectile, 'trail'> & { trail: number[]; trailIndex: number };
@@ -106,6 +106,7 @@ function kopiereTank(t: Tank): Tank {
     ...(ohneBoni as Tank),
     ...t,
     waffen: [...t.waffen],
+    ...(t.pool ? { pool: [...t.pool] } : {}),
     items: [...t.items],
   };
 }
@@ -158,7 +159,7 @@ export function saveMatch(m: Match): MatchSave {
 }
 
 export function loadMatch(s: MatchSave): Match {
-  if (s.version !== SAVE_VERSION && s.version !== SAVE_VERSION_ALT) {
+  if (s.version !== SAVE_VERSION && !SAVE_VERSIONEN_ALT.includes(s.version)) {
     throw new Error(`Spielstand: Version ${s.version} wird nicht unterstützt`);
   }
   const ws = s.world;

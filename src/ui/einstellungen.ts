@@ -9,7 +9,7 @@ import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
 import { MAPS, SEED_MAX, mapAusCode, mapCode, zufallsMap, type MapWahl } from '../sim/maps';
 import { SPIEL_MODI, type SpielModus } from '../sim/modus';
-import { WAFFEN_POOLS, type WaffenPool } from '../sim/vorrat';
+import { WAFFEN_POOLS, pruefePool, type WaffenPool } from '../sim/vorrat';
 import { MAX_TANKS, aufstellung, type Anordnung } from '../sim/setup';
 import { Match, type TurnMode } from '../sim/turn';
 import type { TankBoni } from '../sim/worldTypen';
@@ -217,12 +217,24 @@ export function mapWahl(e: Einstellungen, wurf: number): MapWahl {
   }
 }
 
+/** Eigener Pool eines Panzers fürs Setup: nur bei Pool „eigen“ und nur, wenn er gültig ist (sonst alle Waffen). */
+function poolVon(e: Einstellungen, roh: readonly number[] | undefined): { pool?: number[] } {
+  const pool = e.waffen === 'eigen' ? pruefePool(roh) : undefined;
+  return pool ? { pool } : {};
+}
+
 /**
  * Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map.
  * techtree: die Punkte des Menschen (Panzer 0) aus dem Profil; wirken nur, wenn der Schalter an ist.
+ * pool: sein eigener Waffen-Pool aus dem Profil; wirkt nur bei Pool „eigen“ (Bots ziehen immer aus allen).
  */
-export function matchAus(e: Einstellungen, wurf: number, techtree?: TankBoni): Match {
-  return matchAusTeams(e, teamsDerPanzer(e), wurf, [techtree]);
+export function matchAus(
+  e: Einstellungen,
+  wurf: number,
+  techtree?: TankBoni,
+  pool?: readonly number[],
+): Match {
+  return matchAusTeams(e, teamsDerPanzer(e), wurf, [techtree], [pool]);
 }
 
 /**
@@ -234,6 +246,7 @@ export function matchAusTeams(
   teams: readonly number[],
   wurf: number,
   boni: readonly (TankBoni | undefined)[] = [],
+  pools: readonly (readonly number[] | undefined)[] = [],
 ): Match {
   const wahl = mapWahl(e, wurf);
   const mitBoni = e.techtree && e.spielart !== 'training';
@@ -243,6 +256,7 @@ export function matchAusTeams(
       hp: LEBEN_BASIS * e.leben,
       // jeder Panzer bekommt Boni, wer keine Punkte hat (Bots, Schalter aus) die Grundwerte mit 2 % Krit
       boni: (mitBoni && boni[i]) || KEINE_BONI,
+      ...poolVon(e, pools[i]),
     }),
   );
   return Match.create(wahl.seed, setups, {

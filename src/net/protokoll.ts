@@ -32,6 +32,8 @@ export interface Platz {
   aussehen?: Aussehen;
   /** Tech-Tree-Punkte des Menschen (4.4); der Host prüft sie. Bots haben keine. */
   techtree?: TankBoni;
+  /** Eigener Waffen-Pool des Menschen (4.3, erlaubte Waffen-ids); der Host prüft ihn. Fehlt = alle Waffen. */
+  pool?: number[];
 }
 
 /** Lobby, wie der Host sie verwaltet und an alle schickt (3.2). */
@@ -69,6 +71,7 @@ export type NetzNachricht =
         name?: string;
         aussehen?: Aussehen;
         techtree?: TankBoni;
+        pool?: number[];
       };
     }
   /** Host → alle: das Match beginnt. */

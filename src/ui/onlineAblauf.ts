@@ -4,6 +4,7 @@
  */
 import { ONLINE_TEXTE } from '../i18n/online';
 import { aktuellesProfil } from '../profil/aktuell';
+import { poolDesProfils } from '../profil/forschung';
 import { LobbyGast, LobbyHost, type LobbyQuelle } from '../net/lobby';
 import type { StartDaten } from '../net/protokoll';
 import type { Transport } from '../net/transport';
@@ -44,6 +45,8 @@ export class OnlineAblauf {
           this.app.einstellungen,
           menue.meinName(),
           aktuellesProfil().techtree,
+          aktuellesProfil().aussehen,
+          poolDesProfils(),
         ),
         transport,
       );
@@ -59,7 +62,15 @@ export class OnlineAblauf {
     menue.verbinde(true);
     try {
       const transport = await this.app.fabrik.beitreten(menue.code, menue.meinName());
-      this.lobbyOeffnen(new LobbyGast(transport, aktuellesProfil().techtree), transport);
+      this.lobbyOeffnen(
+        new LobbyGast(
+          transport,
+          aktuellesProfil().techtree,
+          aktuellesProfil().aussehen,
+          poolDesProfils(),
+        ),
+        transport,
+      );
     } catch (e) {
       menue.verbinde(false, fehlerText(e));
     }
