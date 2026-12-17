@@ -418,3 +418,23 @@ Drei Sonnet-Agents parallel (A Profil und Fortschritt, B Tech-Tree, C Garage), z
 - Teamfarbe bleibt in Lebensleiste, Name, Sprechblase, Punktetafel, Kettenstreifen und Rohrspitze. Bots: Teamfarbe, Form nach id.
 - `render/kettenspur.ts`: Marken alle 5 px aus den gezeichneten Positionen, 3,5 s sichtbar, höchstens 240.
 - Bildschirm GARAGE (ui/garage.ts, render/garage.ts, Taste G). Online: `Platz.aussehen`, `lobbyWunsch.aussehen`, `baueMatch.aussehen`; nur Anzeige, nicht in der Prüfsumme. Nebenbei: `Spieler.ansicht` färbte online Panzer 0 als „du“ (behoben).
+
+## Etappe 4, Welle 2 (17.12.)
+
+Drei Sonnet-Agents (A Forschung, B Trickshots, C Karriere), am 12.12. unterbrochen, am 17.12. fortgesetzt und vom Hauptagenten zusammengeführt. Beim Zusammenführen: Missionen nutzen den eigenen Pool; `App.starten()` baut das schnelle Match mit demselben Seed neu (sonst galten eben verteilte Tech-Tree-Punkte erst im nächsten Match); Match-Bau in `src/ui/matchBau.ts` (`schnellesMatch`, `eigenesMatch`, `missionsMatch`); Ergebnis-Tabelle mit 7 Zeilen enger, Ergebnis-Streifen endet bei y 880; PROTOKOLL 5.
+
+### A Forschung und Waffen-Tab (4.3)
+- `src/profil/forschung.ts`: `waffenFamilien` (nach `stufe`, ids einer Familie liegen nicht immer hintereinander), `staerkeProzent` (Schaden Stufe I × Projektile / 30, auf 10 % gerundet, 50 bis 200), `xpSchwelle` (250/800/1500 × Faktor, Summe der Familien-XP), `schalteFrei`, `kaufStatus`, `kaufe` (100/200/300 Münzen), `schalteAusschluss`, `eigenerPool`, `poolDesProfils`. Stufe I ist frei, ohne in `profil.freigeschaltet` zu stehen. XP-Abzug nur für ausgeschlossene Waffen, die man hat.
+- `verbuche` schaltet frei und füllt `FortschrittErgebnis.neu`; Anzeige „NEU: …“.
+- Simulation: `TankSetup.pool` → `Tank.pool`, `ziehe(rng, pool?)`, `MIN_POOL` 8, `pruefePool`. Ohne Pool gleiche Zufallszahlen und Prüfsummen. SAVE_VERSION 10 (8 und 9 ladbar). Nur Menschen und nur bei Pool „eigen“; Bots und Kisten ziehen aus allen Waffen.
+- Online: `Platz.pool`, `lobbyWunsch.pool` (einmal beim Beitritt), der Host prüft.
+- Bildschirm FORSCHUNG (Taste F): ui/forschung.ts, render/forschung.ts, 2 Seiten, Kauf mit Rückfrage, Ausschließen per Schalter (Taste A) oder Rechtsklick.
+
+### B Trickshots (4.7)
+- `src/sim/trickshot.ts`: reine Beobachtung, nicht in der Prüfsumme. Merker `Projectile.trick` (Abpraller, Portal), Feld aus `boost`, Weite aus `startX` (`WEIT_AB` 1000, nicht nach einem Portal), Luftnummer aus `vy` des Ziels. Teile erben den Merker nicht (lieber verpassen als erfinden); Bodenabpraller zählen nicht. Gemeldet einmal je Geschoss und Gegner über `WorldObserver.trickshot`.
+- Bonus in `src/app/trickshots.ts` (50 % je Art, Kombi 100 %), mit XP-Multiplikator, Training 0. Schriftzug: app/trickshotAnzeige.ts, render/trickshot.ts (110 Ticks, höchstens 4). Ergebnis: Zeile „Trickshots“ und „+n TRICKSHOT-XP“.
+
+### C Karriere, Teil 1 (4.6)
+- `src/karriere/missionen.ts` (3 × 5 Missionen aus Creator-Einstellungen, feste Map), `sterne.ts` (Sterne, Münzen, Freischaltung, `naechsteMission`), `tutorial.ts` (6 Hinweise, lesen die Eingabe nur mit). Profil-Feld `karriere` (Missions-id → beste Sterne).
+- Sterne: gewonnen / mindestens halbe Leben / höchstens `runden3` Runden; Punkte-Missionen 1,5-fache und doppelte Punkte des besten Gegner-Teams. Aufgeben = verloren. Münzen 20/30/50 × Gebiet (1, 1,5, 2), nur für neue Sterne. 8 Sterne öffnen das nächste Gebiet, sonst je 1 Stern in der vorigen Mission.
+- Bildschirm KARRIERE (Taste K): ui/karriere.ts, render/karriere.ts, lowpoly.ts, sterne.ts; Ergebnis-Feld render/karriereErgebnis.ts, WEITER führt zur Weltkarte. Match-Art `karriere`.

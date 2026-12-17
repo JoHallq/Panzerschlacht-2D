@@ -10,10 +10,10 @@ export const KARRIERE_TEXTE = {
   /** Sterne-Ziele auf der Missionskarte. */
   ziele: {
     eins: 'GEWINNEN',
-    zwei: 'GEWINNEN MIT MINDESTENS HALBEN LEBEN',
-    drei: (runden: number): string => `GEWINNEN IN HÖCHSTENS ${runden} RUNDEN`,
-    zweiPunkte: 'GEWINNEN MIT 1,5-FACHEN PUNKTEN DES BESTEN GEGNERS',
-    dreiPunkte: 'GEWINNEN MIT 2-FACHEN PUNKTEN DES BESTEN GEGNERS',
+    zwei: 'SIEG MIT MIND. HALBEN LEBEN',
+    drei: (runden: number): string => `SIEG IN HÖCHSTENS ${runden} RUNDEN`,
+    zweiPunkte: 'SIEG MIT 1,5-FACHER PUNKTZAHL',
+    dreiPunkte: 'SIEG MIT DOPPELTER PUNKTZAHL',
   },
   belohnung: (m: number): string => `+${m}`,
   /** Ergebnis-Bildschirm. */
