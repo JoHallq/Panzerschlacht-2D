@@ -77,21 +77,16 @@ describe('Karriere: Missionsdaten', () => {
     expect(e.wind).toBe(false);
   });
 
-  it('Gebiete werden schwerer: Münzen steigen, die Bot-Stufen auch', () => {
+  it('Gebiete werden schwerer: Münzen steigen, die mittlere Bot-Stufe auch', () => {
     const faktoren = GEBIETE.map((g) => g.muenzenFaktor10);
     expect([...faktoren].sort((a, b) => a - b)).toEqual(faktoren);
-    const stufe = (g: number): number =>
-      Math.max(
-        ...missionenImGebiet(g).map((m) =>
-          Math.max(
-            ...m.einstellungen.bots.map((b) =>
-              ['leicht', 'mittel', 'schwer', 'unmoeglich'].indexOf(b.stufe),
-            ),
-          ),
-        ),
-      );
-    expect(stufe(0)).toBeLessThan(stufe(1));
-    expect(stufe(1)).toBeLessThan(stufe(2));
+    const stufen = ['leicht', 'mittel', 'schwer', 'unmoeglich'];
+    const mittel = (g: number): number => {
+      const bots = missionenImGebiet(g).flatMap((m) => m.einstellungen.bots);
+      return bots.reduce((s, b) => s + stufen.indexOf(b.stufe), 0) / bots.length;
+    };
+    expect(mittel(0)).toBeLessThan(mittel(1));
+    expect(mittel(1)).toBeLessThan(mittel(2));
   });
 
   it('alle Texte der Karte existieren', () => {
@@ -129,15 +124,15 @@ describe('Karriere: Münzen und Profil', () => {
   it('Münzen nur beim ersten Erreichen eines Sterns', () => {
     const p = neuesProfil();
     const m = MISSIONEN[0]!;
-    const a = verbucheMission(p, m, lauf());
+    const a = verbucheMission(p, m, lauf({ lebenAnteil: 0.2 }));
     expect(a).toMatchObject({ sterne: 1, vorher: 0, muenzen: MUENZEN_JE_STERN[0] });
     expect(p.karriere[m.id]).toBe(1);
     // gleich oft wiederholt: nichts mehr
-    expect(verbucheMission(p, m, lauf()).muenzen).toBe(0);
+    expect(verbucheMission(p, m, lauf({ lebenAnteil: 0.2 })).muenzen).toBe(0);
     // schlechter gespielt: nichts, bester Wert bleibt
     expect(verbucheMission(p, m, lauf({ gewonnen: false })).muenzen).toBe(0);
     expect(p.karriere[m.id]).toBe(1);
-    // gleich 3 Sterne: nur Stern 2 und 3 neu
+    // jetzt 3 Sterne: nur Stern 2 und 3 neu
     const b = verbucheMission(p, m, lauf({ runden: 1 }));
     expect(b.muenzen).toBe(MUENZEN_JE_STERN[1] + MUENZEN_JE_STERN[2]);
     expect(p.karriere[m.id]).toBe(3);

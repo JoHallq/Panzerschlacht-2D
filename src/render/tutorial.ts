@@ -3,25 +3,11 @@ import { KARRIERE_TEXTE as T } from '../i18n/karriere';
 import { TUTORIAL_SCHRITTE, type TutorialSchritt } from '../karriere/tutorial';
 import { abgeschraegt, leuchtText, sperrung, SCHRIFT } from './menu';
 import { NEON } from './neon';
+import { umbrechen } from './textHilfe';
 
 const BREITE = 760;
 const MITTE = 800;
 const OBEN = 124;
-
-/** Bricht text so um, dass keine Zeile breiter als `breite` wird (Schrift muss gesetzt sein). */
-function umbrechen(c: CanvasRenderingContext2D, text: string, breite: number): string[] {
-  const zeilen: string[] = [];
-  let zeile = '';
-  for (const wort of text.split(' ')) {
-    const probe = zeile ? `${zeile} ${wort}` : wort;
-    if (zeile && c.measureText(probe).width > breite) {
-      zeilen.push(zeile);
-      zeile = wort;
-    } else zeile = probe;
-  }
-  if (zeile) zeilen.push(zeile);
-  return zeilen;
-}
 
 export function zeichneTutorialHinweis(
   c: CanvasRenderingContext2D,

@@ -18,6 +18,8 @@ import {
 } from './menu';
 import { NEON, leuchten } from './neon';
 import { zeichneStern } from './sterne';
+import { flaeche } from './lowpoly';
+import { umbrechen } from './textHilfe';
 
 const GEBIET_B = 488;
 const GEBIET_X = [40, 556, 1072] as const;
@@ -25,13 +27,8 @@ const GEBIET_Y = 112;
 const GEBIET_H = 490;
 const KARTE = { x: 40, y: 626, b: 1520, h: 254 } as const;
 const PUNKT_R = 24;
-/** Farbe und Grundton (rot, grün, blau) je Gebiet. */
+/** Farbe je Gebiet. */
 const FARBEN = [NEON.gelb, NEON.cyan, NEON.pink] as const;
-const GRUND = [
-  [196, 140, 70],
-  [120, 180, 215],
-  [170, 60, 45],
-] as const;
 
 export interface KarteLayout {
   zurueck: Knopf;
@@ -81,80 +78,6 @@ export interface KarteDaten {
   noetig: number;
   auswahl: Mission;
   muenzen: number;
-}
-
-/** Zufall ohne Zustand: gleicher Eingang, gleiche Zahl 0 bis 1 (für das Low-Poly-Muster). */
-function streu(a: number, b: number, c: number): number {
-  let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-/** Low-Poly-Fläche eines Gebiets: gewürfeltes Dreiecksnetz in den Grundtönen. */
-function flaeche(
-  c: CanvasRenderingContext2D,
-  g: number,
-  x: number,
-  y: number,
-  b: number,
-  h: number,
-): void {
-  const sp = 8;
-  const ze = 7;
-  const punkt = (i: number, j: number): [number, number] => {
-    const rand = i === 0 || j === 0 || i === sp || j === ze;
-    const dx = rand ? 0 : (streu(g, i, j) - 0.5) * (b / sp) * 0.7;
-    const dy = rand ? 0 : (streu(g, j, i + 40) - 0.5) * (h / ze) * 0.7;
-    return [x + (i * b) / sp + dx, y + (j * h) / ze + dy];
-  };
-  const [r, gr, bl] = GRUND[g]!;
-  c.save();
-  c.beginPath();
-  c.rect(x, y, b, h);
-  c.clip();
-  for (let j = 0; j < ze; j++) {
-    for (let i = 0; i < sp; i++) {
-      const ecken = [punkt(i, j), punkt(i + 1, j), punkt(i + 1, j + 1), punkt(i, j + 1)] as const;
-      const dreiecke =
-        (i + j) % 2 === 0
-          ? [
-              [ecken[0], ecken[1], ecken[2]],
-              [ecken[0], ecken[2], ecken[3]],
-            ]
-          : [
-              [ecken[0], ecken[1], ecken[3]],
-              [ecken[1], ecken[2], ecken[3]],
-            ];
-      dreiecke.forEach((d, k) => {
-        const hell = 0.35 + streu(g * 100 + i, j, k) * 0.5;
-        c.fillStyle = `rgb(${Math.round(r * hell)}, ${Math.round(gr * hell)}, ${Math.round(bl * hell)})`;
-        c.strokeStyle = 'rgba(2, 3, 10, 0.35)';
-        c.lineWidth = 1;
-        c.beginPath();
-        c.moveTo(d[0]![0], d[0]![1]);
-        c.lineTo(d[1]![0], d[1]![1]);
-        c.lineTo(d[2]![0], d[2]![1]);
-        c.closePath();
-        c.fill();
-        c.stroke();
-      });
-    }
-  }
-  c.restore();
-}
-
-function umbrechen(c: CanvasRenderingContext2D, text: string, breite: number): string[] {
-  const zeilen: string[] = [];
-  let zeile = '';
-  for (const wort of text.split(' ')) {
-    const probe = zeile ? `${zeile} ${wort}` : wort;
-    if (zeile && c.measureText(probe).width > breite) {
-      zeilen.push(zeile);
-      zeile = wort;
-    } else zeile = probe;
-  }
-  if (zeile) zeilen.push(zeile);
-  return zeilen;
 }
 
 function text(
@@ -329,7 +252,7 @@ function zeichneMissionsKarte(
     const y = f.y + 70 + i * 48;
     zeichneStern(c, f.x + 770, y - 6, 15, i < erreicht);
     text(c, z, f.x + 800, y, 16, i < erreicht ? NEON.gelb : '#dfe6f5', 'left', 700, 1);
-    text(c, `+${muenzenFuer(m, i, i + 1)}`, f.x + 1250, y, 18, NEON.gelb, 'right', 800, 1);
+    text(c, `+${muenzenFuer(m, i, i + 1)}`, f.x + 1170, y, 18, NEON.gelb, 'right', 800, 1);
   });
   zeichneKnopf(c, l.starten, { hover: hover === l.starten.id, voll: true, groesse: 28 });
 }

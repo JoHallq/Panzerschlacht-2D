@@ -111,8 +111,12 @@ export function missionOffen(profil: Profil, m: Mission): boolean {
   return !vorige || sterneVon(profil, vorige) >= 1;
 }
 
-/** Die Mission, die man als Nächstes spielen will: die erste offene ohne 3 Sterne, sonst die letzte offene. */
+/** Die Mission, die man als Nächstes spielen will: die erste offene ohne Stern, sonst ohne 3 Sterne, sonst die letzte offene. */
 export function naechsteMission(profil: Profil): Mission {
   const offen = MISSIONEN.filter((m) => missionOffen(profil, m));
-  return offen.find((m) => sterneVon(profil, m) < 3) ?? offen[offen.length - 1]!;
+  return (
+    offen.find((m) => sterneVon(profil, m) === 0) ??
+    offen.find((m) => sterneVon(profil, m) < 3) ??
+    offen[offen.length - 1]!
+  );
 }
