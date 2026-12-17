@@ -1,0 +1,40 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { MISSIONEN } from '../src/karriere/missionen';
+import { setzeProfil } from '../src/profil/aktuell';
+import { eigenerPool } from '../src/profil/forschung';
+import { neuesProfil } from '../src/profil/profil';
+import { App } from '../src/ui/app';
+import { missionsMatch } from '../src/ui/matchBau';
+
+afterEach(() => setzeProfil(neuesProfil()));
+
+describe('Matches aus dem Profil', () => {
+  it('Spielen vom Startbildschirm: gleiche Map, aber mit den gerade verteilten Punkten', () => {
+    const p = neuesProfil();
+    setzeProfil(p);
+    const app = new App();
+    const { seed, terrain } = app.match.world;
+    expect(app.match.world.tanks[0]!.critChance).toBe(2);
+    // Punkte erst nach dem Bau der Map im Hintergrund verteilt
+    p.techtree = { chassis: 0, ketten: 0, waffe: 25 };
+    p.ausgeschlossen = [0];
+    app.starten();
+    expect(app.match.world.seed).toBe(seed);
+    expect(app.match.world.terrain.mask).toEqual(terrain.mask);
+    expect(app.match.world.tanks[0]!.critChance).toBe(20);
+    expect(app.match.world.tanks[0]!.pool).not.toContain(0);
+    expect(app.match.world.tanks[1]!.critChance).toBe(2);
+  });
+
+  it('Missionen ziehen aus dem eigenen Pool, Bots aus allen Waffen', () => {
+    const p = neuesProfil();
+    setzeProfil(p);
+    const m = missionsMatch(MISSIONEN[0]!);
+    const pool = eigenerPool(p);
+    expect([...m.world.tanks[0]!.pool!].sort((a, b) => a - b)).toEqual(
+      [...pool].sort((a, b) => a - b),
+    );
+    for (const id of m.world.tanks[0]!.waffen) expect(pool).toContain(id);
+    expect(m.world.tanks[1]!.pool).toBeUndefined();
+  });
+});

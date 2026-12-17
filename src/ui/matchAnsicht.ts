@@ -26,6 +26,7 @@ import { zeichneObjekte } from '../render/objekte';
 import { zeichnePunkte } from '../render/punkte';
 import { zeichneSchild } from '../render/items';
 import { zeichneBlase, zeichneChat } from '../render/chat';
+import { zeichneTutorialHinweis } from '../render/tutorial';
 import { zeichneAbbruch, zeichneMatchHinweis } from '../render/hinweis';
 import { LeistenAnsicht } from './leiste';
 import {
@@ -82,6 +83,9 @@ export class MatchAnsicht {
         break;
       case 'forschung':
         app.forschung?.zeichne(c, app.hover);
+        break;
+      case 'karriere':
+        app.karriere?.zeichne(c, app.hover);
         break;
       case 'online':
         app.onlineMenue?.zeichne(c, app.hover);
@@ -230,6 +234,8 @@ export class MatchAnsicht {
     if (app.chat) zeichneChat(c, app.chat.offen, app.hover);
     const hinweis = app.online?.hinweis();
     if (hinweis) zeichneMatchHinweis(c, hinweis.zeile, hinweis.zusatz);
+    const schritt = app.tutorial?.schritt();
+    if (schritt && app.bildschirm === 'match') zeichneTutorialHinweis(c, schritt);
   }
 
   /** Sprechblasen des Schnell-Chats über den Panzern. */

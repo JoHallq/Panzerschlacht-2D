@@ -271,7 +271,8 @@ export function zeichneErgebnis(
   const spalteX = (i: number): number =>
     links + ERGEBNIS_BESCHRIFTUNG + i * ERGEBNIS_SPALTE + ERGEBNIS_SPALTE / 2;
   const oben = 316;
-  const zeile = 42;
+  // mit der Punkte-Zeile sind es 7 Zeilen: enger, damit die Tabelle über den Knöpfen (y 600) endet
+  const zeile = Math.min(42, Math.floor(258 / d.tabelle.length));
   const hoehe = 52 + d.tabelle.length * zeile;
   c.fillStyle = 'rgba(2, 3, 10, 0.72)';
   c.globalAlpha = 1;

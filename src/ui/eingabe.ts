@@ -14,6 +14,8 @@ import type { Stage } from '../render/stage';
 import type { App } from './app';
 import type { CreatorAktion } from './creator';
 import type { GarageAktion } from './garage';
+import type { KarriereAktion } from './karriere';
+import { ergebnisLayoutFuer } from './ergebnisAnsicht';
 import type { LobbyAktion } from './lobbyScreen';
 import type { OnlineAktion } from './onlineMenue';
 import { LAYOUTS } from './layouts';
@@ -82,7 +84,7 @@ export class Eingabe {
       case 'pause':
         return pauseKnoepfe(LAYOUTS.pause);
       case 'ergebnis':
-        return ergebnisKnoepfe(LAYOUTS.ergebnis);
+        return ergebnisKnoepfe(ergebnisLayoutFuer(this.app));
       case 'match':
         return this.app.chat ? [PAUSE_KNOPF, ...chatKnoepfe(this.app.chat.offen)] : [PAUSE_KNOPF];
       case 'creator':
@@ -93,6 +95,8 @@ export class Eingabe {
         return this.app.techTree?.knoepfe() ?? [];
       case 'forschung':
         return this.app.forschung?.knoepfe() ?? [];
+      case 'karriere':
+        return this.app.karriere?.knoepfe() ?? [];
       case 'online':
         return this.app.onlineMenue?.knoepfe() ?? [];
       case 'lobby':
@@ -122,6 +126,10 @@ export class Eingabe {
       app.hover = null;
       return;
     }
+    if (app.bildschirm === 'karriere') {
+      this.karriereErgebnis(app.karriere?.klick(id) ?? null);
+      return;
+    }
     if (app.bildschirm === 'profil') {
       if (app.profilScreen?.klick(id) === 'zurueck') app.bildschirm = 'home';
       app.hover = null;
@@ -145,6 +153,7 @@ export class Eingabe {
     else if (id === 'spielen') app.starten();
     else if (id === 'eigenes') app.zumCreator();
     else if (id === 'techtree') app.zumTechTree();
+    else if (id === 'karriere') app.zumKarriere();
     else if (id === 'online') app.zumOnline();
     else if (id === 'garage') app.zumGarage();
     else if (id === 'forschung') app.zumForschung();
@@ -152,6 +161,7 @@ export class Eingabe {
     else if (id === 'weiter') app.weiter();
     else if (id === 'aufgeben') app.aufgeben();
     else if (id === 'nochmal') app.nochmal();
+    else if (id === 'menue' && app.art === 'karriere') app.zumKarriere();
     else if (id === 'menue' || id === 'abbruchMenue') app.zumMenue();
     else if (id === 'pause') app.pausieren();
     app.hover = null;
@@ -162,6 +172,14 @@ export class Eingabe {
     const app = this.app;
     if (r === 'start' && app.creator) app.eigenesMatchStarten(app.creator.e);
     else if (r === 'zurueck') app.bildschirm = 'home';
+    app.hover = null;
+  }
+
+  /** Was die Weltkarte will: Mission starten, zurück oder nichts. */
+  private karriereErgebnis(r: KarriereAktion): void {
+    const app = this.app;
+    if (r === 'zurueck') app.bildschirm = 'home';
+    else if (r) app.missionStarten(r.start);
     app.hover = null;
   }
 
@@ -223,6 +241,7 @@ export class Eingabe {
           if (!e.repeat) app.starten();
         } else if (taste === 'e') app.zumCreator();
         else if (taste === 't') app.zumTechTree();
+        else if (taste === 'k') app.zumKarriere();
         else if (taste === 'o') app.zumOnline();
         else if (taste === 'g') app.zumGarage();
         else if (taste === 'f') app.zumForschung();
@@ -251,6 +270,12 @@ export class Eingabe {
             : (app.garage?.taste(taste) ?? null);
         benutzt = taste.startsWith('Arrow') || taste === 'Escape' || taste === 'Enter';
         this.garageErgebnis(r);
+        break;
+      }
+      case 'karriere': {
+        const r = e.repeat ? null : (app.karriere?.taste(e.key) ?? null);
+        benutzt = e.key === 'Enter' || e.key === 'Escape' || e.key.startsWith('Arrow');
+        this.karriereErgebnis(r);
         break;
       }
       case 'techtree':
@@ -297,8 +322,10 @@ export class Eingabe {
         benutzt = true;
         if (taste === 'Enter') {
           if (!e.repeat) app.nochmal();
-        } else if (taste === 'Escape') app.zumMenue();
-        else benutzt = false;
+        } else if (taste === 'Escape') {
+          if (app.art === 'karriere') app.zumKarriere();
+          else app.zumMenue();
+        } else benutzt = false;
         break;
     }
     if (benutzt) e.preventDefault();
