@@ -5,6 +5,7 @@
  * (x, y) ist die Mitte der Kette am Boden („Fuß“). Der Panzer steht auf dem Pixel (px(x), px(y)):
  * Dieses Pixel ist Boden, alles darüber, wo der Panzer ist, ist Luft.
  */
+import type { BossZustand } from './bossTypen';
 import { FP_ONE, clamp, fpToInt, toFp } from './fixed';
 import type { Hasher } from './hash';
 import { slopeAngle } from './fixed';
@@ -77,6 +78,10 @@ export interface Tank {
   items: number[];
   /** Item Schild: Bis zum nächsten eigenen Zug prallt alles ab und jeder Schaden wird geschluckt. */
   schild: boolean;
+  /** Nur bei Boss-Panzern (sim/boss.ts). */
+  boss?: BossZustand;
+  /** Vereist: im nächsten eigenen Zug nur halber Treibstoff (Boss „frost“). */
+  frost?: boolean;
   /** Item Radar: Der nächste Schuss zeigt seine Flugbahn vorab. */
   radar: boolean;
 }

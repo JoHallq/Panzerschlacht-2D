@@ -5,6 +5,7 @@
  * steigt über die Gebiete. Die Texte sind eigene.
  */
 import type { BotLevel } from '../bot/bot';
+import type { BossSetup } from '../sim/bossTypen';
 import { bereinigen, type BotEintrag, type Einstellungen } from '../ui/einstellungen';
 
 export type GebietId = 'wueste' | 'eis' | 'vulkan';
@@ -36,6 +37,8 @@ export interface Mission {
   runden3: number;
   /** Die Tutorial-Mission mit den eingeblendeten Hinweisen. */
   tutorial?: boolean;
+  /** Boss-Mission: der erste Bot (Panzer 1) ist dieser Boss. */
+  boss?: BossSetup;
 }
 
 /** Münzen für das erstmalige Erreichen von Stern 1, 2, 3 (im Gebiet Wüste). */

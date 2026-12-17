@@ -47,6 +47,6 @@ export function eigenesMatch(e: Einstellungen): Match {
 /** Mission der Karriere: feste Map (wurf ohne Bedeutung). */
 export function missionsMatch(m: Mission): Match {
   return rohreAusrichten(
-    matchAus(m.einstellungen, 1, aktuellesProfil().techtree, poolDesProfils()),
+    matchAus(m.einstellungen, 1, aktuellesProfil().techtree, poolDesProfils(), m.boss),
   );
 }

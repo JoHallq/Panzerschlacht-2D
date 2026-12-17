@@ -1,6 +1,7 @@
 /**
  * Typen der Welt (world.ts): Eingaben, Startaufstellung, Verursacher und Beobachter.
  */
+import type { BossEreignis, BossSetup } from './bossTypen';
 import type { KistenInhalt } from './kisten';
 import type { Tank } from './tank';
 import type { TrickArt } from './trickshot';
@@ -36,6 +37,8 @@ export interface TankSetup {
   boni?: TankBoni;
   /** Eigener Waffen-Pool (erlaubte Waffen-ids, Forschung); fehlt = alle Waffen. */
   pool?: number[];
+  /** Boss-Panzer der Karriere (sim/boss.ts); fehlt = normaler Panzer. */
+  boss?: BossSetup;
 }
 
 /** Tech-Tree-Punkte je Ast, 0 bis 25 (Wirkung siehe sim/techtree.ts). */
@@ -60,4 +63,6 @@ export interface WorldObserver {
   kiste?(tankId: number, inhalt: readonly KistenInhalt[]): void;
   /** Trickshot (4.7): Treffer mit Schaden loss auf den Gegner target; arten siehe sim/trickshot.ts. */
   trickshot?(shooter: number, arten: readonly TrickArt[], target: Tank, loss: number): void;
+  /** Bei einem Boss ist etwas passiert; ziel: der vereiste Panzer (nur bei 'frost'). */
+  boss?(bossId: number, ereignis: BossEreignis, ziel?: Tank): void;
 }

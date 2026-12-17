@@ -4,6 +4,7 @@
  * der Liste. Im Alle-gegen-alle bekommt jeder Panzer ein eigenes Team (Bot i: Team i).
  * Die Einstellungen werden im Browser gemerkt.
  */
+import type { BossSetup } from '../sim/bossTypen';
 import { KEINE_BONI } from '../sim/techtree';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { WIND_MAX } from '../sim/projectile';
@@ -227,14 +228,16 @@ function poolVon(e: Einstellungen, roh: readonly number[] | undefined): { pool?:
  * Neues Match aus den Einstellungen; wurf ist der vom Aufrufer gewürfelte Zufallswert für die Map.
  * techtree: die Punkte des Menschen (Panzer 0) aus dem Profil; wirken nur, wenn der Schalter an ist.
  * pool: sein eigener Waffen-Pool aus dem Profil; wirkt nur bei Pool „eigen“ (Bots ziehen immer aus allen).
+ * boss: macht den ersten Bot (Panzer 1) zum Boss (Karriere).
  */
 export function matchAus(
   e: Einstellungen,
   wurf: number,
   techtree?: TankBoni,
   pool?: readonly number[],
+  boss?: BossSetup,
 ): Match {
-  return matchAusTeams(e, teamsDerPanzer(e), wurf, [techtree], [pool]);
+  return matchAusTeams(e, teamsDerPanzer(e), wurf, [techtree], [pool], [undefined, boss]);
 }
 
 /**
@@ -247,6 +250,7 @@ export function matchAusTeams(
   wurf: number,
   boni: readonly (TankBoni | undefined)[] = [],
   pools: readonly (readonly number[] | undefined)[] = [],
+  bosse: readonly (BossSetup | undefined)[] = [],
 ): Match {
   const wahl = mapWahl(e, wurf);
   const mitBoni = e.techtree && e.spielart !== 'training';
@@ -257,6 +261,7 @@ export function matchAusTeams(
       // jeder Panzer bekommt Boni, wer keine Punkte hat (Bots, Schalter aus) die Grundwerte mit 2 % Krit
       boni: (mitBoni && boni[i]) || KEINE_BONI,
       ...poolVon(e, pools[i]),
+      ...(bosse[i] ? { boss: bosse[i] } : {}),
     }),
   );
   return Match.create(wahl.seed, setups, {
