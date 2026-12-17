@@ -1,5 +1,6 @@
 /** Ergebnis-Bildschirm: Titel, Sieger und Tabelle (offline und online). */
 import { TEXTE } from '../i18n/de';
+import { TRICK_TEXTE } from '../i18n/trickshot';
 import { LAYOUTS } from './layouts';
 import { NEON } from '../render/neon';
 import { PANZER_FARBEN } from '../render/tank';
@@ -83,6 +84,7 @@ export function zeichneErgebnisBild(c: CanvasRenderingContext2D, app: App): void
             ]),
         { name: TEXTE.zeilen.schuesse, werte: werte((t) => statistik.von(t.id).schuesse) },
         { name: TEXTE.zeilen.treffer, werte: werte((t) => statistik.von(t.id).treffer) },
+        { name: TRICK_TEXTE.zeile, werte: werte((t) => statistik.von(t.id).trickshots) },
         { name: TEXTE.zeilen.ausgeteilt, werte: werte((t) => statistik.von(t.id).ausgeteilt) },
         { name: TEXTE.zeilen.eingesteckt, werte: werte((t) => statistik.von(t.id).eingesteckt) },
       ],

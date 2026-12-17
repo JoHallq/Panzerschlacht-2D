@@ -9,6 +9,7 @@
  * (SUB_ONE), damit auch schwacher Wind ganzzahlig wirkt. Nach außen gehen nur ganze Pixel.
  */
 import { bausteineVon } from './bausteine';
+import { TRICK_ABPRALL, markiere } from './trickshot';
 import { inKiste } from './kisten';
 import { objekteSchritt, type Objekte } from './objekte';
 import { FP_ONE, clamp, mulCos, mulSin, toFp } from './fixed';
@@ -88,6 +89,8 @@ export interface Projectile {
   boost: number;
   /** Zustand der Verhaltensbausteine, nur ganze Zahlen (siehe bausteine/typ.ts). */
   st: Record<string, number>;
+  /** Merker für Trickshots (sim/trickshot.ts): nur Beobachtung, nicht in der Prüfsumme. */
+  trick?: number;
   /** Flugbahn in ganzen Pixeln: x0, y0, x1, y1, … */
   trail: number[];
 }
@@ -211,6 +214,7 @@ export function stepProjectile(
     p.x += dx;
     p.y += dy;
     if (objekte && objekteSchritt(p, objekte, dx, dy) === 'prall') {
+      markiere(p, TRICK_ABPRALL);
       p.trail.push(subToPx(p.x), subToPx(p.y));
       break;
     }
@@ -227,6 +231,7 @@ export function stepProjectile(
           p.x = 2 * edge - p.x;
           p.vx = -p.vx;
           wall = { side, y };
+          markiere(p, TRICK_ABPRALL);
           break;
         }
         // draußen über die Wand geflogen und dahinter heruntergefallen
@@ -253,6 +258,7 @@ export function stepProjectile(
       }
     }
     if (abgeprallt) {
+      markiere(p, TRICK_ABPRALL);
       p.trail.push(subToPx(p.x), subToPx(p.y));
       break;
     }

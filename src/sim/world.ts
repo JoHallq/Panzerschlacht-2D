@@ -32,6 +32,7 @@ import { sichereStartspalten } from './maps';
 import { Terrain, WORLD_H, WORLD_W, type MapParams } from './terrain';
 import { WEAPONS, weapon } from './weapons';
 import { baustein, bausteineVon, type Effekt } from './bausteine';
+import { meldeTrickshot, type TrefferKontext } from './trickshot';
 import { addObjekteToHash, neueObjekte, type Objekte, type ObjekteOptionen } from './objekte';
 import { objekteNeueRunde } from './objektePlatz';
 import { kisteDurchflogen, kistenExplosion, kistenSchritt } from './kisten';
@@ -60,6 +61,8 @@ export class World {
   /** In diesem Tick neu entstandene Geschosse, fliegen ab dem nächsten Tick mit. */
   private spawned: Projectile[] = [];
   private neueEffekte: Effekt[] = [];
+  /** Aufschlag, dessen Treffer gerade ausgewertet werden (Trickshots, nur Beobachtung). */
+  private treffer: TrefferKontext | null = null;
   /** Wie viele Schüsse bisher abgefeuert wurden. Auch ein Schuss, der sofort aufschlägt, zählt. */
   shotsFired = 0;
   /** Letzte Explosionen, für die Anzeige; verschwinden nach EXPLOSION_TICKS. */
@@ -168,6 +171,10 @@ export class World {
     const loss = punkte ? damage : before - t.hp - t.armor;
     if (this.modus.art !== 'normal') schadenBuchen(this, t, loss, cause);
     this.observer?.damage?.(cause, t, loss, krit);
+    if (this.treffer && 'shooter' in cause) {
+      const s = this.tank(cause.shooter);
+      meldeTrickshot(this.treffer, this.observer, cause, t, loss, !!s && this.feinde(s, t));
+    }
   }
 
   /** Sind a und b Gegner? (Teams, im Juggernaut-Modus: einer von beiden ist der Juggernaut.) */
@@ -196,6 +203,7 @@ export class World {
     // Direkter Panzertreffer einer Waffe, die keine Sprengwaffe ist: Schaden ja, Krater nein,
     // damit der Panzer nicht eingegraben wird (2.0). Aufbauen bleibt.
     const keepGround = tank && p.terrain === 'destroy' && !weapon(p.weapon).blastOnTank;
+    this.treffer = { p, x, gemeldet: new Set() };
     this.explodeAt(
       {
         radius: p.radius,
@@ -206,6 +214,7 @@ export class World {
       y,
       { shooter: p.owner, weapon: p.weapon },
     );
+    this.treffer = null;
   }
 
   /**

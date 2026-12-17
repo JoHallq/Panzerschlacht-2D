@@ -4,6 +4,7 @@
  */
 import type { FortschrittErgebnis } from '../app/fortschritt';
 import { PROFIL_TEXTE as T } from '../i18n/profil';
+import { TRICK_TEXTE } from '../i18n/trickshot';
 import { SCHRIFT } from './creatorLayout';
 import { leuchtText, sperrung } from './menu';
 import { NEON } from './neon';
@@ -83,6 +84,13 @@ export function zeichneFortschritt(
   c.fillText(T.plusXp(e.xp), mitte - 150, y + 10);
   c.fillStyle = NEON.gelb;
   c.fillText(T.plusMuenzen(e.muenzen), mitte + 150, y + 10);
+  if (e.trickXp > 0) {
+    c.font = `800 16px ${SCHRIFT}`;
+    sperrung(c, 2);
+    c.fillStyle = NEON.pink;
+    c.fillText(TRICK_TEXTE.plusXp(e.trickXp), mitte, y + 36);
+    y += 22;
+  }
   if (e.waffen.length > 0) {
     c.font = `700 15px ${SCHRIFT}`;
     sperrung(c, 2);

@@ -12,6 +12,7 @@ import { TEXTE } from '../i18n/de';
 import { TECHTREE_TEXTE } from '../i18n/techtree';
 import type { KistenInhalt } from '../sim/kisten';
 import { weapon } from '../sim/weapons';
+import { TrickshotAnzeige } from './trickshotAnzeige';
 import type { Statistik } from './statistik';
 import type { Tank } from '../sim/tank';
 import type { Match } from '../sim/turn';
@@ -39,6 +40,8 @@ export interface SchadenZahl {
 
 export class SchadenZahlen {
   zahlen: SchadenZahl[] = [];
+  /** Schriftzüge für Trickshots (4.7). */
+  readonly trickshots = new TrickshotAnzeige();
 
   constructor(private readonly world: World) {}
 
@@ -95,6 +98,10 @@ export function beobachte(m: Match, statistik: Statistik): SchadenZahlen {
       zahlen.damage(cause, target, loss, krit);
     },
     kiste: (id, inhalt) => zahlen.kiste(id, inhalt),
+    trickshot: (id, arten, target, loss) => {
+      statistik.trickshot(id, arten, target, loss);
+      zahlen.trickshots.neu(arten, m.world.tick);
+    },
   };
   return zahlen;
 }

@@ -8,6 +8,8 @@
  * zuletzt getroffen hat. Schaden am eigenen Team zählt nicht als ausgeteilt, aber als eingesteckt.
  */
 import type { Tank } from '../sim/tank';
+import type { TrickArt } from '../sim/trickshot';
+import { trickBonus } from './trickshots';
 import type { Match } from '../sim/turn';
 import type { Cause, WorldObserver } from '../sim/world';
 
@@ -19,6 +21,8 @@ export interface PanzerStatistik {
   eingesteckt: number;
   /** Reihenfolge des Ausscheidens (0 = als Erster zerstört), -1 = lebt noch. */
   ausgeschieden: number;
+  /** Trickshots (4.7): Treffer mit mindestens einer Art. */
+  trickshots: number;
 }
 
 export class Statistik implements WorldObserver {
@@ -32,6 +36,8 @@ export class Statistik implements WorldObserver {
   readonly waffenSchaden = new Map<number, Map<number, number>>();
   /** Runden, in denen ein Panzer Schaden gemacht hat (für Münzen, 4.2). */
   readonly schadensRunden = new Map<number, Set<number>>();
+  /** Bonus-XP der Trickshots je Panzer, vor dem XP-Multiplikator (4.7). */
+  readonly trickXp = new Map<number, number>();
 
   constructor(private readonly match: Match) {
     for (const t of match.world.tanks) {
@@ -41,6 +47,7 @@ export class Statistik implements WorldObserver {
         ausgeteilt: 0,
         eingesteckt: 0,
         ausgeschieden: -1,
+        trickshots: 0,
       });
     }
     match.world.observer = this;
@@ -49,7 +56,14 @@ export class Statistik implements WorldObserver {
   von(id: number): PanzerStatistik {
     let s = this.werte.get(id);
     if (!s) {
-      s = { schuesse: 0, treffer: 0, ausgeteilt: 0, eingesteckt: 0, ausgeschieden: -1 };
+      s = {
+        schuesse: 0,
+        treffer: 0,
+        ausgeteilt: 0,
+        eingesteckt: 0,
+        ausgeschieden: -1,
+        trickshots: 0,
+      };
       this.werte.set(id, s);
     }
     return s;
@@ -77,6 +91,12 @@ export class Statistik implements WorldObserver {
       s.treffer++;
       this.getroffen.set(schuetze.id, true);
     }
+  }
+
+  /** Trickshot des Panzers shooter mit Schaden loss: zählen und Bonus-XP merken. */
+  trickshot(shooter: number, arten: readonly TrickArt[], _target: Tank, loss: number): void {
+    this.von(shooter).trickshots++;
+    this.trickXp.set(shooter, (this.trickXp.get(shooter) ?? 0) + trickBonus(arten, loss));
   }
 
   private fortschritt(id: number, cause: Cause, loss: number): void {

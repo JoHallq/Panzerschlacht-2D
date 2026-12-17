@@ -3,6 +3,7 @@
  */
 import type { KistenInhalt } from './kisten';
 import type { Tank } from './tank';
+import type { TrickArt } from './trickshot';
 
 /** Eingabe eines Spielers für einen Tick. Andere Eingaben gibt es nicht. */
 export interface Input {
@@ -55,4 +56,6 @@ export interface WorldObserver {
   damage?(cause: Cause, target: Tank, loss: number, krit?: boolean): void;
   /** Der Panzer hat eine Kiste geholt. */
   kiste?(tankId: number, inhalt: readonly KistenInhalt[]): void;
+  /** Trickshot (4.7): Treffer mit Schaden loss auf den Gegner target; arten siehe sim/trickshot.ts. */
+  trickshot?(shooter: number, arten: readonly TrickArt[], target: Tank, loss: number): void;
 }

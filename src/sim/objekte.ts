@@ -10,6 +10,7 @@
 import type { Hasher } from './hash';
 import { addKistenToHash, kopiereKiste, type Kiste } from './kisten';
 import type { Projectile } from './projectile';
+import { TRICK_PORTAL, markiere } from './trickshot';
 import { SUB_ONE } from './projectile';
 
 /** Bumper: Strich von (x, y) nach (x2, y2) oder Kreis um (x, y) mit Radius r (x2, y2 dann 0). */
@@ -225,6 +226,7 @@ function portalSchritt(p: Projectile, o: Objekte, x: number, y: number): void {
     p.x = ziel.x * SUB_ONE + SUB_ONE / 2;
     p.y = ziel.y * SUB_ONE + SUB_ONE / 2;
     p.st[PORTAL_MERKER] = j + 1;
+    markiere(p, TRICK_PORTAL);
     p.trail.push(x, y, ziel.x, ziel.y);
     return;
   }

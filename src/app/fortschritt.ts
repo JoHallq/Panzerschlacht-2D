@@ -16,6 +16,8 @@ export const ABZUG_MAX = 50;
 export interface FortschrittErgebnis {
   xp: number;
   muenzen: number;
+  /** Darin enthaltene Bonus-XP der Trickshots (4.7). */
+  trickXp: number;
   /** Waffen-XP der benutzten Waffen, die meisten zuerst. */
   waffen: { id: number; xp: number }[];
   levelVorher: number;
@@ -41,9 +43,11 @@ export function berechneFortschritt(
     .map(([waffe, schaden]) => ({ id: waffe, xp: mal(schaden) }))
     .filter((w) => w.xp > 0)
     .sort((a, b) => b.xp - a.xp || a.id - b.id);
-  const xp = mal(statistik.von(id).ausgeteilt);
+  const trickXp = mal(statistik.trickXp.get(id) ?? 0);
+  const xp = mal(statistik.von(id).ausgeteilt) + trickXp;
   return {
     xp,
+    trickXp,
     muenzen: modus === 'training' ? 0 : (statistik.schadensRunden.get(id)?.size ?? 0),
     waffen,
     levelVorher: levelVon(profil.xp),

@@ -6,6 +6,7 @@ import { weapon } from '../sim/weapons';
 import { geschossZeichner, zeichneEffekt } from '../render/effekte';
 import { EXPLOSION_TICKS, WALL_FLASH_TICKS } from '../sim/world';
 import { ZAHL_DAUER } from '../app/schadenZahlen';
+import { zeichneTrickshots } from '../render/trickshot';
 import { zeichneZielanzeige } from '../render/aim';
 import { Hintergrund } from '../render/background';
 import {
@@ -210,6 +211,7 @@ export class MatchAnsicht {
       const titel = match.modus === 'training' ? TEXTE.schaden : TEXTE.punkte;
       zeichnePunkte(c, titel, punkteZeilen(match, spieler));
     }
+    zeichneTrickshots(c, app.zahlen.trickshots.sichtbar(match.world.tick), match.world.tick);
     const zug = zugText(app);
     zeichneZug(
       c,
