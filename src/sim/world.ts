@@ -100,7 +100,7 @@ export class World {
         )
       : null;
     const tanks = setups.map((s, i) =>
-      createTank(i, s.team, cols ? cols[i]! : s.col, terrain, s.hp, s.boni),
+      createTank(i, s.team, cols ? cols[i]! : s.col, terrain, s.hp, s.boni, s.pool),
     );
     // eigener Zufallsstrom für das Spiel, getrennt vom Gelände-Generator
     const w = new World(seed, terrain, tanks, new Rng((seed ^ 0x5bd1e995) >>> 0));

@@ -11,6 +11,7 @@ import type { Aussehen } from '../profil/profil';
 import { bereinigeAussehen, istStandardAussehen } from '../render/aussehen';
 import { SEED_MAX } from '../sim/maps';
 import { pruefeTechtree } from '../sim/techtree';
+import { pruefePool } from '../sim/vorrat';
 import type { TankBoni } from '../sim/world';
 import { MAX_TEAMS, type Einstellungen } from '../ui/einstellungen';
 import {
@@ -49,6 +50,7 @@ export class LobbyHost implements LobbyQuelle {
     name = gespeicherterName(),
     techtree?: TankBoni,
     aussehen: Aussehen = aktuellesProfil().aussehen,
+    pool?: number[],
   ) {
     const e = onlineEinstellungen(einstellungen);
     const plaetze: Platz[] = [
@@ -58,6 +60,7 @@ export class LobbyHost implements LobbyQuelle {
     this.aussehenSetzen(plaetze[0]!, aussehen);
     const punkte = pruefeTechtree(techtree);
     if (punkte) plaetze[0]!.techtree = punkte;
+    this.poolSetzen(plaetze[0]!, pool);
     this.zustand = { code, einstellungen: e, plaetze, bereit: [] };
     abgleichen(this.zustand);
     // der Transport fragt im Handschlag nach (die Version hat er schon geprüft)
@@ -91,6 +94,13 @@ export class LobbyHost implements LobbyQuelle {
     const a = bereinigeAussehen(roh);
     if (istStandardAussehen(a)) delete platz.aussehen;
     else platz.aussehen = a;
+  }
+
+  /** Eigenen Waffen-Pool eines Platzes setzen, nur wenn er gültig ist (ids, keine Doppelten, mindestens 8). */
+  private poolSetzen(platz: Platz, roh: unknown): void {
+    const pool = pruefePool(roh);
+    if (pool) platz.pool = pool;
+    else delete platz.pool;
   }
 
   // ----- Änderungen durch den Host -----
@@ -193,6 +203,7 @@ export class LobbyHost implements LobbyQuelle {
         Object.assign(frei, { art: 'mensch', peer: von, name: eigener });
         delete frei.stufe;
         delete frei.aussehen;
+        delete frei.pool;
       } else if (z.plaetze.length < MAX_PLAETZE) {
         z.plaetze.push({
           tankId: z.plaetze.length,
@@ -215,6 +226,7 @@ export class LobbyHost implements LobbyQuelle {
         platz.team = Math.min(MAX_TEAMS - 1, Math.max(0, Math.round(w.team)));
       if (w.name !== undefined) platz.name = bereinigeName(w.name) || platz.name;
       if (w.aussehen !== undefined) this.aussehenSetzen(platz, w.aussehen);
+      if (w.pool !== undefined) this.poolSetzen(platz, w.pool);
       if (w.techtree !== undefined) {
         // Peer-to-Peer lässt sich das nicht absichern: der Host prüft nur das Höchstmaß
         const punkte = pruefeTechtree(w.techtree);
@@ -235,6 +247,7 @@ export class LobbyHost implements LobbyQuelle {
     delete platz.peer;
     delete platz.aussehen;
     delete platz.techtree;
+    delete platz.pool;
     this.zustand.bereit = this.zustand.bereit.filter((b) => b !== peer);
     this.geaendert();
   }

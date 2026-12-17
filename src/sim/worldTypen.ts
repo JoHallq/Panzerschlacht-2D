@@ -33,6 +33,8 @@ export interface TankSetup {
   hp?: number;
   /** Tech-Tree-Punkte (4.4); fehlt = keine Boni. */
   boni?: TankBoni;
+  /** Eigener Waffen-Pool (erlaubte Waffen-ids, Forschung); fehlt = alle Waffen. */
+  pool?: number[];
 }
 
 /** Tech-Tree-Punkte je Ast, 0 bis 25 (Wirkung siehe sim/techtree.ts). */

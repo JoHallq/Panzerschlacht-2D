@@ -42,6 +42,7 @@ export function baueMatch(start: StartDaten, peer: string): OnlineMatch {
       teamsAusPlaetzen(start.einstellungen, start.plaetze),
       start.wurf,
       start.plaetze.map((p) => (p.art === 'mensch' ? p.techtree : undefined)),
+      start.plaetze.map((p) => (p.art === 'mensch' ? p.pool : undefined)),
     ),
   );
   const namen = new Map<number, string>();

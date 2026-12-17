@@ -91,6 +91,8 @@ export class Eingabe {
         return this.app.garage?.knoepfe() ?? [];
       case 'techtree':
         return this.app.techTree?.knoepfe() ?? [];
+      case 'forschung':
+        return this.app.forschung?.knoepfe() ?? [];
       case 'online':
         return this.app.onlineMenue?.knoepfe() ?? [];
       case 'lobby':
@@ -112,6 +114,11 @@ export class Eingabe {
     }
     if (app.bildschirm === 'techtree') {
       if (app.techTree?.klick(id) === 'zurueck') app.bildschirm = 'home';
+      app.hover = null;
+      return;
+    }
+    if (app.bildschirm === 'forschung') {
+      if (app.forschung?.klick(id) === 'zurueck') app.forschungVerlassen();
       app.hover = null;
       return;
     }
@@ -140,6 +147,7 @@ export class Eingabe {
     else if (id === 'techtree') app.zumTechTree();
     else if (id === 'online') app.zumOnline();
     else if (id === 'garage') app.zumGarage();
+    else if (id === 'forschung') app.zumForschung();
     else if (id.startsWith('stufe:')) app.stufeSetzen(id.slice(6) as BotLevel);
     else if (id === 'weiter') app.weiter();
     else if (id === 'aufgeben') app.aufgeben();
@@ -179,8 +187,14 @@ export class Eingabe {
   }
 
   private mausUnten(e: MouseEvent): void {
-    if (e.button !== 0) return;
     const { app } = this;
+    if (e.button === 2 && app.bildschirm === 'forschung') {
+      const r = this.stage.zuWelt(e.clientX, e.clientY);
+      const k = knopfTreffer(this.knoepfe(), r.x, r.y);
+      if (k) app.forschung?.rechtsklick(k.id);
+      return;
+    }
+    if (e.button !== 0) return;
     const w = this.stage.zuWelt(e.clientX, e.clientY);
     const k = knopfTreffer(this.knoepfe(), w.x, w.y);
     if (k) {
@@ -211,6 +225,7 @@ export class Eingabe {
         else if (taste === 't') app.zumTechTree();
         else if (taste === 'o') app.zumOnline();
         else if (taste === 'g') app.zumGarage();
+        else if (taste === 'f') app.zumForschung();
         else if (taste === 'p') app.zumProfil();
         else if (taste === 'ArrowLeft') app.stufeVerschieben(-1);
         else if (taste === 'ArrowRight') app.stufeVerschieben(1);
@@ -244,6 +259,11 @@ export class Eingabe {
           app.bildschirm = 'home';
           app.hover = null;
         } else benutzt = false;
+        break;
+      case 'forschung':
+        benutzt = true;
+        if (app.forschung?.taste(e.key) === 'zurueck') app.forschungVerlassen();
+        else if (e.key === 'Tab') benutzt = false;
         break;
       case 'online': {
         const r =

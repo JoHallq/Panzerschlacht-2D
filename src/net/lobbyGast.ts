@@ -23,6 +23,7 @@ export class LobbyGast implements LobbyQuelle {
   private readonly abmelden: (() => void)[] = [];
   /** Das Aussehen ist dem Host schon gemeldet. */
   private aussehenGemeldet = false;
+  private poolGemeldet = false;
 
   /**
    * Der Name geht im Handschlag des Transports mit (loopbackGast bzw. peer.beitreten); Tech-Tree-Punkte
@@ -32,6 +33,7 @@ export class LobbyGast implements LobbyQuelle {
     private readonly transport: Transport,
     techtree?: TankBoni,
     private readonly aussehen: Aussehen = aktuellesProfil().aussehen,
+    private readonly pool?: number[],
   ) {
     this.techtree = pruefeTechtree(techtree);
     this.abmelden.push(
@@ -40,6 +42,7 @@ export class LobbyGast implements LobbyQuelle {
         if (n.art === 'lobby') {
           this.zustand = n.lobby;
           this.aussehenMelden();
+          this.poolMelden();
           this.techtreeSenden();
         } else if (n.art === 'abgelehnt') this.abgelehnt = n.grund;
         else if (n.art === 'start') {
@@ -77,6 +80,13 @@ export class LobbyGast implements LobbyQuelle {
     this.wunsch({ techtree: t });
   }
 
+  /** Meinen eigenen Waffen-Pool dem Host melden, einmal, sobald ich einen Platz habe. */
+  private poolMelden(): void {
+    if (this.poolGemeldet || !this.pool || !this.meinPlatz()) return;
+    this.poolGemeldet = true;
+    this.wunsch({ pool: this.pool });
+  }
+
   /** Mein Platz in der Lobby (erst da, wenn der Host mich aufgenommen hat). */
   meinPlatz(): Platz | undefined {
     return this.zustand?.plaetze.find((p) => p.peer === this.transport.ich);
@@ -96,6 +106,7 @@ export class LobbyGast implements LobbyQuelle {
     name?: string;
     aussehen?: Aussehen;
     techtree?: TankBoni;
+    pool?: number[];
   }): void {
     this.transport.sende(this.transport.host, { art: 'lobbyWunsch', wunsch: w });
   }

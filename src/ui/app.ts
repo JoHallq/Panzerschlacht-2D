@@ -3,6 +3,7 @@ import { Statistik } from '../app/statistik';
 import { beobachte } from '../app/schadenZahlen';
 import { berechneFortschritt, verbuche, type FortschrittErgebnis } from '../app/fortschritt';
 import { aktuellesProfil, sichereProfil } from '../profil/aktuell';
+import { poolDesProfils } from '../profil/forschung';
 import { ProfilScreen } from './profilScreen';
 import { BOT_LEVELS, type BotLevel } from '../bot/bot';
 import { SEED_MAX } from '../sim/maps';
@@ -23,6 +24,7 @@ import { Creator } from './creator';
 import { Garage } from './garage';
 import { botAussehen } from '../render/aussehen';
 import { TechTreeScreen } from './techTree';
+import { ForschungScreen } from './forschung';
 import type { LobbyScreen } from './lobbyScreen';
 import { OnlineAblauf } from './onlineAblauf';
 import type { OnlineMenue } from './onlineMenue';
@@ -36,6 +38,7 @@ export type Bildschirm =
   | 'creator'
   | 'garage'
   | 'techtree'
+  | 'forschung'
   | 'online'
   | 'lobby'
   | 'match'
@@ -68,7 +71,7 @@ function neuesMatch(seed: number): Match {
     Match.create(
       seed,
       [
-        { team: 0, col: links!, boni: aktuellesProfil().techtree },
+        { team: 0, col: links!, boni: aktuellesProfil().techtree, pool: poolDesProfils() },
         { team: 1, col: rechts!, boni: KEINE_BONI },
       ],
       // 12 gezogene Einmal-Waffen und je ein Item zum Start (2.8, 2.11)
@@ -99,6 +102,8 @@ export class App {
   garage: Garage | null = null;
   /** Der Tech-Tree-Bildschirm, solange er offen ist. */
   techTree: TechTreeScreen | null = null;
+  /** Der Forschungs-Bildschirm, solange er offen ist. */
+  forschung: ForschungScreen | null = null;
   /** Online-Menü, Lobby und Verbindung (Etappe 3); die Fabrik ist austauschbar. */
   fabrik: NetzFabrik = keineVerbindung;
   onlineMenue: OnlineMenue | null = null;
@@ -175,13 +180,24 @@ export class App {
     // der Code der gespielten Map bleibt im Game Creator zum Weitergeben stehen
     e.letzterCode = codeAus(e, wurf);
     speichereEinstellungen(e);
-    return rohreAusrichten(matchAus(e, wurf, aktuellesProfil().techtree));
+    return rohreAusrichten(matchAus(e, wurf, aktuellesProfil().techtree, poolDesProfils()));
   }
 
   /** Vom Home-Bildschirm in den Tech-Tree. */
   zumTechTree(): void {
     this.techTree = new TechTreeScreen(aktuellesProfil());
     this.bildschirm = 'techtree';
+  }
+  /** Vom Home-Bildschirm in die Forschung. */
+  zumForschung(): void {
+    this.forschung = new ForschungScreen();
+    this.bildschirm = 'forschung';
+  }
+  /** Aus der Forschung zurück: die Map im Hintergrund bekommt gleich den neuen eigenen Pool. */
+  forschungVerlassen(): void {
+    this.forschung = null;
+    this.matchVorbereiten(neuesMatch(zufallsSeed()));
+    this.bildschirm = 'home';
   }
   /** Vom Home-Bildschirm in den Game Creator. */
   zumCreator(): void {

@@ -75,7 +75,7 @@ export function zeichneFortschritt(
     sperrung(c, 3);
     c.fillStyle = NEON.gelb;
     c.fillText(T.levelWechsel(e.levelVorher, e.levelNachher), mitte, y + 46);
-    y += 86;
+    y += 80;
   }
   c.font = `900 30px ${SCHRIFT}`;
   sperrung(c, 3);
@@ -90,6 +90,15 @@ export function zeichneFortschritt(
     c.globalAlpha = 0.85;
     const teile = e.waffen.slice(0, 4).map((w) => `${waffenName(w.id)} +${w.xp}`);
     c.fillText(`${T.waffenXp}:  ${teile.join('  ·  ')}`, mitte, y + 44);
+  }
+  if (e.neu.length > 0) {
+    c.font = `900 20px ${SCHRIFT}`;
+    sperrung(c, 3);
+    c.fillStyle = NEON.gruen;
+    c.globalAlpha = 1;
+    const namen = e.neu.slice(0, 3).map(waffenName).join('  ·  ');
+    const mehr = e.neu.length > 3 ? `  +${e.neu.length - 3}` : '';
+    c.fillText(`${T.neu}: ${namen}${mehr}`, mitte, y + 72);
   }
   c.restore();
 }

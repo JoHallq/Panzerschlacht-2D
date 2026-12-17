@@ -79,6 +79,9 @@ export class MatchAnsicht {
       case 'techtree':
         app.techTree?.zeichne(c, app.hover);
         break;
+      case 'forschung':
+        app.forschung?.zeichne(c, app.hover);
+        break;
       case 'online':
         app.onlineMenue?.zeichne(c, app.hover);
         break;

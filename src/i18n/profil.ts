@@ -27,6 +27,7 @@ export const PROFIL_TEXTE = {
   plusXp: (n: number) => `+${n} XP`,
   plusMuenzen: (n: number) => `+${n} MÜNZEN`,
   waffenXp: 'WAFFEN-XP',
+  neu: 'NEU',
   levelUp: 'LEVEL UP',
   levelWechsel: (von: number, nach: number) => `LEVEL ${von} ▸ ${nach}`,
   trainingKeine: 'IM TRAINING GIBT ES WEDER XP NOCH MÜNZEN',
