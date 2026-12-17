@@ -69,14 +69,15 @@ export function zeichneFortschritt(
     c.restore();
     return;
   }
-  let y = 730;
+  // alle Zeilen zusammen (Aufstieg, Trickshots, Waffen, Neues) enden bei 880, über dem Bildrand (900)
+  let y = 722;
   if (e.levelNachher > e.levelVorher) {
     leuchtText(c, T.levelUp, mitte, y + 14, 52, NEON.gelb, 22);
     c.font = `800 20px ${SCHRIFT}`;
     sperrung(c, 3);
     c.fillStyle = NEON.gelb;
-    c.fillText(T.levelWechsel(e.levelVorher, e.levelNachher), mitte, y + 46);
-    y += 80;
+    c.fillText(T.levelWechsel(e.levelVorher, e.levelNachher), mitte, y + 42);
+    y += 72;
   }
   c.font = `900 30px ${SCHRIFT}`;
   sperrung(c, 3);
@@ -88,8 +89,8 @@ export function zeichneFortschritt(
     c.font = `800 16px ${SCHRIFT}`;
     sperrung(c, 2);
     c.fillStyle = NEON.pink;
-    c.fillText(TRICK_TEXTE.plusXp(e.trickXp), mitte, y + 36);
-    y += 22;
+    c.fillText(TRICK_TEXTE.plusXp(e.trickXp), mitte, y + 34);
+    y += 20;
   }
   if (e.waffen.length > 0) {
     c.font = `700 15px ${SCHRIFT}`;
@@ -97,7 +98,7 @@ export function zeichneFortschritt(
     c.fillStyle = '#dfe6f5';
     c.globalAlpha = 0.85;
     const teile = e.waffen.slice(0, 4).map((w) => `${waffenName(w.id)} +${w.xp}`);
-    c.fillText(`${T.waffenXp}:  ${teile.join('  ·  ')}`, mitte, y + 44);
+    c.fillText(`${T.waffenXp}:  ${teile.join('  ·  ')}`, mitte, y + 42);
   }
   if (e.neu.length > 0) {
     c.font = `900 20px ${SCHRIFT}`;
@@ -106,7 +107,7 @@ export function zeichneFortschritt(
     c.globalAlpha = 1;
     const namen = e.neu.slice(0, 3).map(waffenName).join('  ·  ');
     const mehr = e.neu.length > 3 ? `  +${e.neu.length - 3}` : '';
-    c.fillText(`${T.neu}: ${namen}${mehr}`, mitte, y + 72);
+    c.fillText(`${T.neu}: ${namen}${mehr}`, mitte, y + 66);
   }
   c.restore();
 }
