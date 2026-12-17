@@ -93,7 +93,14 @@ describe('Forschung: Freischalten', () => {
   });
 
   it('nach dem Match: neue Stufen stehen im Ergebnis', () => {
-    const m = Match.create(5, [{ team: 0, col: 130 }, { team: 1, col: 1470 }], { windMax: 0 });
+    const m = Match.create(
+      5,
+      [
+        { team: 0, col: 130 },
+        { team: 1, col: 1470 },
+      ],
+      { windMax: 0 },
+    );
     const s = new Statistik(m);
     const w = m.world;
     const id = fam('Erbsenpistole').ids[0]!;
@@ -283,7 +290,11 @@ describe('Pool online', () => {
     expect(plaetze[1]!.pool).toEqual([1, 2, 4, 8, 14, 17, 21, 30]);
     expect(gast.zustand?.plaetze[1]!.pool).toEqual(plaetze[1]!.pool);
     // Unsinn: zu klein, Doppelte, ungültige ids
-    for (const schlecht of [[1, 2, 3], [1, 1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7, 9999]]) {
+    for (const schlecht of [
+      [1, 2, 3],
+      [1, 1, 2, 3, 4, 5, 6, 7],
+      [1, 2, 3, 4, 5, 6, 7, 9999],
+    ]) {
       gast.wunsch({ pool: schlecht });
       for (let i = 0; i < 4; i++) hub.takt();
       expect(host.zustand.plaetze[1]!.pool).toBeUndefined();
@@ -295,7 +306,10 @@ describe('Pool online', () => {
     expect(t[0]!.pool).toEqual(POOL);
     expect(t[1]!.pool).toEqual([1, 2, 4, 8, 14, 17, 21, 30]);
     expect(t[0]!.waffen.every((id) => POOL.includes(id))).toBe(true);
-    const bot = { ...start, plaetze: [start.plaetze[0]!, { ...start.plaetze[1]!, art: 'bot' as const, peer: undefined }] };
+    const bot = {
+      ...start,
+      plaetze: [start.plaetze[0]!, { ...start.plaetze[1]!, art: 'bot' as const, peer: undefined }],
+    };
     expect(baueMatch(bot, 'h').match.world.tanks[1]!.pool).toBeUndefined();
     // Pool „ganz“: kein Pool im Match
     const ganz = { ...start, einstellungen: { ...e, waffen: 'ganz' as const } };
