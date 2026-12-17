@@ -210,6 +210,8 @@ describe('Bonus-XP', () => {
     const e = berechneFortschritt(s, 'normal', 0, profil);
     expect(e.trickXp).toBe(50);
     expect(e.xp).toBe(150);
+    // nur ausgeschlossene Waffen, die man auch hat, kosten XP (4.3)
+    profil.freigeschaltet = [1, 2];
     profil.ausgeschlossen = [1, 2];
     const abzug = berechneFortschritt(s, 'normal', 0, profil);
     expect(abzug.trickXp).toBe(47);
