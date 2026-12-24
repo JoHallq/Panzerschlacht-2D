@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Nur lokal, nie hochladen
+/BAUPLAN.md
+/CLAUDE.md
+/docs/
+/hallo =).txt
+/Waffen.xlsx
+/.claude/

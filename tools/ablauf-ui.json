@@ -1,0 +1,20 @@
+[
+  { "speicherLeeren": true },
+  { "bild": "1-home" },
+  { "taste": "ArrowDown" },
+  { "taste": "Enter" },
+  { "klick": [500, 406] },
+  { "maus": [400, 530] },
+  { "warte": 200 },
+  { "bild": "2-stufe-schwer", "massstab": 1, "ausschnitt": [60, 200, 760, 420] },
+  { "taste": "Enter" },
+  { "warte": 1500 },
+  { "bild": "3-match" },
+  { "taste": "Escape" },
+  { "warte": 300 },
+  { "bild": "4-pause" },
+  { "klick": [800, 421] },
+  { "warte": 500 },
+  { "maus": [10, 10] },
+  { "bild": "5-ergebnis" }
+]

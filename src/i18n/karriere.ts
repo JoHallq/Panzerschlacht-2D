@@ -1,0 +1,54 @@
+/** Texte der Karriere (4.6): Weltkarte, Missionskarte, Ergebnis und Tutorial. */
+export const KARRIERE_TEXTE = {
+  starten: 'STARTEN',
+  weiter: 'WEITER',
+  gesperrt: (n: number): string => `${n} ★ NÖTIG`,
+  gebietSterne: (n: number, max: number): string => `${n} / ${max} ★`,
+  /** Sterne-Ziele auf der Missionskarte. */
+  ziele: {
+    eins: 'GEWINNEN',
+    zwei: 'SIEG MIT MIND. HALBEN LEBEN',
+    drei: (runden: number): string => `SIEG IN HÖCHSTENS ${runden} RUNDEN`,
+    zweiPunkte: 'SIEG MIT 1,5-FACHER PUNKTZAHL',
+    dreiPunkte: 'SIEG MIT DOPPELTER PUNKTZAHL',
+  },
+  belohnung: (m: number): string => `+${m}`,
+  /** Ergebnis-Bildschirm. */
+  ergebnis: {
+    mission: 'MISSION',
+    neu: 'NEU',
+    keine: 'KEIN STERN',
+    muenzen: (n: number): string => `+${n} MÜNZEN`,
+    keineMuenzen: 'KEINE NEUEN MÜNZEN',
+    bisher: (n: number): string => `BESTER VERSUCH: ${n} ★`,
+  },
+  /** Hinweise im Tutorial: Titel und Text je Schritt. */
+  tutorial: {
+    kopf: (nr: number, von: number): string => `TUTORIAL ${nr}/${von}`,
+    ende: 'Du kannst jederzeit einfach spielen. Viel Erfolg!',
+    zielen: {
+      titel: 'ZIELEN',
+      text: 'Zieh mit der Maus im Kreis um deinen Panzer oder drück ← / →, um das Rohr zu drehen.',
+    },
+    kraft: {
+      titel: 'KRAFT',
+      text: 'Je weiter die Maus vom Panzer weg ist, desto stärker der Schuss. Auch ↑ / ↓ ändern die Kraft.',
+    },
+    feuer: {
+      titel: 'FEUER',
+      text: 'Drück die Leertaste oder FEUERN. Rot heißt: Du bist dran.',
+    },
+    waffe: {
+      titel: 'WAFFE WECHSELN',
+      text: 'Wähle mit Q / E, den Zifferntasten oder dem Knopf WAFFEN eine andere Waffe.',
+    },
+    fahren: {
+      titel: 'FAHREN',
+      text: 'Mit A / D fährst du ein Stück. Der Treibstoff ist begrenzt, ein Standortwechsel lohnt sich oft.',
+    },
+    wind: {
+      titel: 'WIND',
+      text: 'Oben links siehst du den Wind. Hier weht er nicht, in späteren Missionen schiebt er deine Schüsse.',
+    },
+  },
+} as const;
