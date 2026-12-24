@@ -34,6 +34,10 @@ export function aufstellung(
   if (teams.length < 1 || teams.length > MAX_TANKS) {
     throw new RangeError(`Aufstellung: 1 bis ${MAX_TANKS} Panzer`);
   }
+  // NaN ist nie gleich sich selbst: Die Panzer landeten in keiner Gruppe, die Schleife unten liefe endlos
+  if (!teams.every((t) => Number.isInteger(t))) {
+    throw new RangeError('Aufstellung: Teams müssen ganze Zahlen sein');
+  }
   const rng = new Rng((seed ^ 0x2c1b3c6d) >>> 0);
   // Panzer je Team, in zufälliger Reihenfolge; die Teams selbst auch
   const teamIds = [...new Set(teams)].sort((a, b) => a - b);

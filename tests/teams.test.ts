@@ -37,6 +37,7 @@ describe('Startaufstellung (2.1)', () => {
     expect(r2.filter((t, i) => i > 0 && t !== r2[i - 1]).length).toBe(1);
     // gleicher Seed, gleiche Aufstellung; Teams bleiben je id erhalten
     expect(aufstellung(teams, 'gemischt', 7)).toEqual(gemischt);
+    expect(() => aufstellung([0, NaN], 'gemischt', 7)).toThrow(RangeError);
     expect(gemischt.map((s) => s.team)).toEqual(teams);
   });
 

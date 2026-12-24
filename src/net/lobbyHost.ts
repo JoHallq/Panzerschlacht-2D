@@ -35,6 +35,11 @@ function hostAnzeigeName(name: string): string {
   return !n || n === STANDARD_NAME ? LOBBY_TEXTE.spielerNr(1) : n;
 }
 
+/** Name aus einer Nachricht; was kein Text ist, zählt als leer. */
+function nameAus(roh: unknown): string {
+  return typeof roh === 'string' ? bereinigeName(roh) : '';
+}
+
 export class LobbyHost implements LobbyQuelle {
   readonly zustand: LobbyZustand;
   readonly istHost = true;
@@ -190,14 +195,14 @@ export class LobbyHost implements LobbyQuelle {
       const platz = z.plaetze.find((p) => p.peer === von);
       if (platz) {
         // Wiederkehrer: der Platz bleibt, nur der Name kann neu sein
-        const name = bereinigeName(n.name);
+        const name = nameAus(n.name);
         if (name && name !== STANDARD_NAME) platz.name = name;
         return this.geaendert();
       }
       // Version, „voll“ und „läuft“ hat der Transport im Handschlag schon geprüft (annahme)
       if (this.gestartet) return;
       const frei = z.plaetze.find((p) => p.art === 'bot');
-      const name = bereinigeName(n.name);
+      const name = nameAus(n.name);
       const eigener = !name || name === STANDARD_NAME ? freierName(z.plaetze) : name;
       if (frei) {
         Object.assign(frei, { art: 'mensch', peer: von, name: eigener });
@@ -217,14 +222,16 @@ export class LobbyHost implements LobbyQuelle {
     } else if (n.art === 'lobbyWunsch') {
       const platz = z.plaetze.find((p) => p.peer === von);
       if (!platz || this.gestartet) return;
-      const w = n.wunsch;
-      if (w.bereit !== undefined) {
+      // die Nachricht kommt von außen: nur Felder mit dem richtigen Typ zählen
+      const w: Partial<Record<string, unknown>> | null = n.wunsch;
+      if (typeof w !== 'object' || w === null) return;
+      if (typeof w.bereit === 'boolean') {
         z.bereit = z.bereit.filter((b) => b !== von);
         if (w.bereit) z.bereit.push(von);
       }
-      if (w.team !== undefined)
+      if (typeof w.team === 'number' && Number.isFinite(w.team))
         platz.team = Math.min(MAX_TEAMS - 1, Math.max(0, Math.round(w.team)));
-      if (w.name !== undefined) platz.name = bereinigeName(w.name) || platz.name;
+      if (w.name !== undefined) platz.name = nameAus(w.name) || platz.name;
       if (w.aussehen !== undefined) this.aussehenSetzen(platz, w.aussehen);
       if (w.pool !== undefined) this.poolSetzen(platz, w.pool);
       if (w.techtree !== undefined) {

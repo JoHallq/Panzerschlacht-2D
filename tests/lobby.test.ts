@@ -125,6 +125,33 @@ describe('Lobby', () => {
     expect(bereinigeName('  a  b ')).toBe('A B');
   });
 
+  it('kaputte Wünsche ändern nichts, das Match startet trotzdem und bleibt bei allen gleich', () => {
+    const { host, gast, takte } = aufbau(1);
+    const vorher = structuredClone(host.zustand.plaetze[1]!);
+    const kaputt: unknown[] = [
+      null,
+      'text',
+      { team: 'abc' },
+      { team: {} },
+      { team: null },
+      { team: Infinity },
+      { name: 5 },
+      { bereit: 'ja' },
+    ];
+    for (const w of kaputt) {
+      gast[0]!.wunsch(w as Parameters<LobbyGast['wunsch']>[0]);
+      expect(() => takte()).not.toThrow();
+      expect(host.zustand.plaetze[1]).toEqual(vorher);
+      expect(host.zustand.bereit).toEqual([]);
+    }
+    gast[0]!.wunsch({ team: 1, bereit: true });
+    takte();
+    const start = host.start(5)!;
+    const a = baueMatch(start, 'h').match;
+    const b = baueMatch(JSON.parse(JSON.stringify(start)) as typeof start, 'g1').match;
+    expect(a.hash()).toBe(b.hash());
+  });
+
   it('Online gibt es kein Training und keine „Alle Waffen“', () => {
     const { host } = aufbau(0);
     host.einstellungenSetzen({
