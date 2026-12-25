@@ -127,7 +127,9 @@ describe('Bots nur beim Host', { timeout: 120000 }, () => {
       eingabeNachricht(b.ls.tick + 3, 3, { tankId: 3, move: 0, angle: 0, power: 10 }),
     );
     v.lauf();
-    expect(v.teil('A').ls.grund).toBe('eingabe');
+    expect(v.teil('B').ls.grund).toBe('eingabe');
+    for (const id of ['A', 'C']) expect(v.teil(id).ls.zustand).toBe('beendet');
+    expect(v.teil('C').ls.match.hash()).toBe(v.teil('A').ls.match.hash());
   });
 });
 

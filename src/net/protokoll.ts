@@ -15,7 +15,7 @@ import type { Einstellungen } from '../ui/einstellungen';
 import type { EingabeReihe } from './lockstepDraht';
 
 /** Protokoll-Version; zusammen mit SAVE_VERSION muss sie beim Verbinden übereinstimmen (3.4). */
-export const PROTOKOLL = 15;
+export const PROTOKOLL = 16;
 export const NETZ_VERSION = `${PROTOKOLL}.${SAVE_VERSION}`;
 
 /** Ein Platz in Lobby und Match: Panzer-id, wer ihn spielt. */
@@ -84,7 +84,7 @@ export type NetzNachricht =
   | { art: 'aufgabe'; tankId: number; tick: number }
   /** Chat-Nachricht (chat.ts); wer schreibt, ergibt sich aus dem Absender. */
   | { art: 'chat'; text: string }
-  /** Das Match wird abgebrochen, mit Grund. */
+  /** Vom Host: Das Match ist für den Empfänger vorbei. Von einem Gast: Er steigt aus, die anderen spielen weiter. */
   | { art: 'abbruch'; grund: AbbruchGrund }
   /**
    * Host → Wiederkehrer: Spielstand zum Wiedereinstieg (3.5). stand gilt für den Tick tick (Rundenanfang),

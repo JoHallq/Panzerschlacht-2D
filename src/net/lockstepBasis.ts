@@ -5,7 +5,7 @@
 import type { Match } from '../sim/turn';
 import type { Input } from '../sim/world';
 import { baueReihen, entpacke, normal } from './lockstepDraht';
-import { eingabeMoeglich, gleicheEingabe } from './lockstepPruefen';
+import { eingabeMoeglich, gleicheEingabe, summeMoeglich } from './lockstepPruefen';
 import { StandLog } from './lockstepStand';
 import { Pruefsummen, type Pruefsumme } from './lockstepSumme';
 import {
@@ -50,6 +50,8 @@ export abstract class LockstepBasis {
   protected readonly summen = new Pruefsummen();
   protected readonly standLog = new StandLog();
   protected readonly standGesendet = new Map<string, number>();
+  /** Host: Menschen, die wegen eines Verstoßes nicht mehr mitspielen. */
+  protected readonly ausgeschlossen = new Set<string>();
   protected takte = 0;
   /** Wiedereinstieg: Eingaben, die noch nachzurechnen sind, und der Tick, bei dem das endet. */
   protected nachholen: Input[][] | null = null;
@@ -74,6 +76,10 @@ export abstract class LockstepBasis {
     this.lokal = [...this.besitzer].filter(([, p]) => p === transport.ich).map(([id]) => id);
     this.runde = match.round;
     if (this.istHost) this.standLog.setze(match, 0);
+    if (this.istHost) {
+      transport.weiterleiten = (von, an, n) => this.darfWeiter(von, an, n);
+      this.abmelden.push(() => (transport.weiterleiten = null));
+    }
     this.abmelden.push(
       transport.beiNachricht((von, n) => this.beiNachricht(von, n)),
       transport.beiVerbindung((peer, da) => this.beiVerbindung(peer, da)),
@@ -82,6 +88,7 @@ export abstract class LockstepBasis {
 
   protected abstract beiNachricht(von: string, n: NetzNachricht): void;
   protected abstract beiVerbindung(peer: string, da: boolean): void;
+  protected abstract geheAuf(tankId: number): void;
 
   protected get istHost(): boolean {
     return this.transport.ich === this.transport.host;
@@ -195,13 +202,27 @@ export abstract class LockstepBasis {
     if (r.length > 0) this.transport.sende(an, { art: 'eingaben', r });
   }
 
-  /** Nachricht mit Eingaben auspacken; kaputte Form bricht ab. */
+  /** Nachricht mit Eingaben auspacken: Entweder zählt sie ganz oder (Verstoß) gar nicht. */
   protected empfangeReihen(von: string, r: unknown): void {
-    const ok = entpacke(r, (tick, tankId, input) => {
+    if (!this.reihenErlaubt(von, r)) return this.verstoss(von, 'eingabe');
+    entpacke(r, (tick, tankId, input) => {
       this.empfangeEingabe(von, tick, tankId, input);
-      return this.zustand !== 'abgebrochen';
+      return true;
     });
-    if (!ok && this.zustand !== 'abgebrochen') this.abbrechen('eingabe');
+  }
+
+  /** Prüft eine Nachricht mit Eingaben, ohne etwas zu ändern. */
+  private reihenErlaubt(von: string, r: unknown): boolean {
+    return entpacke(r, (tick, tankId, input) => this.eingabeErlaubt(von, tick, tankId, input));
+  }
+
+  /**
+   * Host: Was darf ein Gast an die anderen Gäste schicken? Nur Eingaben, die auch der Host annimmt, und
+   * Chat, immer an alle: So kann niemand einzelnen Gästen etwas anderes erzählen als dem Host.
+   */
+  private darfWeiter(von: string, an: string, n: NetzNachricht): boolean {
+    if (an !== 'alle' || this.ausgeschlossen.has(von)) return false;
+    return n.art === 'chat' || (n.art === 'eingaben' && this.reihenErlaubt(von, n.r));
   }
 
   /**
@@ -232,28 +253,37 @@ export abstract class LockstepBasis {
     this.letzte.set(tankId, Math.max(this.letzte.get(tankId) ?? 0, tick));
   }
 
-  protected empfangeEingabe(von: string, tick: number, tankId: number, input: Input | null): void {
+  private eingabeErlaubt(von: string, tick: number, tankId: number, input: Input | null): boolean {
     const besitzer = this.besitzer.get(tankId);
     const vomHost = von === this.transport.host && this.aufgabe.has(tankId);
+    // der Host kann bis zu VERZOEGERUNG Ticks voraus sein: was er annimmt, muss auch ein Gast annehmen
+    const vorsprung = this.istHost ? MAX_VORSPRUNG : MAX_VORSPRUNG + VERZOEGERUNG;
     const ok =
       Number.isInteger(tick) &&
       Number.isInteger(tankId) &&
       besitzer !== undefined &&
       (besitzer === von || vomHost) &&
       tick >= VERZOEGERUNG &&
-      tick <= this.basis + MAX_VORSPRUNG &&
+      tick <= this.basis + vorsprung &&
       (input === null || eingabeMoeglich(input, tankId));
-    if (!ok) return this.abbrechen('eingabe');
-    if (tick < this.basis - VERLAUF) return; // uralt (Wiederholung nach dem Wiederverbinden)
-    const ab = this.aufgabe.get(tankId);
-    if (ab !== undefined && tick >= ab) return; // nach der Aufgabe zählt nichts mehr
+    if (!ok) return false;
+    if (this.zaehltNicht(tick, tankId)) return true;
+    // doppelt: nur eine genaue Wiederholung (nach dem Wiederverbinden) ist erlaubt; bei einem Panzer,
+    // der aufgegeben hat, gilt für die Ticks davor, was der Host sagt
     const da = this.eingaben.get(tick)?.get(tankId);
-    if (da !== undefined) {
-      // doppelt: nur eine genaue Wiederholung (nach dem Wiederverbinden) ist erlaubt
-      if (!gleicheEingabe(da, input)) this.abbrechen('eingabe');
-      return;
-    }
-    if (tick < this.basis) return;
+    return da === undefined || gleicheEingabe(da, input) || (vomHost && tick >= this.basis);
+  }
+
+  /** Uralt (Wiederholung nach dem Wiederverbinden) oder nach der Aufgabe? */
+  private zaehltNicht(tick: number, tankId: number): boolean {
+    const ab = this.aufgabe.get(tankId);
+    return tick < this.basis - VERLAUF || (ab !== undefined && tick >= ab);
+  }
+
+  /** Eine schon geprüfte Eingabe übernehmen. */
+  private empfangeEingabe(von: string, tick: number, tankId: number, input: Input | null): void {
+    if (tick < this.basis || this.zaehltNicht(tick, tankId)) return;
+    if (von !== this.transport.host && this.eingaben.get(tick)?.has(tankId)) return;
     this.merke(tick, tankId, input);
   }
 
@@ -263,7 +293,7 @@ export abstract class LockstepBasis {
       this.besitzer.has(tankId) &&
       Number.isInteger(tick) &&
       tick >= VERZOEGERUNG;
-    if (!ok) return this.abbrechen('eingabe');
+    if (!ok) return this.verstoss(von, 'eingabe');
     if (this.aufgabe.has(tankId)) return;
     if (tick < this.basis) return this.abbrechen('getrennt'); // schon weitergerechnet: nicht mehr einholbar
     this.aufgabe.set(tankId, tick);
@@ -276,12 +306,16 @@ export abstract class LockstepBasis {
   protected meldePruefsumme(senden: boolean, ende = false): void {
     const p: Pruefsumme = { runde: this.match.round, tick: this.tick, hash: this.match.hash() };
     if (ende) p.ende = true;
-    if (!this.summen.meldeEigene(p)) this.abbrechen('pruefsumme');
-    else if (senden) this.transport.sende('alle', { art: 'pruefsumme', ...p });
+    const abweichler = this.summen.meldeEigene(p);
+    if (senden) this.transport.sende('alle', { art: 'pruefsumme', ...p });
+    for (const peer of abweichler) this.verstoss(peer, 'pruefsumme');
   }
 
   protected empfangePruefsumme(von: string, n: Pruefsumme): void {
-    if (!this.summen.empfange(von, n)) this.abbrechen('pruefsumme');
+    // es zählt nur der Vergleich mit dem Host: So ist klar, wessen Stand falsch ist
+    if (!this.istHost && von !== this.transport.host) return;
+    if (!summeMoeglich(n)) this.verstoss(von, 'eingabe');
+    else if (!this.summen.empfange(von, n)) this.verstoss(von, 'pruefsumme');
   }
 
   /** Nach jedem gerechneten Tick: Rundenwechsel (Prüfsumme, Haltepunkt) und Matchende. */
@@ -301,10 +335,49 @@ export abstract class LockstepBasis {
 
   // ---------------------------------------------------------------- Abbruch
 
+  /**
+   * Eine Nachricht, die ein richtiger Client nie schickt, oder eine abweichende Prüfsumme. Der Host
+   * schließt den Absender aus, ein Gast bricht nur ab, wenn sie vom Host kam: Bei anderen Gästen
+   * entscheidet der Host (seine Aufgabe-Nachricht folgt).
+   */
+  protected verstoss(von: string, grund: AbbruchGrund): void {
+    if (this.istHost) this.schliesseAus(von, grund);
+    else if (von === this.transport.host) this.abbrechen(grund);
+  }
+
+  /**
+   * Host: Dieser Mensch spielt nicht mehr mit, sein Panzer gibt auf. selbst = er hat es gemeldet und
+   * braucht keine Nachricht. Weicht der Spielstand des einzigen Gegenübers ab, bricht das Match ab,
+   * denn dann ist nicht klar, wer recht hat.
+   */
+  protected schliesseAus(peer: string, grund: AbbruchGrund, selbst = false): void {
+    if (this.zustand === 'abgebrochen' || this.ausgeschlossen.has(peer)) return;
+    const ids = [...this.besitzer].filter(([, p]) => p === peer).map(([id]) => id);
+    if (ids.length === 0 || peer === this.transport.host) return;
+    if (grund === 'pruefsumme' && !this.nochEinGast(peer)) return this.abbrechen(grund);
+    this.ausgeschlossen.add(peer);
+    this.getrennt.delete(peer);
+    if (!selbst) this.transport.sende(peer, { art: 'abbruch', grund });
+    if (this.match.phase !== 'over') for (const id of ids) this.geheAuf(id);
+  }
+
+  /** Spielt außer dem Host und diesem Peer noch ein Mensch mit? */
+  private nochEinGast(ohne: string): boolean {
+    return [...this.besitzer].some(
+      ([id, p]) =>
+        p !== ohne &&
+        p !== this.transport.host &&
+        !this.ausgeschlossen.has(p) &&
+        !this.getrennt.has(p) &&
+        !this.aufgabe.has(id),
+    );
+  }
+
   protected abbrechen(grund: AbbruchGrund, melden = true): void {
     if (this.zustand === 'abgebrochen') return;
     this.zustand = 'abgebrochen';
     this.grund = grund;
-    if (melden) this.transport.sende('alle', { art: 'abbruch', grund });
+    if (melden)
+      this.transport.sende(this.istHost ? 'alle' : this.transport.host, { art: 'abbruch', grund });
   }
 }

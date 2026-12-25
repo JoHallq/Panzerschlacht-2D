@@ -24,6 +24,11 @@ export interface Transport {
    * (Lobby, später der Online-Match-Code), ersetzt den vorigen; null = jeder darf herein.
    */
   annahme?: Annahme | null;
+  /**
+   * Nur beim Host: Darf die Nachricht eines Gastes an andere Gäste weiter (an = Ziel oder 'alle')?
+   * Der Host selbst bekommt sie in jedem Fall. Fehlt = alles.
+   */
+  weiterleiten?: ((von: string, an: string, n: NetzNachricht) => boolean) | null;
   /** Eigene Peer-id. */
   readonly ich: string;
   /** Peer-id des Hosts (beim Host gleich ich). */

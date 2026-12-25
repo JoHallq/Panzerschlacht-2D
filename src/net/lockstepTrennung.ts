@@ -3,6 +3,7 @@
  */
 import { loadMatch } from '../sim/save';
 import type { Match } from '../sim/turn';
+import { standPasst } from './hostDaten';
 import { LockstepBasis } from './lockstepBasis';
 import { NACHHOL_SCHRITTE, standMoeglich, type StandNachricht } from './lockstepStand';
 import { GETRENNT_TAKTE, STAND_AB_TAKTE, VERZOEGERUNG } from './lockstepTypen';
@@ -21,10 +22,12 @@ export abstract class LockstepTrennung extends LockstepBasis {
     }
     const weg = this.getrennt.get(peer);
     this.getrennt.delete(peer);
-    if (this.zustand === 'abgebrochen') return;
+    if (this.zustand === 'abgebrochen' || this.ausgeschlossen.has(peer)) return;
     // alles, was der zurückgekehrte Peer verpasst haben kann, noch einmal schicken
     const ab = Math.max(VERZOEGERUNG, this.basis - VERZOEGERUNG - 2);
-    this.sendeReihen(peer, ab, this.sendeTick, this.lokal);
+    // (ein Gast schickt an alle, einzelne Gäste erreicht er im Match nicht; Doppelte schaden nicht)
+    const an = this.istHost || peer === host ? peer : 'alle';
+    this.sendeReihen(an, ab, this.sendeTick, this.lokal);
     if (!this.istHost) return;
     if (weg !== undefined && weg >= STAND_AB_TAKTE && this.sendeStand(peer)) return;
     for (const [tankId, tick] of this.aufgabe)
@@ -64,10 +67,12 @@ export abstract class LockstepTrennung extends LockstepBasis {
 
   /** Gast: Spielstand vom Host laden und das Log nachrechnen. */
   protected empfangeStand(von: string, n: StandNachricht): void {
-    if (this.istHost || von !== this.transport.host) return this.abbrechen('eingabe');
-    if (!standMoeglich(n, new Set(this.besitzer.keys()))) return this.abbrechen('eingabe');
+    if (this.istHost || von !== this.transport.host) return this.verstoss(von, 'eingabe');
     let m: Match;
     try {
+      const passt =
+        standMoeglich(n, new Set(this.besitzer.keys())) && standPasst(n.stand, this.match);
+      if (!passt) return this.abbrechen('eingabe');
       m = loadMatch(n.stand);
     } catch {
       return this.abbrechen('version');
@@ -93,7 +98,11 @@ export abstract class LockstepTrennung extends LockstepBasis {
     const log = this.nachholen;
     this.zustand = 'wartet';
     for (let k = 0; log && k < NACHHOL_SCHRITTE && !this.istAus(); k++) {
-      this.match.step(log[this.nachholPos++] ?? []);
+      try {
+        this.match.step(log[this.nachholPos++] ?? []);
+      } catch {
+        return this.abbrechen('eingabe'); // der Spielstand vom Host war unbrauchbar
+      }
       this.tick++;
       this.nachSchritt(false);
       if (this.nachholPos >= log.length) {
@@ -121,7 +130,9 @@ export abstract class LockstepTrennung extends LockstepBasis {
 
   protected geheAuf(tankId: number): void {
     if (this.aufgabe.has(tankId)) return;
-    const tick = (this.letzte.get(tankId) ?? VERZOEGERUNG - 1) + 1;
+    // erster Tick ohne Eingabe: Hinter einer Lücke zählt nichts mehr, sonst warteten alle auf sie
+    let tick = Math.max(this.tick, VERZOEGERUNG);
+    while (this.eingaben.get(tick)?.has(tankId)) tick++;
     this.empfangeAufgabe(this.transport.host, tankId, tick);
     this.transport.sende('alle', { art: 'aufgabe', tankId, tick });
     // die letzten Eingaben davor noch einmal an alle (wer sie hat, ignoriert sie), damit niemand auf eine verlorene wartet

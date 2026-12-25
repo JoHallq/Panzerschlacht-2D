@@ -196,7 +196,7 @@ describe('Einstellungen: Umgebung und Lava', () => {
     e.umgebung = 'nacht';
     e.lavaAb = 6;
     expect(onlineEinstellungen(e)).toMatchObject({ umgebung: 'nacht', lavaAb: 6 });
-    expect(PROTOKOLL).toBe(15);
+    expect(PROTOKOLL).toBe(16);
     for (const mission of MISSIONEN) {
       const w = matchDerMission(mission, KEINE_BONI, [0]).world;
       // Umgebung und Lava kommen allein aus der Mission (Mond und Nacht: eigene Gebiete)

@@ -299,6 +299,42 @@ describe('PeerJS-Transport', () => {
     gast.schliessen();
   });
 
+  it('Flut: der Host trennt den Gast, die anderen bleiben, er kommt nicht wieder herein', async () => {
+    const { transport: host, code } = await hosten('H', Z);
+    const boese = await beitreten(code, 'B', Z);
+    const gut = await beitreten(code, 'G', Z);
+    await warte(20);
+    const abbrueche: string[] = [];
+    host.beiNachricht((von, n) => n.art === 'abbruch' && abbrueche.push(von));
+    const beiHost = schreibe(host);
+    for (let i = 0; i < 2000; i++) boese.sende('alle', chat(i));
+    await warte(200);
+    expect(beiHost.chats.length).toBeLessThan(900);
+    expect(abbrueche).toEqual([boese.ich]);
+    expect(host.peers()).toEqual([gut.ich]);
+    gut.sende('alle', chat(7));
+    await warte(20);
+    expect(beiHost.chats.at(-1)).toEqual([gut.ich, 7]);
+    for (const t of [host, boese, gut]) t.schliessen();
+  });
+
+  it('weiterleiten: was der Host nicht durchlässt, sieht nur er; kaputte Drahtdaten stören nicht', async () => {
+    const { transport: host, code } = await hosten('H', Z);
+    const a = await beitreten(code, 'A', Z);
+    const b = await beitreten(code, 'B', Z);
+    await warte(20);
+    const [beiHost, beiB] = [schreibe(host), schreibe(b)];
+    host.weiterleiten = (_von, _an, n) => n.art === 'chat' && n.text !== '1';
+    const roh = (a as unknown as { conn: { send(d: unknown): void } }).conn;
+    for (const d of [null, 5, {}, { t: 'n' }, { t: 'n', n: null }, { t: 'n', n: 'x' }]) roh.send(d);
+    a.sende('alle', chat(1));
+    a.sende('alle', chat(2));
+    await warte(20);
+    expect(beiHost.chats.map(([, n]) => n)).toEqual([1, 2]);
+    expect(beiB.chats.map(([, n]) => n)).toEqual([2]);
+    for (const t of [host, a, b]) t.schliessen();
+  });
+
   it('schliessen räumt auf: der Host sieht den Gast gehen', async () => {
     const { transport: host, code } = await hosten('H', Z);
     const gast = await beitreten(code, 'G', Z);

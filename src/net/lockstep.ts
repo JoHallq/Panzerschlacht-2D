@@ -8,7 +8,11 @@
  *
  * Die App ruft 60-mal pro Sekunde takt() auf und gibt vorher mit eingabe() für jeden lokalen
  * Panzer die aktuelle Eingabe (oder null). Am Ende jeder Runde und beim Matchende vergleichen alle
- * die Prüfsumme (lockstepSumme.ts); weicht eine ab, brechen alle ab.
+ * ihre Prüfsumme mit der des Hosts (lockstepSumme.ts).
+ *
+ * Verstöße: Schickt ein Gast Unmögliches, weicht seine Prüfsumme ab oder bricht er selbst ab, schließt
+ * ihn der Host aus (Aufgabe wie nach einer Trennung), die anderen spielen weiter. Nur der Host kann
+ * das Match für alle abbrechen.
  *
  * Aufgabe nach Trennung (3.5): Nur der Host zählt. Ist ein Mensch GETRENNT_TAKTE weg, schickt der
  * Host { aufgabe, tankId, tick } mit tick = letzter Eingabe-Tick des Panzers + 1. Eingaben ab dem
@@ -20,6 +24,7 @@
  */
 import { hatWaffe } from '../sim/vorrat';
 import type { Input } from '../sim/world';
+import { pruefeGrund } from './hostDaten';
 import { LockstepTrennung } from './lockstepTrennung';
 import { MAX_RUECKSTAND, MAX_SCHRITTE, VERLAUF } from './lockstepTypen';
 import type { NetzNachricht } from './protokoll';
@@ -72,7 +77,12 @@ export class Lockstep extends LockstepTrennung {
       // eine Waffe, die der Panzer nicht hat, kann kein richtiger Client wählen (Tick-Alter beachten:
       // geprüft wird nur, wenn die Eingabe auch wirkt); ein Bot rechnet mit altem Stand: Waffe weglassen
       if (t && i.weaponId !== undefined && m.isActive(id) && !hatWaffe(t, i.weaponId)) {
-        if (!this.botIds.has(id)) return this.abbrechen('eingabe');
+        const p = this.besitzer.get(id)!;
+        if (!this.botIds.has(id)) {
+          if (p === this.transport.host) return this.abbrechen('eingabe');
+          this.verstoss(p, 'eingabe');
+        }
+        // überall gleich weglassen, denn andere können den Tick schon gerechnet haben
         i = { ...i, weaponId: undefined };
       }
       alle.push(i);
@@ -88,12 +98,15 @@ export class Lockstep extends LockstepTrennung {
   }
 
   protected beiNachricht(von: string, n: NetzNachricht): void {
-    if (this.zustand === 'abgebrochen') return;
+    if (this.zustand === 'abgebrochen' || this.ausgeschlossen.has(von)) return;
     if (n.art === 'eingaben') this.empfangeReihen(von, n.r);
     else if (n.art === 'pruefsumme') this.empfangePruefsumme(von, n);
     else if (n.art === 'aufgabe') this.empfangeAufgabe(von, n.tankId, n.tick);
     else if (n.art === 'stand') this.empfangeStand(von, n);
     else if (n.art === 'hallo') this.beiHallo(von);
-    else if (n.art === 'abbruch') this.abbrechen(n.grund, false);
+    else if (n.art === 'abbruch') {
+      if (von === this.transport.host) this.abbrechen(pruefeGrund(n.grund), false);
+      else if (this.istHost) this.schliesseAus(von, pruefeGrund(n.grund), true);
+    }
   }
 }

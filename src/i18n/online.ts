@@ -25,6 +25,7 @@ export const ONLINE_TEXTE = {
       version: 'Andere Spielversion',
       voll: 'Das Match ist voll',
       laeuft: 'Das Match läuft schon',
+      eingabe: 'Ungültige Daten vom Host',
     } as Record<string, string>,
     hostWeg: 'Der Host ist weg',
     keinNetz: 'Keine Verbindung zum Vermittler',

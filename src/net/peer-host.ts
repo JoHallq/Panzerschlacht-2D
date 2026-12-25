@@ -8,14 +8,18 @@
  * braucht den Namen), und zwar vor der Meldung beiVerbindung(gast, true).
  */
 import type { DataConnection, Peer } from 'peerjs';
+import { Flutbremse } from './flutbremse';
 import { Basis, type Draht, type Zeiten } from './peer-gemeinsam';
-import { NETZ_VERSION, type NetzNachricht } from './protokoll';
+import { NETZ_VERSION, type AbbruchGrund, type NetzNachricht } from './protokoll';
 import type { Annahme, Transport } from './transport';
 
 export class HostTransport extends Basis implements Transport {
   readonly host: string;
   /** Rückruf für die Annahme nach der Versionsprüfung (siehe Transport.annahme). */
   annahme: Annahme | null = null;
+  weiterleiten: Transport['weiterleiten'] = null;
+  /** Peers, die zu viele Nachrichten geschickt haben: Sie kommen nicht mehr herein. */
+  private readonly gesperrt = new Set<string>();
   /** Verbundene Gäste (nach dem Handschlag). */
   private readonly gaeste = new Map<string, DataConnection>();
 
@@ -60,14 +64,29 @@ export class HostTransport extends Basis implements Transport {
 
   private neueVerbindung(conn: DataConnection): void {
     const id = conn.peer;
+    if (this.gesperrt.has(id)) {
+      // klar ablehnen, dann versucht er es nicht weiter
+      conn.on('open', () => this.lehneAb(conn, 'eingabe'));
+      return;
+    }
+    const bremse = new Flutbremse();
     let angenommen = false;
     const frist = setTimeout(() => {
       if (!angenommen) conn.close();
     }, this.zeiten.handschlagMs);
     conn.on('data', (roh) => {
-      const d = roh as Draht;
+      if (this.gesperrt.has(id)) return;
+      if (!bremse.erlaubt()) {
+        this.gesperrt.add(id);
+        // für das Match zählt es, als wäre er selbst ausgestiegen: niemand wartet auf ihn
+        if (this.gaeste.get(id) === conn)
+          this.meldeNachricht(id, { art: 'abbruch', grund: 'eingabe' });
+        return conn.close();
+      }
+      const d = roh as Draht | null;
+      if (d?.t !== 'n' || typeof d.n !== 'object' || (d.n as unknown) === null) return;
       if (!angenommen) {
-        if (d.t === 'n' && d.n.art === 'hallo') {
+        if (d.n.art === 'hallo') {
           angenommen = this.handschlag(conn, d.n);
           if (angenommen) clearTimeout(frist);
         }
@@ -84,6 +103,12 @@ export class HostTransport extends Basis implements Transport {
     });
   }
 
+  private lehneAb(conn: DataConnection, grund: AbbruchGrund): void {
+    this.schicke(conn, { t: 'n', von: this.ich, n: { art: 'abgelehnt', grund } });
+    // kurz warten, damit die Ablehnung noch ankommt
+    setTimeout(() => conn.close(), 500);
+  }
+
   /** Prüft das hallo; true, wenn der Gast angenommen ist. */
   private handschlag(conn: DataConnection, hallo: NetzNachricht): boolean {
     if (hallo.art !== 'hallo') return false;
@@ -93,9 +118,7 @@ export class HostTransport extends Basis implements Transport {
         ? 'version'
         : (this.annahme?.(id, { version: hallo.version, name: hallo.name }) ?? null);
     if (grund) {
-      this.schicke(conn, { t: 'n', von: this.ich, n: { art: 'abgelehnt', grund } });
-      // kurz warten, damit die Ablehnung noch ankommt
-      setTimeout(() => conn.close(), 500);
+      this.lehneAb(conn, grund);
       return false;
     }
     const alt = this.gaeste.get(id);
@@ -117,8 +140,9 @@ export class HostTransport extends Basis implements Transport {
     const an = d.an ?? 'alle';
     // erst weiterreichen, dann selbst verwenden: Der Lockstep verlässt sich darauf, dass die anderen
     // Gäste eine Eingabe vor allem bekommen, was der Host daraufhin schickt (z. B. eine Aufgabe)
-    const ziele = an === 'alle' ? [...this.gaeste.keys()] : [an];
-    for (const z of ziele)
+    const fremd = an === 'alle' ? [...this.gaeste.keys()] : [an];
+    const darf = an !== this.ich && (this.weiterleiten?.(id, an, d.n) ?? true);
+    for (const z of darf ? fremd : [])
       if (z !== id && z !== this.ich) this.schicke(this.gaeste.get(z), { t: 'n', von: id, n: d.n });
     if (an === this.ich || an === 'alle') this.meldeNachricht(id, d.n);
   }

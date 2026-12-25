@@ -23,14 +23,15 @@ export class Pruefsummen {
   private readonly eigene = new Map<number, Pruefsumme>();
   private readonly fremde = new Map<string, Map<number, Pruefsumme>>();
 
-  /** Eigene Summe merken; false, wenn eine schon eingetroffene fremde abweicht. */
-  meldeEigene(p: Pruefsumme): boolean {
+  /** Eigene Summe merken; liefert die Peers, deren schon eingetroffene Summe abweicht. */
+  meldeEigene(p: Pruefsumme): string[] {
     this.eigene.set(schluessel(p), { ...p });
-    for (const liste of this.fremde.values()) {
-      const f = liste.get(schluessel(p));
-      if (f && !gleich(f, p)) return false;
-    }
-    return true;
+    return [...this.fremde]
+      .filter(([, liste]) => {
+        const f = liste.get(schluessel(p));
+        return f !== undefined && !gleich(f, p);
+      })
+      .map(([von]) => von);
   }
 
   /** Fremde Summe merken; false, wenn sie von der eigenen gleichen Ticks abweicht. */

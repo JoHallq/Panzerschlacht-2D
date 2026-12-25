@@ -1,11 +1,11 @@
 /**
  * Lockstep: Prüfung fremder Eingaben (3.3). Eine Eingabe, die ein richtiger Client nie schicken
- * würde, bricht das Match ab: alle würden sie sonst gleich anwenden, aber sie ist ein Zeichen für
- * einen Fehler oder einen Schummler.
+ * würde, ist ein Zeichen für einen Fehler oder einen Schummler: Der Host schließt den Absender aus.
  */
 import { ITEM_ARTEN } from '../sim/items';
 import { WEAPONS } from '../sim/weapons';
 import type { Input } from '../sim/world';
+import type { Pruefsumme } from './lockstepSumme';
 
 /** Ganze Zahl im Bereich von bis bis (beide eingeschlossen)? */
 function imBereich(x: unknown, von: number, bis: number): boolean {
@@ -35,6 +35,17 @@ export function eingabeMoeglich(i: unknown, tankId: number): i is Input {
     ganzOderFehlt(e.itemY) &&
     wahrOderFehlt(e.confirm) &&
     wahrOderFehlt(e.aufgeben)
+  );
+}
+
+/** Hat die Prüfsumme die richtige Form? */
+export function summeMoeglich(p: Partial<Record<keyof Pruefsumme, unknown>>): boolean {
+  const max = Number.MAX_SAFE_INTEGER;
+  return (
+    imBereich(p.runde, 0, 100_000) &&
+    imBereich(p.tick, 0, max) &&
+    imBereich(p.hash, -max, max) &&
+    wahrOderFehlt(p.ende)
   );
 }
 

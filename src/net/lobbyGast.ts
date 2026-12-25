@@ -5,6 +5,7 @@
 import { aktuellesProfil } from '../profil/aktuell';
 import type { Aussehen } from '../profil/profil';
 import { istStandardAussehen } from '../render/aussehen';
+import { pruefeGrund, pruefeLobby, pruefeStart } from './hostDaten';
 import { Meldungen, type LobbyQuelle } from './lobbyGemeinsam';
 import type { AbbruchGrund, LobbyZustand, Platz, StartDaten } from './protokoll';
 import { pruefeTechtree } from '../sim/techtree';
@@ -40,14 +41,20 @@ export class LobbyGast implements LobbyQuelle {
       transport.beiNachricht((von, n) => {
         if (von !== transport.host) return;
         if (n.art === 'lobby') {
-          this.zustand = n.lobby;
+          const lobby = pruefeLobby(n.lobby);
+          if (!lobby) return;
+          this.zustand = lobby;
           this.aussehenMelden();
           this.poolMelden();
           this.techtreeSenden();
-        } else if (n.art === 'abgelehnt') this.abgelehnt = n.grund;
+        } else if (n.art === 'abgelehnt') this.abgelehnt = pruefeGrund(n.grund);
         else if (n.art === 'start') {
-          this.startDaten = n.start;
-          this.meldungen.meldeStart(n.start);
+          if (this.startDaten) return;
+          const start = pruefeStart(n.start, transport.ich);
+          if (start) {
+            this.startDaten = start;
+            this.meldungen.meldeStart(start);
+          } else this.abgelehnt = 'eingabe';
         } else return;
         this.meldungen.melde();
       }),

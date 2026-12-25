@@ -150,6 +150,19 @@ function nachspielen(aufnahme: Input[][]): Match {
   return m;
 }
 
+/** B ist ausgeschlossen (Grund), sein Panzer zerstört, alle anderen spielen gleich zu Ende. */
+function pruefeAusgeschlossen(v: Versuch, name: string, grund = 'eingabe'): void {
+  const b = v.tn('B');
+  expect(b.ls.zustand, name).toBe('abgebrochen');
+  expect(b.ls.grund, name).toBe(grund);
+  const rest = v.teilnehmer.filter((t) => t !== b);
+  for (const t of rest) {
+    expect(t.ls.zustand, `${name} ${t.id}`).toBe('beendet');
+    expect(t.match.world.tank(1)!.hp, `${name} ${t.id}`).toBe(0);
+    expect(t.match.hash(), `${name} ${t.id}`).toBe(rest[0]!.match.hash());
+  }
+}
+
 function pruefeAlleGleich(v: Versuch): void {
   const erster = v.teilnehmer[0]!;
   for (const t of v.teilnehmer) {
@@ -224,7 +237,7 @@ describe('Lockstep', { timeout: 120000 }, () => {
     expect(maximal).toBeLessThanOrEqual(4);
   });
 
-  it('abweichende Prüfsumme: alle brechen ab', () => {
+  it('abweichende Prüfsumme zu zweit: beide brechen ab', () => {
     const v = new Versuch({ menschen: { 0: 'A', 1: 'B' } });
     v.lauf(() => v.frame >= 100);
     v.tn('B').match.world.tanks[2]!.hp -= 1; // heimliche Änderung nur in einem Browser
@@ -235,7 +248,56 @@ describe('Lockstep', { timeout: 120000 }, () => {
     }
   });
 
-  it('unmögliche Eingaben brechen ab', () => {
+  it('abweichende Prüfsumme zu dritt: nur der Abweichler ist raus', () => {
+    const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
+    v.lauf(() => v.frame >= 100);
+    v.tn('B').match.world.tanks[2]!.hp -= 1;
+    v.lauf();
+    pruefeAusgeschlossen(v, 'Prüfsumme', 'pruefsumme');
+  });
+
+  it('ein Gast kann das Match nicht für alle abbrechen', () => {
+    const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
+    v.lauf(() => v.frame >= 100);
+    v.tn('B').transport.sende('alle', { art: 'abbruch', grund: 'host-weg' });
+    v.lauf(() => v.tn('A').match.world.tank(1)!.hp === 0, 200);
+    v.tn('B').ls.schliessen();
+    v.teilnehmer.splice(1, 1);
+    v.lauf();
+    const [a, c] = [v.tn('A'), v.tn('C')];
+    expect([a.ls.zustand, c.ls.zustand]).toEqual(['beendet', 'beendet']);
+    expect(c.match.hash()).toBe(a.match.hash());
+  });
+
+  it('eine Lücke in den Eingaben hält nach dem Ausschluss niemanden auf', () => {
+    const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
+    v.lauf(() => v.frame >= 50);
+    const b = v.tn('B');
+    b.pausiert = true;
+    b.transport.sende('alle', eingabeNachricht(b.ls.tick + 18, 1, null));
+    for (let i = 0; i < 60; i++) v.bild();
+    b.transport.sende('alle', { art: 'eingaben', r: 'unsinn' as never });
+    v.lauf();
+    pruefeAusgeschlossen(v, 'Lücke');
+  });
+
+  it('kaputte Nachrichten eines Gastes werfen nicht und treffen nur ihn', () => {
+    const falsch: unknown[] = [
+      { art: 'pruefsumme', runde: 'x', tick: null, hash: {} },
+      { art: 'aufgabe', tankId: 0, tick: 200 },
+      { art: 'stand', stand: null },
+      { art: 'eingaben' },
+    ];
+    for (const n of falsch) {
+      const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
+      v.lauf(() => v.frame >= 20);
+      v.tn('B').transport.sende('alle', n as never);
+      v.lauf();
+      pruefeAusgeschlossen(v, JSON.stringify(n));
+    }
+  });
+
+  it('unmögliche Eingaben schließen nur den Absender aus', () => {
     const faelle: [string, unknown][] = [
       ['fremder Panzer', { tankId: 0, move: 0, angle: 0, power: 10 }],
       ['Kraft zu groß', { tankId: 1, move: 0, angle: 0, power: 101 }],
@@ -246,19 +308,18 @@ describe('Lockstep', { timeout: 120000 }, () => {
       ['Waffe unbekannt', { tankId: 1, move: 0, angle: 0, power: 10, weaponId: 999 }],
     ];
     for (const [name, input] of faelle) {
-      const v = new Versuch({ menschen: { 0: 'A', 1: 'B' } });
+      const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
       v.lauf(() => v.frame >= 20);
       v.tn('B').transport.sende(
         'alle',
         eingabeNachricht(v.tn('B').ls.tick + 3, (input as Input).tankId, input as Input),
       );
       v.lauf();
-      expect(v.tn('A').ls.grund, name).toBe('eingabe');
-      expect(v.tn('B').ls.zustand, name).toBe('abgebrochen');
+      pruefeAusgeschlossen(v, name);
     }
   });
 
-  it('Eingabe weit in der Zukunft, doppelt oder für einen Bot-Panzer bricht ab', () => {
+  it('Eingabe weit in der Zukunft, doppelt oder für einen Bot-Panzer: nur der Absender ist raus', () => {
     const senden = (tickPlus: number, tankId: number, doppelt = false): Versuch => {
       const v = new Versuch({ menschen: { 0: 'A', 1: 'B' } });
       v.lauf(() => v.frame >= 20);
@@ -273,12 +334,24 @@ describe('Lockstep', { timeout: 120000 }, () => {
       v.lauf();
       return v;
     };
-    expect(senden(500, 1).tn('A').ls.grund).toBe('eingabe');
-    expect(senden(4, 1, true).tn('A').ls.grund).toBe('eingabe');
-    expect(senden(4, 2).tn('A').ls.grund).toBe('eingabe');
+    pruefeAusgeschlossen(senden(500, 1), 'Zukunft');
+    pruefeAusgeschlossen(senden(4, 1, true), 'doppelt');
+    pruefeAusgeschlossen(senden(4, 2), 'Bot-Panzer');
   });
 
-  it('Waffe, die der Panzer nicht hat, bricht beim Anwenden ab', () => {
+  it('Waffe, die der Panzer nicht hat: ein Gast ist raus, die anderen rechnen gleich weiter', () => {
+    const v = new Versuch({ menschen: { 0: 'A', 1: 'B', 2: 'C' } });
+    for (const t of v.teilnehmer) {
+      t.match.world.tank(1)!.unbegrenzt = false;
+      t.match.world.tank(1)!.waffen = [];
+    }
+    v.tn('B').lenker.set(1, null);
+    v.waffenWahl = 5;
+    v.lauf();
+    pruefeAusgeschlossen(v, 'Waffe');
+  });
+
+  it('Waffe, die der Panzer des Hosts nicht hat, bricht für alle ab', () => {
     const v = new Versuch({ menschen: { 0: 'A', 1: 'B' }, steuerung: 'skript' });
     for (const t of v.teilnehmer) {
       t.match.world.tank(0)!.unbegrenzt = false;
